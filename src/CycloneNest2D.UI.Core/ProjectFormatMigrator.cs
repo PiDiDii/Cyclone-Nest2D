@@ -47,6 +47,25 @@ internal static class ProjectFormatMigrator
                     }
                     project.Version = 3;
                     break;
+                case 3:
+                    // Version 4 records the DXF source fingerprint.
+                    project.Version = 4;
+                    break;
+                case 4:
+                    // Older files recorded edits only for the whole workspace.
+                    if (project.IsEdited && project.Result != null)
+                        foreach (var sheet in project.Result.Sheets) sheet.IsModified = true;
+                    project.Version = 5;
+                    break;
+                case 5:
+                    // Legacy checked layers are interpreted as Cut when reading the source.
+                    project.Version = 6;
+                    break;
+                case 6:
+                    // Legacy settings also set this flag. LoadWorkspace rechecks the DXF sources and missing parts.
+                    project.IsStale = false;
+                    project.Version = 7;
+                    break;
                 default:
                     throw new InvalidDataException($"Không có migration cho phiên bản dữ liệu dự án {project.Version}.");
             }

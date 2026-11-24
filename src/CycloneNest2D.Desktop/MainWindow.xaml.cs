@@ -14,6 +14,7 @@ namespace CycloneNest2D.Desktop;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private readonly DispatcherTimer _headerClock = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
     private readonly ObservableCollection<SheetPresetRow> _sheetPresetRows = new();
     private bool _updatingZoomPreset;
     private bool _syncingSheetPresetRows;
@@ -30,12 +31,15 @@ public partial class MainWindow : Window
     private PartGridAlignmentSettings _partGridAlignmentSettings = new();
     private sealed record PartGridAlignmentChoice(DataGridColumn Column, bool IsHeader, PartGridTextAlignment Alignment);
 
-    public MainWindow(NestSettings settings)
+    public MainWindow(NestSettings settings, ProjectHistory? projectHistory = null)
     {
         InitializeComponent();
+        System.Windows.Data.Binding.AddSourceUpdatedHandler(this, PartEdit_SourceUpdated);
+        Width = Math.Max(MinWidth, Math.Min(Width, SystemParameters.WorkArea.Width));
+        Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height));
         UpdateHeaderLayout(ActualWidth);
         LoadThemePreference();
-        _vm = new MainViewModel(new WpfDialogService(this), settings);
+        _vm = new MainViewModel(new WpfDialogService(this), settings, projectHistory);
         DataContext = _vm;
         _vm.PropertyChanged += (_, e) =>
         {
@@ -50,7 +54,7 @@ public partial class MainWindow : Window
         _vm.Presets.CollectionChanged += (_, _) => ScheduleSheetPresetRowsSync();
         SyncSheetPresetRows();
         var version = typeof(MainWindow).Assembly.GetName().Version;
-        AboutVersion.Text = $"Phiên bản {version?.Major}.{version?.Minor}.{version?.Build} · Cập nhật 05/11/2026";
+        AboutVersion.Text = $"Phiên bản {version?.Major}.{version?.Minor}.{version?.Build} · Cập nhật 24/11/2026";
         _vm.Parts.CollectionChanged += (_, _) =>
         {
             UpdatePartSelectionSummary();
@@ -65,7 +69,18 @@ public partial class MainWindow : Window
         MainTabs.SelectionChanged += (s, e) => { if (ReferenceEquals(e.OriginalSource, MainTabs)) SyncRail(); };
         SyncRail();
         UpdateWindowStateVisuals();
+        UpdateHeaderClock();
+        _headerClock.Tick += (_, _) => UpdateHeaderClock();
+        Closed += (_, _) => _headerClock.Stop();
+        _headerClock.Start();
         _isInitialized = true;
+    }
+
+    private void UpdateHeaderClock()
+    {
+        var now = DateTime.Now;
+        HeaderTime.Text = now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        HeaderDate.Text = now.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     }
 
     private void SyncRail()
@@ -101,8 +116,41 @@ public partial class MainWindow : Window
 
     private void TabNav_Click(object sender, RoutedEventArgs e)
     {
+        if (!_vm.IsIdle)
+        {
+            SyncRail();
+            return;
+        }
         if (sender is FrameworkElement { Tag: not null } element && int.TryParse(element.Tag.ToString(), out int index))
             MainTabs.SelectedIndex = index;
+    }
+
+    internal void ShowStartupChoices()
+    {
+        var welcome = new ProjectWelcomeWindow { Owner = this };
+        if (ShowWithDimmedBackground(welcome) == true) _vm.OpenProjectDialog();
+        else if (welcome.CreateRequested) _vm.NewProjectCommand.Execute(null);
+    }
+
+    internal bool? ShowWithDimmedBackground(Window dialog) => ShowWithDimmedBackground(dialog.ShowDialog);
+
+    internal bool? ShowWithDimmedBackground(Func<bool?> showDialog) => ShowWithDimmedBackground(RootLayout, showDialog);
+
+    internal static bool? ShowWithDimmedBackground(UIElement background, Func<bool?> showDialog)
+    {
+        var previousEffect = background.Effect;
+        double previousOpacity = background.Opacity;
+        try
+        {
+            background.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 8 };
+            background.Opacity = previousOpacity * 0.62;
+            return showDialog();
+        }
+        finally
+        {
+            background.Effect = previousEffect;
+            background.Opacity = previousOpacity;
+        }
     }
 
     private void OpenProjectGroup_Click(object sender, RoutedEventArgs e)
@@ -363,6 +411,48 @@ public partial class MainWindow : Window
     private static string ThemeFile => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nesting2D", "theme.txt");
 
+    private const string SettingsProfileFilter = "Cấu hình Cyclone Nest2D (*.json)|*.json";
+
+    private void ExportSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialogs = new WpfDialogService(this);
+        string? path = dialogs.PickSaveFile("Xuất cấu hình", SettingsProfileFilter, "CycloneNest2D-settings.json");
+        if (path == null) return;
+        try
+        {
+            var profile = new AppSettingsProfile(_vm.Settings, _isDarkTheme, _partGridAlignmentSettings, ReportPreviewPreferences.Load());
+            profile.Export(path);
+            _vm.Toasts.Show(ToastKind.Success, "Đã xuất cấu hình", System.IO.Path.GetFileName(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            dialogs.ShowMessage($"Không thể xuất cấu hình.\n\n{ex.Message}");
+        }
+    }
+
+    private void ImportSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialogs = new WpfDialogService(this);
+        string? path = dialogs.PickOpenFile("Nhập cấu hình", SettingsProfileFilter);
+        if (path == null) return;
+        try
+        {
+            var profile = AppSettingsProfile.Import(path);
+            if (!dialogs.Confirm("Áp dụng cấu hình từ file và thay thế thiết lập hiện tại trên máy này?")) return;
+            profile.SaveLocally(ThemeFile);
+            _vm.ApplyImportedSettings(profile.Nesting);
+            ApplyTheme(profile.DarkTheme);
+            _partGridAlignmentSettings = profile.Columns;
+            ApplyPartGridAlignmentSettings();
+            _vm.Toasts.Show(ToastKind.Success, "Đã nhập cấu hình", System.IO.Path.GetFileName(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or
+            System.Text.Json.JsonException or AggregateException)
+        {
+            dialogs.ShowMessage($"Không thể nhập cấu hình.\n\n{ex.Message}");
+        }
+    }
+
     private void LoadThemePreference()
     {
         bool dark = false;
@@ -447,9 +537,10 @@ public partial class MainWindow : Window
         ShortcutOverlayText.Text =
             "Ctrl+N — dự án mới\n" +
             "Ctrl+O — mở dự án\n" +
-            "Ctrl+S — lưu dự án\n" +
+            "Ctrl+S — xác nhận lưu dự án\n" +
+            "Ctrl+Z / Ctrl+Y — hoàn tác / làm lại chỉnh sửa Nesting\n" +
             "Ctrl+D — thêm DXF\n" +
-            "F5 — chạy nesting\n" +
+            "F5 — nesting các dòng đã chọn\n" +
             "R — xoay chi tiết\n" +
             "M — lật chi tiết\n" +
             "Delete — xóa phần tử đang chọn\n" +
@@ -515,7 +606,7 @@ public partial class MainWindow : Window
             cellStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, horizontal));
             cellStyle.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
             cellStyle.Setters.Add(new Setter(Control.BorderBrushProperty, FindResource("PartListBorderBrush")));
-            cellStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0, 0, 1, 1)));
+            cellStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
             column.CellStyle = cellStyle;
 
             var headerStyle = new Style(typeof(DataGridColumnHeader), (Style)FindResource("PartTableHeader"));
@@ -525,7 +616,8 @@ public partial class MainWindow : Window
 
             if (column is not DataGridTextColumn textColumn) continue;
 
-            var elementStyle = new Style(typeof(TextBlock), (Style)FindResource("CenteredText"));
+            string elementStyleKey = name == "Thông tin / ghi chú" ? "PartImportInfoText" : "CenteredText";
+            var elementStyle = new Style(typeof(TextBlock), (Style)FindResource(elementStyleKey));
             elementStyle.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,
                 PartGridAlignmentSettings.ToTextAlignment(alignment.Content)));
             textColumn.ElementStyle = elementStyle;
@@ -612,6 +704,15 @@ public partial class MainWindow : Window
         int total = _vm.Parts.Count;
         int selected = PartsGrid.SelectedItems.Count;
         PartSelectionSummary.Text = $"Đã chọn {selected} / {total} dòng";
+        DeleteSelectedPartsButton.IsEnabled = selected > 0;
+        RescanSelectedPartsButton.IsEnabled = PartsGrid.SelectedItems.OfType<PartItem>().Any(part => part.IsDxf);
+    }
+
+    private void PartEdit_SourceUpdated(object? sender, System.Windows.Data.DataTransferEventArgs e)
+    {
+        var binding = System.Windows.Data.BindingOperations.GetBindingExpression(e.TargetObject, e.Property);
+        if (binding != null)
+            Dispatcher.BeginInvoke(DispatcherPriority.DataBind, new Action(binding.UpdateTarget));
     }
 
     private void PointerTool_Click(object sender, RoutedEventArgs e)
@@ -800,8 +901,83 @@ public partial class MainWindow : Window
     {
         bool hasSelection = PartsGrid.SelectedItems.Count > 0;
         if (sender is ContextMenu menu)
-            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => Equals(i.Tag, "requires-selection")))
-                item.IsEnabled = hasSelection;
+            foreach (var item in menu.Items.OfType<MenuItem>())
+            {
+                if (Equals(item.Tag, "requires-selection")) item.IsEnabled = hasSelection;
+                if (Equals(item.Tag, "requires-dxf")) item.IsEnabled = SelectedDxfSource != null;
+            }
+    }
+
+    private PartItem? SelectedDxfSource =>
+        PartsGrid.SelectedItems.Count == 1 && PartsGrid.SelectedItem is PartItem { IsDxf: true } part ? part : null;
+
+    private void OpenSelectedDxf_Click(object sender, RoutedEventArgs e) => OpenSelectedDxfLocation(false);
+
+    private void OpenSelectedDxfFolder_Click(object sender, RoutedEventArgs e) => OpenSelectedDxfLocation(true);
+
+    private void OpenSelectedDxfLocation(bool folder)
+    {
+        if (!_vm.IsIdle || SelectedDxfSource is not { } part) return;
+        string? path = folder ? Path.GetDirectoryName(part.SourcePath) : part.SourcePath;
+        string title = folder ? "Mở thư mục chứa DXF" : "Mở DXF gốc";
+        if (path == null || !(folder ? Directory.Exists(path) : File.Exists(path)))
+        {
+            MessageBox.Show(this, $"Không tìm thấy {(folder ? "thư mục" : "file DXF")}:\n{path ?? part.SourcePath}",
+                title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!folder && !ConfirmationDialog.Confirm(this, title,
+                $"Mở file DXF bằng ứng dụng mặc định của Windows?\n\n{path}", "Mở")) return;
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            MessageBox.Show(this, $"Không thể mở đường dẫn.\n\n{ex.Message}", title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void RescanSelectedDxf_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.IsIdle) return;
+        var parts = PartsGrid.SelectedItems.OfType<PartItem>().Where(part => part.IsDxf).ToList();
+        if (parts.Count == 0) return;
+        if (!ConfirmationDialog.Confirm(this, "Quét lại DXF",
+                $"Đọc lại biên dạng của {parts.Count} dòng DXF đã chọn?", "Quét lại"))
+            return;
+        parts = parts.Where(_vm.RescanPartSource).ToList();
+        if (parts.Count == 0) return;
+        PartPreview.ZoomToFit();
+        PartPreview.InvalidateVisual();
+        var errors = parts.Where(part => part.HasDxfError).ToList();
+        if (errors.Count > 0)
+        {
+            const int limit = 8;
+            string details = string.Join("\n", errors.Take(limit).Select(part => $"{part.Name}: {part.Error}"));
+            if (errors.Count > limit) details += $"\n\nCòn {errors.Count - limit} dòng lỗi được đánh dấu trong bảng.";
+            MessageBox.Show(this, details, $"Còn {errors.Count} dòng DXF lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        else
+            _vm.Toasts.Show(ToastKind.Success, "Đã quét lại DXF", $"{parts.Count} dòng hợp lệ.");
+    }
+
+    private async void NestSelectedParts_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.IsIdle) return;
+        if (!PartsGrid.CommitEdit(DataGridEditingUnit.Cell, true) || !PartsGrid.CommitEdit(DataGridEditingUnit.Row, true)) return;
+        var parts = PartsGrid.SelectedItems.OfType<PartItem>().ToArray();
+        try
+        {
+            var run = _vm.RunSelectedAsync(parts);
+            if (_vm.IsBusy) MainTabs.SelectedIndex = 3;
+            await run;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Lỗi khi nesting", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void PartsGrid_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -816,21 +992,15 @@ public partial class MainWindow : Window
         PartsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
         PartsGrid.CommitEdit(DataGridEditingUnit.Row, true);
         var selected = PartsGrid.SelectedItems.Cast<PartItem>().ToList();
-        if (selected.Count == 0 ||
-            !ConfirmationDialog.Confirm(this, "Xóa chi tiết",
-                $"Xóa {selected.Count} dòng chi tiết đã chọn? Thao tác này không thể hoàn tác.", "Xóa"))
-            return;
-        int removed = _vm.RemoveParts(selected);
+        int removed = _vm.RemoveParts(selected, message => ConfirmationDialog.Confirm(this, "Xóa chi tiết", message, "Xóa"));
+        if (removed == 0) return;
         PartsGrid.UnselectAll();
-        if (removed > 0) _vm.Toasts.Show(ToastKind.Success, "Đã xóa chi tiết", $"Đã xóa {removed} dòng Part.");
+        _vm.Toasts.Show(ToastKind.Success, "Đã xóa chi tiết", $"Đã xóa {removed} dòng chi tiết.");
     }
 
     private void DeleteAllParts_Click(object sender, RoutedEventArgs e)
     {
-        if (_vm.Parts.Count == 0 ||
-            !ConfirmationDialog.Confirm(this, "Xóa toàn bộ chi tiết",
-                $"Xóa toàn bộ {_vm.Parts.Count} dòng chi tiết khỏi nhóm hiện hành?", "Xóa tất cả"))
-            return;
+        if (_vm.Parts.Count == 0) return;
         _vm.ClearCommand.Execute(null);
         if (_vm.Parts.Count == 0) PartsGrid.UnselectAll();
     }
@@ -915,10 +1085,18 @@ public partial class MainWindow : Window
                 MessageBox.Show(dialog, "Hãy chọn vật liệu/độ dày từ danh sách khổ tấm.", "Chưa chọn cấu hình", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            if (applyQuantity.IsChecked == true && (!int.TryParse(quantityBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int parsedQuantity) || parsedQuantity < 0))
+            int? quantity = null;
+            if (applyQuantity.IsChecked == true)
             {
-                MessageBox.Show(dialog, "Số lượng phải là số nguyên từ 0 trở lên.", "Số lượng chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                int minimum = selected.Max(part => part.PlacedQuantity);
+                if (!int.TryParse(quantityBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int parsedQuantity) ||
+                    parsedQuantity < minimum)
+                {
+                    MessageBox.Show(dialog, $"Số lượng phải là số nguyên lớn hơn hoặc bằng số đã xếp ({minimum}).",
+                        "Số lượng chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                quantity = parsedQuantity;
             }
             if (single && string.IsNullOrWhiteSpace(nameBox?.Text))
             {
@@ -944,17 +1122,24 @@ public partial class MainWindow : Window
             if (widthBox != null && selected[0].TemplateShape is StandardPartShape.Circle or StandardPartShape.Polygon)
                 height = width;
 
-            if (single && nameBox != null)
-                selected[0].Name = _vm.UniqueName(nameBox.Text.Trim(), selected[0]);
+            string? newName = single && nameBox != null ? _vm.UniqueName(nameBox.Text.Trim(), selected[0]) : null;
+            var affected = new HashSet<PartItem>();
+            if (newName != null && newName != selected[0].Name) affected.Add(selected[0]);
+            if (widthBox != null && (!width.Equals(selected[0].Width) || !height.Equals(selected[0].Height))) affected.Add(selected[0]);
+            if (applyPreset.IsChecked == true)
+                affected.UnionWith(selected.Where(part => !Equals(part.AssignedPreset, presetToApply)));
+            if (!_vm.TryPreparePartChanges(affected,
+                    message => ConfirmationDialog.Confirm(dialog, "Đổi thuộc tính chi tiết", message, "Gỡ bản xếp và áp dụng")))
+                return;
+
+            if (newName != null)
+                selected[0].Name = newName;
             if (widthBox != null)
                 selected[0].ResizeTemplate(width, height);
             if (applyPreset.IsChecked == true)
                 _vm.AssignPresetToParts(selected, presetToApply!);
-            if (applyQuantity.IsChecked == true)
-            {
-                int quantityValue = int.Parse(quantityBox.Text, CultureInfo.CurrentCulture);
-                foreach (var part in selected) part.Quantity = quantityValue;
-            }
+            if (quantity is { } value)
+                foreach (var part in selected) part.Quantity = value;
             dialog.DialogResult = true;
         };
         buttons.Children.Add(save);
@@ -1165,28 +1350,7 @@ public partial class MainWindow : Window
         ScheduleSheetPresetRowsSync();
     }
 
-    private void ExportDxf_Click(object sender, RoutedEventArgs e)
-    {
-        if (!_vm.IsIdle) return;
-        if (_vm.Result == null || _vm.Result.Sheets.Count == 0)
-        {
-            MessageBox.Show(this, "Hãy chạy nesting trước khi xuất DXF.", "Chưa có kết quả", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        var group = _vm.SelectedSheetGroup;
-        if (group == null)
-        {
-            MessageBox.Show(this, "Hãy chọn nhóm vật liệu và độ dày trước khi xuất DXF.", "Chưa chọn nhóm", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        var dialog = new DxfExportDialog(_vm.SheetGroups.ToList(), group)
-        {
-            Owner = this,
-            Title = $"Xuất Nest — DXF · {group.Material} · {group.Thickness:0.###} mm"
-        };
-        if (dialog.ShowDialog() == true && dialog.Options is { } options)
-            _vm.ExportDxf(options, dialog.SelectedGroup);
-    }
+    private void ExportDxf_Click(object sender, RoutedEventArgs e) => DxfExportFlow.Open(this, _vm);
 
     private void PreviewReport_Click(object sender, RoutedEventArgs e)
     {
@@ -1200,7 +1364,7 @@ public partial class MainWindow : Window
         if (errors.Count > 0)
         {
             MessageBox.Show(this,
-                $"Không thể xem hoặc xuất PDF vì kết quả có {errors.Count} lỗi vị trí. Ví dụ: {errors[0]}",
+                $"Không thể xem hoặc xuất PDF. {errors[0]}",
                 "Kết quả nesting không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -1208,7 +1372,7 @@ public partial class MainWindow : Window
         try
         {
             var report = NestingReportBuilder.Build(_vm);
-            var preview = new ReportPreviewWindow(report) { Owner = this };
+            var preview = new ReportPreviewWindow(report, () => _vm.GetExportValidationErrors().FirstOrDefault()) { Owner = this };
             preview.ShowDialog();
             if (!string.IsNullOrWhiteSpace(preview.ExportedPath))
                 _vm.Toasts.Show(ToastKind.Success, "Đã xuất PDF", System.IO.Path.GetFileName(preview.ExportedPath));
@@ -1221,6 +1385,34 @@ public partial class MainWindow : Window
 
     private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+        {
+            if (e.Key == System.Windows.Input.Key.S)
+            {
+                e.Handled = true;
+                if (!e.IsRepeat && _vm.IsIdle &&
+                    ConfirmationDialog.Confirm(this, "Lưu dự án", "Lưu các thay đổi hiện tại của dự án?", "Lưu"))
+                    _vm.SaveProject(false);
+                return;
+            }
+            if (NestingTab.IsSelected &&
+                System.Windows.Input.Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase &&
+                e.Key is System.Windows.Input.Key.Z or System.Windows.Input.Key.Y)
+            {
+                e.Handled = true;
+                if (e.Key == System.Windows.Input.Key.Z) _vm.UndoNestingEdit();
+                else _vm.RedoNestingEdit();
+                return;
+            }
+        }
+
+        if (e.Key == System.Windows.Input.Key.F5)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) NestSelectedParts_Click(sender, e);
+            return;
+        }
+
         if (e.Key == System.Windows.Input.Key.F1 || e.Key == System.Windows.Input.Key.OemQuestion)
         {
             e.Handled = true;

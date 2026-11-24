@@ -20,6 +20,6 @@ public sealed class ExportCoordinator
         => ExportService.ExportSheets(result, definition, destination, options);
 
     public List<string> ExportPatterns(IReadOnlyList<NestingPatternItem> patterns, SheetDefinition definition,
-        string destination, DxfExportOptions options)
-        => ExportService.ExportPatterns(patterns, definition, destination, options);
+        string destination, DxfExportOptions options, IReadOnlySet<string>? approvedReplacements = null)
+        => ExportService.ExportPatterns(patterns, definition, destination, options, approvedReplacements);
 }

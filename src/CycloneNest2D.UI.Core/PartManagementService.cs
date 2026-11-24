@@ -5,6 +5,36 @@ namespace CycloneNest2D.UI;
 /// </summary>
 public sealed class PartManagementService
 {
+    public void AssignDxfPreset(PartItem part, NestSettings settings)
+    {
+        if (part.DxfMaterialTag.Length == 0 || part.Thickness <= 0) return;
+
+        string? material = settings.SheetPresets.Select(preset => preset.Material.Trim())
+            .Where(name => name.Length > 0 && !name.Equals("Chưa phân loại", StringComparison.OrdinalIgnoreCase) &&
+                (part.DxfMaterialTag.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+                 part.DxfMaterialTag.StartsWith(name + "_", StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(name => name.Length)
+            .FirstOrDefault();
+        if (material == null) return;
+        part.Material = material;
+
+        bool canRotate = settings.AllowRotation && part.CanRotate;
+        var match = settings.SheetPresets
+            .Where(preset => preset.Material.Trim().Equals(material, StringComparison.OrdinalIgnoreCase) &&
+                Math.Round(preset.Thickness, 4) == Math.Round(part.Thickness, 4) &&
+                FitsStock(part, preset, settings.Margin, canRotate))
+            .OrderBy(preset => preset.Width * preset.Height)
+            .FirstOrDefault();
+        if (match != null) part.AssignPreset(match);
+    }
+
+    internal static bool FitsStock(PartItem part, SheetPreset preset, double margin, bool canRotate)
+    {
+        double width = preset.Width - 2 * margin, height = preset.Height - 2 * margin;
+        return (part.Width <= width && part.Height <= height) ||
+               (canRotate && part.Height <= width && part.Width <= height);
+    }
+
     public int AddDxfFiles(IEnumerable<string> paths, ICollection<PartItem> parts, Func<string, PartItem?, string> uniqueName)
     {
         var files = new List<string>();

@@ -1,6 +1,6 @@
-# Quy tắc phát triển chuẩn — Cyclone Nest2D
+# Quy tắc phát triển Cyclone Nest2D
 
-**Mục đích:** Đây là tài liệu quy tắc làm việc có tính chuẩn tắc cho nhà phát triển và AI agent. Đọc tài liệu này trước khi lập kế hoạch hoặc sửa mã. Khi mô tả kiến trúc chi tiết, tham chiếu thêm [`PROJECT_GUIDE.md`](PROJECT_GUIDE.md); khi mô tả cách dùng, tham chiếu [`README.md`](README.md).
+Đọc quy tắc này trước khi thay đổi ứng dụng. [Hướng dẫn kiến trúc](PROJECT_GUIDE.md) mô tả trách nhiệm của từng lớp và [README](README.md) mô tả cách dùng.
 
 Các từ **PHẢI**, **KHÔNG ĐƯỢC**, **NÊN** và **CÓ THỂ** mang nghĩa quy phạm tương ứng. Nếu yêu cầu của người dùng xung đột với quy tắc, phải nêu xung đột và hỏi/diễn giải trước khi thực hiện thay đổi rủi ro; không âm thầm bỏ qua bất biến an toàn.
 
@@ -47,9 +47,10 @@ tests/CycloneNest2D.Tests → CycloneNest2D.Core
 
 - Không làm suy giảm xử lý lỗi: file sai định dạng, thiếu layer, đơn vị không rõ, entity không hỗ trợ và contour lỗi cần thông báo phù hợp, không crash ngoài ý muốn.
 - Nếu thêm entity DXF hoặc mở rộng xử lý INSERT/block, phải có fixture/test về tọa độ, scale, rotation, layer inheritance và đơn vị liên quan.
-- Layer được chọn/bỏ chọn phải làm geometry tính nesting, preview và DXF export nhất quán.
-- Micro-joints chỉ được tạo ở bước xuất theo tùy chọn; không sửa DXF nguồn hay placement geometry. Độ rộng tính bằng mm; contour lỗ và biên trong phải được giữ nguyên. Cần regression test cho các đoạn LINE/ARC và ghi rõ cần xác minh CAM/máy cắt đích.
-- Thay đổi quy tắc tên file (`_xN`, `_norot`) phải cập nhật hướng dẫn và test tương ứng.
+- **Cut** xác định biên dạng, kích thước, va chạm và sơ đồ PDF. **Attach** dùng chung gốc và phép biến đổi với Cut, xuất vào layer **Mark**. **Not Cut** bị loại khỏi hình học gia công. Khi sửa lớp, kiểm tra cả tải lại DXF, hình học sau transform, lưu/mở và xuất.
+- Chế độ gia công của Desktop ghi nội dung DXF vào hai layer tên phân biệt dành cho Cut và Mark. Khung tấm, nhãn tự sinh và thống kê dùng cho preview/báo cáo. Layer `0` phục vụ cấu trúc DXF khi có block.
+- Micro-joint và xóa cạnh chung chỉ tác động lên Cut ở bước ghi file. Các phép xử lý này giữ nguyên DXF nguồn, hình học bản xếp và Mark. Độ rộng cầu tính bằng mm. Kiểm thử cả LINE/ARC và đối chiếu cách CAM đích đọc đường cắt.
+- Khi đổi quy tắc tên file (`T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN`, `_norot`), cập nhật hướng dẫn và test tương ứng.
 - Không ghi đè file người dùng hoặc thay đổi file DXF nguồn khi chỉ cần nhập để nesting.
 - File `.nest2d` là dữ liệu người dùng. Thay đổi schema phải tăng version/migration có chủ đích, giữ khả năng đọc file cũ theo chính sách tương thích đã công bố, và thêm test load/save. Không tùy tiện đổi nghĩa đường dẫn tương đối.
 - Khi đọc file dự án thiếu nguồn DXF, tiếp tục xử lý các item còn lại nếu hợp lý nhưng phải đưa lỗi cho người dùng; không âm thầm bỏ dữ liệu.
@@ -58,17 +59,17 @@ tests/CycloneNest2D.Tests → CycloneNest2D.Core
 
 1. Tác vụ nesting nặng phải chạy ngoài UI thread; cập nhật tiến độ/state phải an toàn với dispatcher/context của UI.
 2. Hỗ trợ cancellation ở các bước nặng; luôn giải phóng token/resource trong `finally` và giữ trạng thái `IsBusy` đúng.
-3. `IsStale` có nghĩa dữ liệu đầu vào/settings đã thay đổi so với kết quả. Không xuất/hiển thị kết quả stale như thể mới tính nếu UI chưa cảnh báo.
-4. `IsEdited` biểu thị placement đã bị người dùng can thiệp; không được vô tình xóa cờ hoặc ghi đè chỉnh sửa khi đổi selection/refresh preview.
+3. `IsStale` báo kết quả cần đồng bộ lại với nguồn chi tiết. Thay đổi thiết lập chung áp dụng cho tấm mới, còn mỗi tấm đã lưu tiếp tục dùng lề và khe hở lúc tạo. Khi đổi thuộc tính chi tiết hoặc xóa dòng, gỡ các bản sao bị ảnh hưởng sau xác nhận và giữ lại vị trí của các chi tiết khác.
+4. `IsEdited` phản ánh chỉnh sửa của workspace. `SheetResult.IsModified` đánh dấu từng tấm để hiển thị trong kết quả và xác nhận khi xuất DXF/PDF. Giữ cờ phù hợp qua cập nhật preview, lưu/mở và undo/redo.
 5. Preview, hit-test, kéo, xoay và export cần dùng cùng quy ước tọa độ/placement; lỗ không được coi là phần vật liệu có thể chọn/va chạm.
 6. Mọi input người dùng có validation và thông báo dễ hành động; không chỉ ghi exception vào log.
 7. Không thực hiện thay đổi UI diện rộng hoặc thao tác file bên ngoài một cách bất ngờ. Không tự xóa `.nest2d`, DXF nguồn, kết quả export hoặc cấu hình người dùng.
-8. Nesting thủ công phải giữ `PartItem.Quantity` là số nguồn bất biến; số còn lại là projection theo tổng placement trên tất cả sheet, không sửa quantity gốc.
+8. Tính số bản đã xếp từ placement trên tất cả tấm. Đặt hoặc xóa placement cập nhật số đã xếp và số còn lại. Danh sách chi tiết chỉ chấp nhận tổng mới lớn hơn hoặc bằng số đã xếp. Nesting tự động nhận phần còn thiếu của các dòng được chọn và thêm tấm mới.
 9. Thêm/xóa placement thủ công phải cập nhật số lượng còn lại, danh sách chưa đặt, sheet list, lựa chọn và preview đồng bộ. Xóa toàn bộ nesting phải giữ nguyên Parts; xóa Part nguồn là thao tác riêng.
-10. Di chuyển nhóm placement phải kiểm tra toàn nhóm như một giao dịch: loại toàn bộ thành viên nhóm khỏi danh sách vật cản, rồi kiểm tra từng placement mới với phần còn lại và với các thành viên đã kiểm tra. Không áp dụng một phần nếu bất kỳ thành viên nào lỗi.
+10. Kiểm tra và cập nhật nhóm placement như một khối. Lệnh đẩy tới vật cản và dịch theo bước chỉ áp dụng vị trí hợp lệ. Kéo, xoay và lật có thể giữ vị trí lỗi để người dùng sửa tiếp. Trong trường hợp đó, cập nhật cảnh báo vị trí và chặn xuất tấm vi phạm.
 11. Chọn nhóm bằng Ctrl-click hoặc quét vùng chỉ thay đổi selection UI; mọi move/delete trên nhóm phải làm việc với toàn bộ selection và giữ chỉ số hợp lệ sau khi scene/sheet thay đổi.
 12. Di chuyển bằng mũi tên phải tiến tới vật cản hoặc mép tấm theo một trục; `Shift` là bước đúng 1 mm. Tối ưu độ trễ không được bỏ qua kiểm tra cuối cùng hoặc làm giảm độ chính xác placement.
-13. Các lệnh quản lý placement thủ công (+ sheet, xóa chọn, xóa toàn bộ kết quả) thuộc context menu của vùng **Kết quả Nesting**, không đưa trở lại thanh công cụ chung nếu chưa có yêu cầu UX rõ ràng.
+13. Đặt quản lý tấm trong vùng **Kết quả Nesting** và thao tác placement gần canvas. Ctrl+Z/Ctrl+Y ở tab Nesting phục hồi trạng thái tấm, số lượng, cảnh báo và selection. Một lần kéo tạo một bước. Bắt đầu lịch sử mới khi đổi dữ liệu làm snapshot cũ mất hiệu lực.
 14. Thiết lập thuật toán nesting tập trung tại tab **Thiết lập** ở thanh điều hướng. Không tạo lại modal thiết lập trùng lặp hoặc thêm nút nhanh tự động xoay vào toolbar chính.
 15. Nhập Part, quản lý Sheet và xóa Part nguồn thuộc các trang quản lý tương ứng; tránh thêm lại cụm nút nhập/xóa chung vào toolbar chính.
 
@@ -94,7 +95,7 @@ tests/CycloneNest2D.Tests → CycloneNest2D.Core
 - Hai project `CycloneNest2D.Tests` và `CycloneNest2D.UI.Tests` dùng xUnit, `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio` và `coverlet.collector`. Chạy bằng `dotnet test CycloneNest2D.sln -c Release`; có thể lọc theo domain/test name hoặc chạy riêng từng project. Khi migrate/thêm test, phải giữ toàn bộ regression cases và xác nhận test discovery.
 - `CycloneNest2D.Performance` vẫn là console benchmark; không đưa workload đo thời gian vào unit test hoặc biến project này thành test project.
 - GitHub Actions kiểm tra Core/UI Core trên Ubuntu và Windows, build Desktop trên Windows, chạy Performance `--quick` và lưu báo cáo JSON/CSV làm artifact. Nếu sửa workflow, kiểm tra đường dẫn/đầu ra artifact và báo rõ nếu chưa có kết quả chạy từ GitHub.
-- Build Desktop cần Windows target/WPF; xác minh tương tác thực tế trên Windows khi thay đổi XAML, resource, input hoặc layout có ảnh hưởng trực quan.
+- Build Desktop dùng Windows/WPF. Khi chủ dự án tự nghiệm thu giao diện, giới hạn xác minh tự động ở biên dịch và kiểm thử ngoài nhóm `Domain=XamlRegression`. Ghi rõ phạm vi khi bàn giao.
 - Nếu môi trường thiếu SDK/runtime, không giả lập kết quả. Báo cụ thể lệnh không chạy và lý do.
 
 ## 8. Quy trình bắt buộc cho thay đổi

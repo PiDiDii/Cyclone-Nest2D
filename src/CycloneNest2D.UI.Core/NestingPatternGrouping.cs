@@ -22,6 +22,10 @@ public sealed class NestingPatternItem
     public string Material => Sheet.Material;
     public double Thickness => Sheet.Thickness;
     public int Quantity => Sheets.Count;
+    public int ModifiedSheetCount => Sheets.Count(item => item.Sheet.IsModified);
+    public bool HasModifiedSheets => ModifiedSheetCount > 0;
+    public string ModifiedLabel => ModifiedSheetCount == 1 && Quantity == 1
+        ? "Đã chỉnh sửa" : $"Đã chỉnh sửa {ModifiedSheetCount}/{Quantity} tấm";
     public int Revision => Representative.Revision;
 }
 
@@ -58,6 +62,8 @@ public static class NestingPatternGrouping
         Append(builder, Math.Round(sheet.Thickness, 4));
         Append(builder, sheet.Width);
         Append(builder, sheet.Height);
+        Append(builder, sheet.Margin is { } margin ? Format(margin) : "");
+        Append(builder, sheet.Spacing is { } spacing ? Format(spacing) : "");
 
         var placements = sheet.Placements.Select(PlacementSignature)
             .OrderBy(value => value, StringComparer.Ordinal);
@@ -83,6 +89,10 @@ public static class NestingPatternGrouping
                 Append(builder, segment);
             foreach (var text in shape.Texts.Select(value => value.ToString()).OrderBy(value => value, StringComparer.Ordinal))
                 Append(builder, text);
+            foreach (var segment in shape.MarkSegments.Select(SegmentSignature).OrderBy(value => value, StringComparer.Ordinal))
+                Append(builder, "Mark:" + segment);
+            foreach (var text in shape.MarkTexts.Select(value => value.ToString()).OrderBy(value => value, StringComparer.Ordinal))
+                Append(builder, "Mark:" + text);
         }
         return builder.ToString();
     }

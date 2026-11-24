@@ -69,6 +69,7 @@ public sealed class SheetView : FrameworkElement
     private readonly Dictionary<int, Geometry> _geo = new();
     private readonly HashSet<int> _selectedIndices = new();
     private static readonly Brush[] Fills = BuildFills();
+    private static readonly Brush[] SelectedFills = BuildFills(0.85);
 
     private int _hover = -1;
     private Point _mouse;
@@ -99,13 +100,13 @@ public sealed class SheetView : FrameworkElement
         SizeChanged += (_, _) => { if (_autoFit) Fit(); };
     }
 
-    private static Brush[] BuildFills()
+    private static Brush[] BuildFills(double shade = 1)
     {
         var list = new List<Brush>();
         foreach (var hex in PreviewScene.Palette)
         {
             var c = (Color)ColorConverter.ConvertFromString(hex);
-            var b = new SolidColorBrush(Color.FromArgb(0xB4, c.R, c.G, c.B));
+            var b = new SolidColorBrush(Color.FromArgb(0xB4, (byte)(c.R * shade), (byte)(c.G * shade), (byte)(c.B * shade)));
             b.Freeze();
             list.Add(b);
         }
@@ -370,10 +371,12 @@ public sealed class SheetView : FrameworkElement
         {
             if (_dragMoved && _selectedIndices.Contains(p.Index)) continue;
             if (!_geo.TryGetValue(p.Index, out var g)) continue;
+            bool selected = _selectedIndices.Contains(p.Index);
             var pen = p.InvalidReason != null
                 ? new Pen(Brushes.Red, thick)
-                : _selectedIndices.Contains(p.Index) ? selPen : p.Index == _hover ? hoverPen : normalPen;
-            dc.DrawGeometry(p.InvalidReason == null ? Fills[p.ColorIndex % Fills.Length] : invalid, pen, g);
+                : selected ? selPen : p.Index == _hover ? hoverPen : normalPen;
+            var fills = selected ? SelectedFills : Fills;
+            dc.DrawGeometry(p.InvalidReason == null ? fills[p.ColorIndex % fills.Length] : invalid, pen, g);
         }
         if (_dragMoved)
         {
@@ -381,7 +384,7 @@ public sealed class SheetView : FrameworkElement
             foreach (var dragged in s.Parts.Where(p => _selectedIndices.Contains(p.Index)))
             {
                 if (!_geo.TryGetValue(dragged.Index, out var geometry)) continue;
-                dc.DrawGeometry(_dragError == null ? Fills[dragged.ColorIndex % Fills.Length] : invalid,
+                dc.DrawGeometry(_dragError == null ? SelectedFills[dragged.ColorIndex % SelectedFills.Length] : invalid,
                                 _dragError == null ? selPen : new Pen(Brushes.Red, thick), geometry);
             }
             dc.Pop();

@@ -38,19 +38,19 @@ internal sealed class PdfExportOptionsWindow : Window
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResize;
-        Background = Brush("#F3F6FA");
+        Background = ThemePalette.Brush("BgBrush", "#F3F6FA");
 
         var root = new Grid { Margin = new Thickness(18) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        heading.Children.Add(new TextBlock { Text = "XUẤT BÁO CÁO PDF", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = Brush("#172B4D") });
-        heading.Children.Add(new TextBlock { Text = "Báo cáo thông số và danh mục chi tiết theo từng tấm nesting.", FontSize = 11, Foreground = Brush("#66758A"), Margin = new Thickness(0, 4, 0, 0) });
+        heading.Children.Add(new TextBlock { Text = "XUẤT BÁO CÁO PDF", FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = ThemePalette.Brush("TextPrimaryBrush", "#172B4D") });
+        heading.Children.Add(new TextBlock { Text = "Báo cáo thông số và danh mục chi tiết theo từng tấm nesting.", FontSize = 11, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#66758A"), Margin = new Thickness(0, 4, 0, 0) });
         root.Children.Add(heading);
 
         var body = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
-        _pageCountText = new TextBlock { FontSize = 11, Foreground = Brush("#40536B"), Margin = new Thickness(1, 0, 0, 13) };
+        _pageCountText = new TextBlock { FontSize = 11, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#40536B"), Margin = new Thickness(1, 0, 0, 13) };
         body.Children.Add(_pageCountText);
         _selectionBox = MakeCombo(new[]
         {
@@ -61,19 +61,19 @@ internal sealed class PdfExportOptionsWindow : Window
         body.Children.Add(Field("Phạm vi trang", _selectionBox));
 
         _rangePanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10), VerticalAlignment = VerticalAlignment.Center };
-        _rangePanel.Children.Add(new TextBlock { Text = "Từ trang", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("#526174"), Margin = new Thickness(1, 0, 7, 0) });
+        _rangePanel.Children.Add(new TextBlock { Text = "Từ trang", VerticalAlignment = VerticalAlignment.Center, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#526174"), Margin = new Thickness(1, 0, 7, 0) });
         _fromBox = NumberBox(preferences.FromPage);
         _toBox = NumberBox(preferences.ToPage);
         _rangePanel.Children.Add(_fromBox);
-        _rangePanel.Children.Add(new TextBlock { Text = "đến", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("#526174"), Margin = new Thickness(10, 0, 7, 0) });
+        _rangePanel.Children.Add(new TextBlock { Text = "đến", VerticalAlignment = VerticalAlignment.Center, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#526174"), Margin = new Thickness(10, 0, 7, 0) });
         _rangePanel.Children.Add(_toBox);
-        _rangePanel.Children.Add(new TextBlock { Text = "(bao gồm cả hai đầu mút)", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("#66758A"), FontSize = 10, Margin = new Thickness(9, 0, 0, 0) });
+        _rangePanel.Children.Add(new TextBlock { Text = "(bao gồm cả hai đầu mút)", VerticalAlignment = VerticalAlignment.Center, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#66758A"), FontSize = 10, Margin = new Thickness(9, 0, 0, 0) });
         body.Children.Add(_rangePanel);
         body.Children.Add(new TextBlock
         {
             Text = "Mỗi báo cáo ghép thông số, sơ đồ và danh mục chi tiết của đúng tấm nest.",
             FontSize = 11,
-            Foreground = Brush("#66758A"),
+            Foreground = ThemePalette.Brush("TextSecondaryBrush", "#66758A"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(1, 3, 0, 0)
         });
@@ -146,7 +146,7 @@ internal sealed class PdfExportOptionsWindow : Window
     private static StackPanel Field(string label, Control control)
     {
         var stack = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
-        stack.Children.Add(new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Brush("#344862") });
+        stack.Children.Add(new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = ThemePalette.Brush("TextPrimaryBrush", "#344862") });
         stack.Children.Add(control);
         return stack;
     }
@@ -165,9 +165,8 @@ internal sealed class PdfExportOptionsWindow : Window
     private static Button MakeButton(string text, bool primary)
     {
         var button = new Button { Content = text, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(6, 0, 0, 0), MinWidth = 70 };
-        if (primary) { button.Background = Brush("#1769AA"); button.Foreground = Brushes.White; button.BorderBrush = Brush("#1769AA"); }
+        if (primary) { button.Background = ThemePalette.Brush("PrimaryBrush", "#1769AA"); button.Foreground = ThemePalette.Brush("OnPrimaryBrush", Colors.White); button.BorderBrush = ThemePalette.Brush("PrimaryBrush", "#1769AA"); }
         return button;
     }
 
-    private static Brush Brush(string value) => (Brush)new BrushConverter().ConvertFromString(value)!;
 }

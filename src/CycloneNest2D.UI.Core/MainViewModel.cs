@@ -12,7 +12,8 @@ public sealed class SheetItem : System.ComponentModel.INotifyPropertyChanged
     public int Revision { get; private set; }
     public string Material => Sheet.Material;
     public double Thickness => Sheet.Thickness;
-    public string Text => $"Tấm {Sheet.Index} · {Material} · {Thickness:0.##} mm · {Sheet.Width:0.##} × {Sheet.Height:0.##} mm · {Sheet.Placements.Count} chi tiết · {Sheet.Utilization:P1}";
+    public string SizeText => $"{Sheet.Width:0.##} × {Sheet.Height:0.##} mm";
+    public string Text => $"Tấm {Sheet.Index} · {Material} · {Thickness:0.##} mm · {SizeText} · {Sheet.Placements.Count} chi tiết · {Sheet.Utilization:P1}";
     public override string ToString() => Text;
 
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
@@ -43,8 +44,10 @@ public sealed class PartMaterialGroup
 }
 
 /// <summary>Toàn bộ logic của cửa sổ chính; lớp WPF chỉ binding và vẽ.</summary>
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
+    private const string StaleResultExportMessage = "Dữ liệu chi tiết của bản xếp đã thay đổi. Hãy chạy nesting lại trước khi xuất.";
+
     private sealed class ViewModelProgress<T> : IProgress<T>
     {
         private readonly SynchronizationContext? _context = SynchronizationContext.Current;
@@ -91,6 +94,7 @@ public sealed class MainViewModel : ObservableObject
     private bool _isBusy;
     private bool _isStale;
     private bool _isEdited;
+    private readonly HashSet<PartItem> _observedParts = new();
     private bool _isProjectDirty;
     private string _status = "Sẵn sàng. Kéo file DXF vào cửa sổ hoặc bấm Thêm DXF.";
     private string _progress = "";
@@ -109,10 +113,12 @@ public sealed class MainViewModel : ObservableObject
     private bool _syncingProjectGroups;
     private NestingSheetGroup? _selectedSheetGroup;
     private NestingPatternItem? _selectedNestingPattern;
+    private readonly ProjectHistory _projectHistory;
 
-    public MainViewModel(IDialogService dialogs, NestSettings? settings = null)
+    public MainViewModel(IDialogService dialogs, NestSettings? settings = null, ProjectHistory? projectHistory = null)
     {
         _dialogs = dialogs;
+        _projectHistory = projectHistory ?? new ProjectHistory();
         Settings = settings ?? new NestSettings();
         _preset = Settings.SheetPresets.FirstOrDefault(p => Math.Abs(p.Width - Settings.SheetWidth) < 1e-6 && Math.Abs(p.Height - Settings.SheetHeight) < 1e-6);
         _scene = PreviewScene.Empty(Settings.ToSheet());
@@ -123,7 +129,7 @@ public sealed class MainViewModel : ObservableObject
         Settings.Changed += () =>
         {
             IsProjectDirty = true;
-            if (_result != null) MarkStale();
+            if (_result == null) RebuildScene();
         };
         Settings.SheetPresets.CollectionChanged += (_, _) => IsProjectDirty = true;
         Parts.CollectionChanged += OnPartsChanged;
@@ -141,9 +147,10 @@ public sealed class MainViewModel : ObservableObject
         DeletePlacementCommand = new RelayCommand(() => DeleteSelectedPlacements(), () => !IsBusy && _selectedPlacementIndices.Count > 0);
         DeleteSelectedSheetCommand = new RelayCommand(() => DeleteSelectedSheet(), () => !IsBusy && SelectedSheet != null);
         ClearNestingCommand = new RelayCommand(ClearNesting, () => !IsBusy && Result != null);
-        AddManualSheetCommand = new RelayCommand(() => AddManualSheet(), () => !IsBusy);
-        NewProjectCommand = new RelayCommand(NewProject, () => !IsBusy);
+        AddManualSheetCommand = new RelayCommand(AddManualSheetFromDialog, () => !IsBusy);
+        NewProjectCommand = new RelayCommand(CreateNewProjectFromDialog, () => !IsBusy);
         OpenProjectCommand = new RelayCommand(OpenProjectDialog, () => !IsBusy);
+        OpenRecentProjectCommand = new RelayCommand(OpenRecentProject, parameter => IsIdle && parameter is RecentProject);
         SaveProjectCommand = new RelayCommand(() => SaveProject(false), () => !IsBusy);
         SaveProjectAsCommand = new RelayCommand(() => SaveProject(true), () => !IsBusy);
         CreateProjectGroupCommand = new RelayCommand(() => CreateProjectGroup(NewProjectGroupName), () => !IsBusy);
@@ -211,8 +218,6 @@ public sealed class MainViewModel : ObservableObject
         SelectedPreset = preset;
         LinkMatchingParts(preset);
         OnPropertyChanged(nameof(Presets));
-        if (_result != null) MarkStale();
-        OnPropertyChanged(nameof(Presets));
     }
 
     public void EditSheetPreset(SheetPreset oldPreset, SheetPreset newPreset)
@@ -225,20 +230,26 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
         bool wasSelected = Equals(SelectedPreset, oldPreset);
+        var linked = Parts.Where(p => Equals(p.AssignedPreset, oldPreset)).ToArray();
         Settings.SheetPresets[index] = newPreset;
-        foreach (var part in Parts.Where(p => Equals(p.AssignedPreset, oldPreset))) part.AssignPreset(newPreset);
+        foreach (var part in linked)
+        {
+            if (part.PlacedQuantity == 0) part.AssignPreset(newPreset);
+            else part.RelinkPreset(MatchesPartProfile(part, newPreset)
+                ? newPreset : Presets.FirstOrDefault(preset => MatchesPartProfile(part, preset)));
+        }
         LinkMatchingParts(newPreset);
         if (wasSelected) SelectedPreset = newPreset;
-        if (_result != null) MarkStale();
     }
 
     public void DeleteSheetPreset(SheetPreset preset)
     {
         bool wasSelected = Equals(SelectedPreset, preset);
+        var linked = Parts.Where(p => Equals(p.AssignedPreset, preset)).ToArray();
         if (!Settings.SheetPresets.Remove(preset)) return;
-        foreach (var part in Parts.Where(p => Equals(p.AssignedPreset, preset))) part.AssignedPreset = null;
+        foreach (var part in linked)
+            part.RelinkPreset(Presets.FirstOrDefault(other => MatchesPartProfile(part, other)));
         if (wasSelected) SelectedPreset = Settings.SheetPresets.FirstOrDefault();
-        if (_result != null) MarkStale();
         OnPropertyChanged(nameof(Presets));
     }
 
@@ -250,11 +261,14 @@ public sealed class MainViewModel : ObservableObject
         Math.Round(a.Width, 3) == Math.Round(b.Width, 3) &&
         Math.Round(a.Height, 3) == Math.Round(b.Height, 3);
 
+    private static bool MatchesPartProfile(PartItem part, SheetPreset preset) =>
+        MaterialKey(part.Material) == MaterialKey(preset.Material) &&
+        Math.Round(part.Thickness, 4) == Math.Round(preset.Thickness, 4);
+
     private void LinkMatchingParts(SheetPreset preset)
     {
-        foreach (var part in Parts.Where(p => p.AssignedPreset == null &&
-            MaterialKey(p.Material) == MaterialKey(preset.Material) && Math.Round(p.Thickness, 4) == Math.Round(preset.Thickness, 4)))
-            part.AssignPreset(preset);
+        foreach (var part in Parts.Where(p => p.AssignedPreset == null && MatchesPartProfile(p, preset)))
+            part.RelinkPreset(preset);
     }
 
     private void LinkAllMatchingParts() => _projectLifecycleService.LinkAllMatchingParts(Parts, Settings.SheetPresets);
@@ -272,6 +286,21 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public void AssignPresetToPart(PartItem part, SheetPreset preset) => part.AssignPreset(preset);
+
+    public void ApplyImportedSettings(NestSettings imported)
+    {
+        var assignments = Parts.Select(part => (Part: part, part.AssignedPreset)).ToArray();
+        Settings.FromJson(imported.ToJson());
+        foreach (var (part, oldPreset) in assignments)
+        {
+            var match = oldPreset == null ? null : Presets.FirstOrDefault(preset => SamePresetProfile(preset, oldPreset));
+            part.RelinkPreset(match ?? Presets.FirstOrDefault(preset => MatchesPartProfile(part, preset)));
+        }
+        _preset = Presets.FirstOrDefault(preset =>
+            Math.Abs(preset.Width - Settings.SheetWidth) < 1e-6 && Math.Abs(preset.Height - Settings.SheetHeight) < 1e-6);
+        OnPropertyChanged(nameof(SelectedPreset));
+        if (Result == null) RebuildScene();
+    }
 
     public NestResult? Result
     {
@@ -473,6 +502,7 @@ public sealed class MainViewModel : ObservableObject
             if (!Set(ref _projectPath, value)) return;
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(ProjectName));
+            OnPropertyChanged(nameof(ProjectSaveState));
         }
     }
     public bool IsProjectDirty
@@ -484,7 +514,7 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(ProjectSaveState));
         }
     }
-    public string ProjectSaveState => IsProjectDirty ? "Chưa lưu thay đổi" : "Đã lưu";
+    public string ProjectSaveState => IsProjectDirty ? "Chưa lưu thay đổi" : ProjectPath == null ? "Chưa có file lưu" : "Đã lưu";
     public string NewProjectGroupName { get => _newProjectGroupName; set => Set(ref _newProjectGroupName, value); }
     public ProjectGroupItem? SelectedProjectGroup
     {
@@ -523,6 +553,8 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand AddManualSheetCommand { get; }
     public RelayCommand NewProjectCommand { get; }
     public RelayCommand OpenProjectCommand { get; }
+    public RelayCommand OpenRecentProjectCommand { get; }
+    public ReadOnlyObservableCollection<RecentProject> RecentProjects => _projectHistory.Projects;
     public RelayCommand SaveProjectCommand { get; }
     public RelayCommand SaveProjectAsCommand { get; }
     public RelayCommand CreateProjectGroupCommand { get; }
@@ -548,6 +580,7 @@ public sealed class MainViewModel : ObservableObject
         AddManualSheetCommand.RaiseCanExecuteChanged();
         NewProjectCommand.RaiseCanExecuteChanged();
         OpenProjectCommand.RaiseCanExecuteChanged();
+        OpenRecentProjectCommand.RaiseCanExecuteChanged();
         SaveProjectCommand.RaiseCanExecuteChanged();
         SaveProjectAsCommand.RaiseCanExecuteChanged();
         CreateProjectGroupCommand.RaiseCanExecuteChanged();
@@ -560,22 +593,116 @@ public sealed class MainViewModel : ObservableObject
 
     private void OnPartsChanged(object? s, NotifyCollectionChangedEventArgs e)
     {
+        ResetNestingHistory();
         IsProjectDirty = true;
-        if (e.NewItems != null) foreach (PartItem p in e.NewItems) p.Changed += OnPartChanged;
-        if (e.OldItems != null) foreach (PartItem p in e.OldItems) p.Changed -= OnPartChanged;
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+            foreach (var part in _observedParts.ToArray()) DetachPart(part);
+        if (e.OldItems != null)
+            foreach (PartItem part in e.OldItems) DetachPart(part);
+        if (e.NewItems != null)
+            foreach (PartItem part in e.NewItems)
+            {
+                if (!_observedParts.Add(part)) continue;
+                part.Changed += OnPartChanged;
+                part.QuantityChanged += OnPartChanged;
+                part.BeforePlacementChange = item => TryPreparePartChanges(new[] { item });
+                part.WarnInvalidQuantity = _dialogs.ShowWarning;
+                part.ResolveName = name => UniqueName(name, part);
+            }
         for (int i = 0; i < Parts.Count; i++) Parts[i].SetSequence(i + 1);
         NotifyPartSummaries();
         UpdateActiveGroupSummary();
-        if (_result != null) MarkStale();
+        if (_result != null && e.Action != NotifyCollectionChangedAction.Add)
+        {
+            var remainingNames = Parts.Select(part => part.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (_result.Sheets.Any(sheet => sheet.Placements.Any(placement => !remainingNames.Contains(placement.PartName))))
+                MarkStale();
+        }
         RaiseCommands();
+    }
+
+    private void DetachPart(PartItem part)
+    {
+        if (!_observedParts.Remove(part)) return;
+        part.Changed -= OnPartChanged;
+        part.QuantityChanged -= OnPartChanged;
+        part.BeforePlacementChange = null;
+        part.WarnInvalidQuantity = null;
+        part.ResolveName = null;
     }
 
     private void OnPartChanged(PartItem _)
     {
+        ResetNestingHistory();
         IsProjectDirty = true;
         NotifyPartSummaries();
         UpdateActiveGroupSummary();
-        if (_result != null) MarkStale();
+        if (Result != null)
+        {
+            UpdateUnplacedFromRemaining();
+            if (_resultSheet != null) Summary = ReportBuilder.Summary(Result, _resultSheet);
+        }
+    }
+
+    public bool TryPreparePartChanges(IEnumerable<PartItem> parts, Func<string, bool>? confirm = null)
+    {
+        if (!IsIdle) return false;
+        var affected = FindPartPlacements(parts);
+        if (affected.Length == 0) return true;
+        int count = affected.Sum(item => item.Indices.Length);
+        string details = DescribeAffectedSheets(affected);
+        if (!(confirm ?? _dialogs.Confirm)($"Đổi thuộc tính sẽ ảnh hưởng đến các bản xếp hiện có. Gỡ {count} bản khỏi {affected.Length} tấm rồi áp dụng?\n\n{details}\n\nVị trí các chi tiết khác được giữ nguyên."))
+            return false;
+
+        RemovePartPlacements(affected);
+        RefreshAfterPartRemoval();
+        return true;
+    }
+
+    private sealed record PartPlacementRemoval(SheetResult Sheet, int[] Indices);
+
+    private PartPlacementRemoval[] FindPartPlacements(IEnumerable<PartItem> parts)
+    {
+        if (Result == null) return Array.Empty<PartPlacementRemoval>();
+        var names = parts.Where(Parts.Contains).Select(part => part.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Result.Sheets.Select(sheet =>
+            new PartPlacementRemoval(sheet, Enumerable.Range(0, sheet.Placements.Count)
+                .Where(index => names.Contains(sheet.Placements[index].PartName)).OrderDescending().ToArray()))
+            .Where(item => item.Indices.Length > 0).ToArray();
+    }
+
+    private string DescribeAffectedSheets(IEnumerable<PartPlacementRemoval> affected)
+    {
+        var names = SheetGroups.SelectMany(group => group.Patterns)
+            .SelectMany(pattern => pattern.Sheets.Select(item => (item.Sheet, pattern.Name)))
+            .ToDictionary(item => item.Sheet, item => item.Name);
+        return string.Join("\n", affected.Select(item =>
+            $"• {names.GetValueOrDefault(item.Sheet, $"Tấm {item.Sheet.Index}")} · tấm #{item.Sheet.Index}: {item.Indices.Length} bản"));
+    }
+
+    private void RemovePartPlacements(PartPlacementRemoval[] affected)
+    {
+        if (affected.Length == 0) return;
+        foreach (var (sheet, indices) in affected)
+        {
+            foreach (int index in indices) sheet.Placements.RemoveAt(index);
+            RemovePlacementErrors(sheet, indices);
+            sheet.IsModified = true;
+        }
+        IsEdited = true;
+        IsProjectDirty = true;
+    }
+
+    private void RefreshAfterPartRemoval()
+    {
+        UpdateUnplacedFromRemaining();
+        NotifyPartSummaries();
+        OnPropertyChanged(nameof(PlacedCount));
+        RefreshSheetItems();
+        SetSelectedPlacements(Array.Empty<int>());
+        RebuildScene();
+        if (Result != null && _resultSheet != null) Summary = ReportBuilder.Summary(Result, _resultSheet);
+        UpdateActiveGroupSummary();
     }
 
     private void NotifyPartSummaries()
@@ -593,12 +720,12 @@ public sealed class MainViewModel : ObservableObject
             .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase)
             ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var part in Parts)
-            part.SetRemainingQuantity(Math.Max(0, part.Quantity - placedByName.GetValueOrDefault(part.Name)));
+            part.SetPlacedQuantity(placedByName.GetValueOrDefault(part.Name));
     }
 
     private void MarkStale()
     {
-        if (!IsStale) { IsStale = true; Status = "Danh sách chi tiết hoặc thông số đã đổi: kết quả bên dưới đã cũ, bấm Nesting để tính lại."; }
+        if (!IsStale) { IsStale = true; Status = "Bản xếp chứa chi tiết không còn trong danh sách. Hãy cập nhật bản xếp."; }
     }
 
     public void AddDxfDialog()
@@ -627,6 +754,7 @@ public sealed class MainViewModel : ObservableObject
 
         int added = 0;
         var problems = new List<string>();
+        var dxfErrors = new List<string>();
         foreach (var f in files)
         {
             var full = Path.GetFullPath(f);
@@ -637,10 +765,17 @@ public sealed class MainViewModel : ObservableObject
             }
             try
             {
-                var item = PartItem.FromDxf(full);
+                var item = PartItem.ReadDxfForList(full);
                 item.Name = UniqueName(item.Name, null);
+                _partManagementService.AssignDxfPreset(item, Settings);
                 Parts.Add(item);
                 added++;
+                if (item.Error is { } error)
+                {
+                    string issue = $"{item.Name}: {error}";
+                    problems.Add(issue);
+                    dxfErrors.Add(issue);
+                }
                 foreach (var w in item.Warnings) problems.Add($"{item.Name}: {w}");
             }
             catch (Exception ex) { problems.Add($"{Path.GetFileName(f)}: KHÔNG ĐỌC ĐƯỢC - {ex.Message}"); }
@@ -652,6 +787,13 @@ public sealed class MainViewModel : ObservableObject
         if (problems.Count > 0) Toasts.Show(ToastKind.Warning, $"Thêm {added} chi tiết, {problems.Count} vấn đề", problems[0]);
         else if (added > 0) Toasts.Show(ToastKind.Success, $"Đã thêm {added} chi tiết");
         if (SelectedPart == null && Parts.Count > 0) SelectedPart = Parts[^1];
+        if (dxfErrors.Count > 0)
+        {
+            const int previewCount = 8;
+            string details = string.Join("\n• ", dxfErrors.Take(previewCount));
+            string additional = dxfErrors.Count > previewCount ? $"\n\nCòn {dxfErrors.Count - previewCount} lỗi. Xem các dòng được đánh dấu trong danh sách chi tiết." : "";
+            _dialogs.ShowMessage($"Quét DXF phát hiện {dxfErrors.Count} chi tiết lỗi.\n\n• {details}{additional}");
+        }
         return added;
     }
 
@@ -660,6 +802,14 @@ public sealed class MainViewModel : ObservableObject
         var item = _partManagementService.AddRectangle(Parts, UniqueName);
         SelectedPart = item;
         Status = "Đã thêm hình chữ nhật 200 x 100: sửa Rộng/Cao/Số lượng ngay trong bảng.";
+    }
+
+    public bool RescanPartSource(PartItem part)
+    {
+        if (!IsIdle || !Parts.Contains(part) || !part.RescanDxf()) return false;
+        if (part.IsValid && string.IsNullOrWhiteSpace(part.Material))
+            _partManagementService.AssignDxfPreset(part, Settings);
+        return true;
     }
 
     public PartItem AddTemplate(StandardPartShape shape, double width, double height, int sides = 6)
@@ -682,24 +832,29 @@ public sealed class MainViewModel : ObservableObject
     {
         if (SelectedPart == null) return;
         int i = Parts.IndexOf(SelectedPart);
-        _partManagementService.RemoveParts(Parts, new[] { SelectedPart });
+        if (RemoveParts(new[] { SelectedPart }) == 0) return;
         SelectedPart = Parts.Count == 0 ? null : Parts[Math.Min(i, Parts.Count - 1)];
     }
 
-    public int RemoveParts(IEnumerable<PartItem> parts)
+    public int RemoveParts(IEnumerable<PartItem> parts, Func<string, bool>? confirm = null)
     {
-        var removing = _partManagementService.RemoveParts(Parts, parts);
-        if (removing == 0) return 0;
-        if (SelectedPart != null && parts.Contains(SelectedPart)) SelectedPart = null;
+        if (!IsIdle) return 0;
+        var selected = parts.Where(Parts.Contains).Distinct().ToArray();
+        if (selected.Length == 0) return 0;
+        var affected = FindPartPlacements(selected);
+        string details = affected.Length == 0 ? "" : $"\n\nCác bản đã xếp sau đây cũng sẽ bị gỡ:\n{DescribeAffectedSheets(affected)}";
+        if (!(confirm ?? _dialogs.Confirm)($"Xóa {selected.Length} dòng chi tiết?{details}")) return 0;
+        RemovePartPlacements(affected);
+        int removing = _partManagementService.RemoveParts(Parts, selected);
+        if (SelectedPart != null && selected.Contains(SelectedPart)) SelectedPart = null;
+        if (Result != null) RefreshAfterPartRemoval();
         Status = $"Đã xóa {removing} dòng Part.";
         return removing;
     }
 
     public void ClearParts()
     {
-        if (Parts.Count > 0 && !_dialogs.Confirm("Xoá toàn bộ danh sách chi tiết?")) return;
-        _partManagementService.ClearParts(Parts);
-        SelectedPart = null;
+        RemoveParts(Parts.ToArray());
     }
 
     /// <summary>Tên chưa trùng (so không phân biệt hoa thường); except = dòng đang đổi tên.</summary>
@@ -713,20 +868,54 @@ public sealed class MainViewModel : ObservableObject
 
     // ---------- nesting ----------
 
-    public async Task RunAsync()
+    public Task RunAsync() => RunPartsAsync(Parts.ToArray(), append: false);
+
+    public Task RunSelectedAsync(IEnumerable<PartItem> selected)
+    {
+        var requested = selected.ToHashSet();
+        return RunPartsAsync(Parts.Where(requested.Contains).ToArray(), append: true);
+    }
+
+    private async Task RunPartsAsync(IReadOnlyList<PartItem> requested, bool append)
     {
         if (IsBusy) return;
+        if (requested.Count == 0)
+        {
+            _dialogs.ShowMessage("Chọn ít nhất một dòng trong tab Chi tiết để nesting.");
+            return;
+        }
+        var previous = append ? Result : null;
+        var requestedParts = requested.ToHashSet();
+        if (GetChangedDxfSourceReason(append
+                ? Parts.Where(part => requestedParts.Contains(part) || part.PlacedQuantity > 0)
+                : requested) is { } sourceError)
+        {
+            _dialogs.ShowMessage(sourceError);
+            return;
+        }
+        if (previous != null && IsStale)
+        {
+            _dialogs.ShowMessage("Bố trí hiện tại đã cũ. Hãy xóa kết quả cũ trong tab Nesting, rồi chọn các chi tiết cần xếp và chạy lại.");
+            return;
+        }
         var bad = Settings.Validate();
         if (bad != null) { _dialogs.ShowMessage(bad); return; }
 
-        var skipped = Parts.Where(p => !p.IsValid).ToList();
-        var usable = Parts.Where(p => p.IsValid && p.Quantity > 0).ToList();
-        if (usable.Count == 0)
+        var quantities = requested.ToDictionary(part => part, part => append ? part.RemainingQuantity : part.Quantity);
+        var pending = requested.Where(part => quantities[part] > 0).ToList();
+        var skipped = pending.Where(p => !p.IsValid).ToList();
+        var usable = pending.Where(p => p.IsValid).ToList();
+        if (pending.Count == 0 && append)
+        {
+            _dialogs.ShowMessage("Các dòng đang chọn không còn số lượng cần xếp.");
+            return;
+        }
+        if (usable.Count == 0 && !skipped.Any(p => p.HasDxfError))
         {
             _dialogs.ShowMessage("Không có chi tiết hợp lệ để nesting (cần kích thước lớn hơn 0 và số lượng lớn hơn 0).");
             return;
         }
-        long totalInstances = usable.Sum(part => (long)part.Quantity);
+        long totalInstances = usable.Sum(part => (long)quantities[part]);
         if (totalInstances > NestEngine.MaxPartInstances)
         {
             _dialogs.ShowMessage($"Tổng số chi tiết vượt giới hạn {NestEngine.MaxPartInstances:N0} cho mỗi lần nesting.");
@@ -736,13 +925,13 @@ public sealed class MainViewModel : ObservableObject
         var validSheets = Settings.SheetPresets.Where(s => !string.IsNullOrWhiteSpace(s.Material) &&
             !string.Equals(s.Material, "Chưa phân loại", StringComparison.OrdinalIgnoreCase) && s.Thickness > 0 &&
             s.Width > 2 * Settings.Margin && s.Height > 2 * Settings.Margin).ToList();
-        var preflight = _nestingOrchestrator.BuildPreflightIssues(usable, Settings, validSheets);
+        var preflight = _nestingOrchestrator.BuildPreflightIssues(pending, Settings, validSheets);
         var materialGroups = _nestingOrchestrator.GroupMaterialThicknesses(usable).ToList();
         if (preflight.Count > 0)
         {
             Messages.Clear();
             foreach (var message in preflight) Messages.Add(message);
-            Status = $"Chưa thể nesting: cần gán vật liệu/độ dày hoặc thêm khổ tấm ({preflight.Count} vấn đề).";
+            Status = $"Chưa thể nesting: kiểm tra chi tiết và khổ tấm ({preflight.Count} vấn đề).";
             _dialogs.ShowMessage("Kiểm tra trước khi nesting:\n\n• " + string.Join("\n• ", preflight));
             return;
         }
@@ -770,11 +959,19 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             var combined = new NestResult { Strategy = "Nesting theo vật liệu và độ dày" };
+            if (previous != null)
+            {
+                combined.Sheets.AddRange(previous.Sheets);
+                combined.Notes.AddRange(previous.Notes);
+            }
+            var previousInstances = combined.Sheets.SelectMany(sheet => sheet.Placements)
+                .GroupBy(placement => placement.PartName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.Max(placement => placement.Instance), StringComparer.OrdinalIgnoreCase);
             long completedPlacements = 0;
             var errors = new List<string>();
             var groups = usable.GroupBy(p => (Material: MaterialKey(p.Material), Thickness: Math.Round(p.Thickness, 4)))
                 .OrderBy(g => g.Key.Material).ThenBy(g => g.Key.Thickness).ToList();
-            int nextSheetIndex = 1;
+            int nextSheetIndex = combined.Sheets.Count == 0 ? 1 : combined.Sheets.Max(sheet => sheet.Index) + 1;
             bool cancelled = false;
             bool timeLimitReached = false;
             int nextGroupToProcess = 0;
@@ -790,8 +987,8 @@ public sealed class MainViewModel : ObservableObject
                 var groupSheets = validSheets.Where(sh => MaterialKey(sh.Material) == group.Key.Material &&
                     Math.Round(sh.Thickness, 4) == thickness)
                     .OrderBy(sh => sh.Width * sh.Height).ToList();
-                var remaining = group.ToDictionary(p => p.Name, p => p.Quantity, StringComparer.OrdinalIgnoreCase);
-                var nextInstance = group.ToDictionary(p => p.Name, _ => 0, StringComparer.OrdinalIgnoreCase);
+                var remaining = group.ToDictionary(p => p.Name, p => quantities[p], StringComparer.OrdinalIgnoreCase);
+                var nextInstance = group.ToDictionary(p => p.Name, p => previousInstances.GetValueOrDefault(p.Name), StringComparer.OrdinalIgnoreCase);
                 int usedForGroup = 0;
 
                 while (remaining.Values.Any(q => q > 0) && !_cts.Token.IsCancellationRequested && !timeLimitReached)
@@ -856,6 +1053,8 @@ public sealed class MainViewModel : ObservableObject
                             Index = nextSheetIndex++,
                             Width = srcSheet.Width,
                             Height = srcSheet.Height,
+                            Margin = bestRun.Sheet.Margin,
+                            Spacing = bestRun.Sheet.Spacing,
                             Material = materialLabel,
                             Thickness = thickness,
                             StockName = bestPreset.Name
@@ -881,7 +1080,7 @@ public sealed class MainViewModel : ObservableObject
 
                 if (remaining.Values.Any(q => q > 0))
                     foreach (var part in group.Where(p => remaining[p.Name] > 0))
-                        combined.Unplaced.Add($"{part.Name}: còn {remaining[part.Name]} / {part.Quantity} chi tiết chưa xếp ({(timeLimitReached ? "hết giới hạn thời gian" : "không vừa khổ phù hợp hoặc đã dừng")}).");
+                        combined.Unplaced.Add($"{part.Name}: còn {remaining[part.Name]} / {quantities[part]} chi tiết chưa xếp trong lượt này ({(timeLimitReached ? "hết giới hạn thời gian" : "không vừa khổ phù hợp hoặc đã dừng")}).");
                 combined.Notes.Add($"Nhóm {materialLabel} · {thickness:0.###} mm: đã tạo {usedForGroup} tấm.");
                 nextGroupToProcess = groupIndex + 1;
                 if (timeLimitReached) break;
@@ -890,16 +1089,17 @@ public sealed class MainViewModel : ObservableObject
             if (timeLimitReached)
             {
                 foreach (var pendingGroup in groups.Skip(nextGroupToProcess))
-                    foreach (var part in pendingGroup.Where(p => p.Quantity > 0))
-                        combined.Unplaced.Add($"{part.Name}: còn {part.Quantity} / {part.Quantity} chi tiết chưa xếp (hết giới hạn thời gian toàn tác vụ).");
+                    foreach (var part in pendingGroup)
+                        combined.Unplaced.Add($"{part.Name}: còn {quantities[part]} / {quantities[part]} chi tiết chưa xếp (hết giới hạn thời gian toàn tác vụ).");
                 combined.Notes.Add($"Đã chạm giới hạn {Settings.EffectiveMaxSeconds:0.#} giây; giữ lại kết quả tốt nhất tìm được.");
             }
 
             wallClock.Stop();
             LastNestDuration = wallClock.Elapsed;
             LastNestAt = DateTime.Now;
+            cancelled |= _cts.Token.IsCancellationRequested;
             var run = new NestRun(combined, Settings.ToSheet(), errors, cancelled, wallClock.Elapsed, timeLimitReached);
-            ShowResult(run);
+            ShowResult(run, previous, append);
             lock (_progressSync)
             {
                 ProgressPercent = 100;
@@ -919,53 +1119,98 @@ public sealed class MainViewModel : ObservableObject
 
     private static string MaterialKey(string? material) => (material ?? "").Trim().ToUpperInvariant();
 
-    private void ShowResult(NestRun run)
+    private void ShowResult(NestRun run, NestResult? previous, bool append)
     {
         var r = run.Result;
-        _manualPlacementErrors.Clear();
-        Result = r;
-        _resultSheet = run.Sheet;
-        OnPropertyChanged(nameof(ResultSheet));
-        IsStale = false;
-        IsEdited = false;
+        int priorSheetCount = previous?.Sheets.Count ?? 0;
+        int addedSheets = r.Sheets.Count - priorSheetCount;
+        var batchUnplaced = r.Unplaced.ToArray();
+        if (previous == null || addedSheets > 0)
+        {
+            ResetNestingHistory();
+            IsProjectDirty = true;
+            if (previous == null)
+            {
+                _manualPlacementErrors.Clear();
+                _resultSheet = run.Sheet;
+                OnPropertyChanged(nameof(ResultSheet));
+                IsEdited = false;
+                Sheets.Clear();
+            }
+            Result = r;
+            IsStale = false;
+            foreach (var sheet in r.Sheets.Skip(priorSheetCount)) Sheets.Add(new SheetItem(sheet));
+            RefreshSheetGroups();
+            if (append) UpdateUnplacedFromRemaining();
+            Summary = ReportBuilder.Summary(r, _resultSheet ?? run.Sheet);
+            SelectedSheet = addedSheets > 0 ? Sheets[priorSheetCount] : null;
+            if (Sheets.Count == 0) Scene = PreviewScene.Empty(run.Sheet);
+            ResetViewRequested?.Invoke();
+        }
 
-        Sheets.Clear();
-        foreach (var s in r.Sheets) Sheets.Add(new SheetItem(s));
-        RefreshSheetGroups();
-
-        foreach (var n in r.Notes) Messages.Add(n);
-        foreach (var u in r.Unplaced) Messages.Add("Chưa đặt được: " + u);
+        foreach (var n in r.Notes.Skip(previous?.Notes.Count ?? 0)) Messages.Add(n);
+        foreach (var u in batchUnplaced) Messages.Add("Chưa đặt được: " + u);
         foreach (var e in run.Errors) Messages.Add("KIỂM TRA LỖI: " + e);
 
-        Summary = ReportBuilder.Summary(r, run.Sheet);
         Status = $"Xong sau {run.Elapsed.TotalSeconds:0.0}s" +
                  (run.TimeLimitReached ? " (đã chạm giới hạn thời gian; giữ kết quả tốt nhất)" : run.Cancelled ? " (đã dừng theo yêu cầu)" : "") +
-                 $": {r.Sheets.Count} tấm, hiệu suất {r.Utilization:P1}" +
-                 (r.Unplaced.Count > 0 ? $", CHƯA ĐẶT ĐƯỢC {r.Unplaced.Count}" : "") +
+                 (append ? $": thêm {addedSheets} tấm, tổng {r.Sheets.Count} tấm" : $": {r.Sheets.Count} tấm, hiệu suất {r.Utilization:P1}") +
+                 (batchUnplaced.Length > 0 ? $", CHƯA ĐẶT ĐƯỢC {batchUnplaced.Length} dòng trong lượt này" : "") +
                  (run.Errors.Count > 0 ? $", {run.Errors.Count} LỖI KIỂM TRA" : "");
 
         if (run.TimeLimitReached) Toasts.Show(ToastKind.Warning, "Đã hết giới hạn thời gian Nesting", $"Đã giữ {r.Sheets.Count} tấm và phương án tốt nhất tìm được.");
-        else if (r.Unplaced.Count > 0) Toasts.Show(ToastKind.Warning, $"Còn {r.Unplaced.Count} chi tiết chưa đặt được", "Xem mục Thông báo hoặc thêm tấm vật liệu.");
+        else if (run.Cancelled) Toasts.Show(ToastKind.Warning, "Đã dừng nesting", $"Đã thêm {addedSheets} tấm từ lượt này.");
+        else if (batchUnplaced.Length > 0) Toasts.Show(ToastKind.Warning, $"Còn {batchUnplaced.Length} dòng chưa xếp đủ", "Xem mục Thông báo để biết chi tiết.");
         else if (run.Errors.Count > 0) Toasts.Show(ToastKind.Error, $"{run.Errors.Count} lỗi kiểm tra", run.Errors[0]);
-        else Toasts.Show(ToastKind.Success, "Nesting xong", $"{r.Sheets.Count} tấm, hiệu suất {r.Utilization:P1}.");
-
-        SelectedSheet = Sheets.Count > 0 ? Sheets[0] : null;
-        if (Sheets.Count == 0) { Scene = PreviewScene.Empty(run.Sheet); }
-        ResetViewRequested?.Invoke();
+        else Toasts.Show(ToastKind.Success, "Nesting xong", $"Đã thêm {addedSheets} tấm.");
     }
 
     // ---------- xem trước và chỉnh tay ----------
 
     private SheetResult? CurrentSheet => SelectedSheet?.Sheet;
 
-    private SheetDefinition DefinitionFor(SheetResult sheet)
-        => _sceneBuilder.DefinitionFor(sheet, _resultSheet, Settings);
+    public SheetDefinition DefinitionFor(SheetResult sheet) =>
+        sheet.ToDefinition(_resultSheet ?? Settings.ToSheet());
 
-    private List<string> ValidateResult(NestResult result)
-        => _exportCoordinator.ValidateResult(result, DefinitionFor);
+    private IReadOnlyList<string> ValidateResultForExport(NestResult result)
+    {
+        if (IsStale)
+            return new[] { StaleResultExportMessage };
+
+        var errors = _exportCoordinator.ValidateResult(result, DefinitionFor);
+        var lockedNames = Parts.Where(part => !part.CanRotate)
+            .Select(part => part.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var sheet in result.Sheets)
+            foreach (var placement in sheet.Placements)
+                if (placement.IsRotated && lockedNames.Contains(placement.PartName))
+                    errors.Add($"Tấm {sheet.Index}: {placement.PartName} #{placement.Instance} đã xoay dù khóa hướng.");
+        return errors;
+    }
 
     public IReadOnlyList<string> GetExportValidationErrors()
-        => Result == null ? Array.Empty<string>() : ValidateResult(Result);
+    {
+        if (Result == null) return Array.Empty<string>();
+        if (GetChangedDxfSourceReason() is { } reason) return new[] { reason };
+        return ValidateResultForExport(Result);
+    }
+
+    private string? GetChangedDxfSourceReason(IEnumerable<PartItem>? candidates = null)
+    {
+        var changed = (candidates ?? Parts).FirstOrDefault(part => part.Quantity > 0 && part.HasSourceChanged());
+        return changed == null ? null : $"File DXF nguồn của {changed.Name} đã thay đổi hoặc không còn đọc được. Hãy quét lại DXF trước khi tiếp tục.";
+    }
+
+    private string? GetDxfInputBlockReason()
+    {
+        if (Result == null || Result.Sheets.Count == 0) return "Hãy chạy nesting trước khi xuất DXF.";
+        if (GetChangedDxfSourceReason() is { } reason)
+        {
+            return reason;
+        }
+        return IsStale ? StaleResultExportMessage : null;
+    }
+
+    public string? GetDxfExportBlockReason() => GetDxfInputBlockReason();
 
     private void RebuildScene()
     {
@@ -985,6 +1230,8 @@ public sealed class MainViewModel : ObservableObject
             _manualPlacementErrors.Add(sheet, errors);
         }
 
+        var definition = DefinitionFor(sheet);
+        double spacing = definition.Spacing;
         var affected = indices.Where(i => i >= 0 && i < sheet.Placements.Count).ToHashSet();
         affected.UnionWith(errors.Keys.Where(i => i >= 0 && i < sheet.Placements.Count));
         foreach (int index in affected.ToArray())
@@ -993,10 +1240,10 @@ public sealed class MainViewModel : ObservableObject
             for (int otherIndex = 0; otherIndex < sheet.Placements.Count; otherIndex++)
             {
                 var other = sheet.Placements[otherIndex];
-                bool near = !(placement.X >= other.X + other.Width + Settings.Spacing ||
-                              other.X >= placement.X + placement.Width + Settings.Spacing ||
-                              placement.Y >= other.Y + other.Height + Settings.Spacing ||
-                              other.Y >= placement.Y + placement.Height + Settings.Spacing);
+                bool near = !(placement.X >= other.X + other.Width + spacing ||
+                              other.X >= placement.X + placement.Width + spacing ||
+                              placement.Y >= other.Y + other.Height + spacing ||
+                              other.Y >= placement.Y + placement.Height + spacing);
                 if (near) affected.Add(otherIndex);
             }
         }
@@ -1004,7 +1251,7 @@ public sealed class MainViewModel : ObservableObject
         string? firstError = null;
         foreach (int index in affected)
         {
-            string? error = Validator.CheckPlacement(sheet, index, sheet.Placements[index], DefinitionFor(sheet));
+            string? error = Validator.CheckPlacement(sheet, index, sheet.Placements[index], definition);
             if (error == null) errors.Remove(index);
             else
             {
@@ -1053,7 +1300,7 @@ public sealed class MainViewModel : ObservableObject
     public bool TryMoveSelected(double dx, double dy)
     {
         var sheet = CurrentSheet;
-        if (sheet == null) return false;
+        if (!IsIdle || sheet == null || (dx == 0 && dy == 0)) return false;
         string? error = CheckMoveSelected(dx, dy);
         if (error != null)
         {
@@ -1062,6 +1309,7 @@ public sealed class MainViewModel : ObservableObject
             return false;
         }
 
+        var history = CaptureNestingEdit();
         if (!_manualPlacementService.TryMoveSelected(sheet, DefinitionFor(sheet), _selectedPlacementIndices, dx, dy))
         {
             Status = "Không thể di chuyển nhóm: phạm vi không hợp lệ.";
@@ -1069,17 +1317,18 @@ public sealed class MainViewModel : ObservableObject
         }
 
         RefreshPlacementErrors(sheet, _selectedPlacementIndices);
-        AfterManualEdit($"Đã di chuyển {_selectedPlacementIndices.Count} chi tiết.");
+        AfterManualEdit(history, $"Đã di chuyển {_selectedPlacementIndices.Count} chi tiết.");
         return true;
     }
 
     public bool MoveSelectedAllowInvalid(double dx, double dy)
     {
         var sheet = CurrentSheet;
-        if (!IsIdle || sheet == null || _resultSheet == null) return false;
+        if (!IsIdle || sheet == null || _resultSheet == null || (dx == 0 && dy == 0)) return false;
         var selected = _selectedPlacementIndices.Where(i => i >= 0 && i < sheet.Placements.Count).ToArray();
         if (selected.Length == 0) return false;
 
+        var history = CaptureNestingEdit();
         foreach (int index in selected)
         {
             var placement = sheet.Placements[index];
@@ -1087,7 +1336,7 @@ public sealed class MainViewModel : ObservableObject
         }
 
         string? error = RefreshPlacementErrors(sheet, selected);
-        AfterManualEdit($"Đã di chuyển {selected.Length} chi tiết.");
+        AfterManualEdit(history, $"Đã di chuyển {selected.Length} chi tiết.");
         if (error != null)
         {
             Status = "Đã di chuyển đến vị trí không hợp lệ: " + error;
@@ -1099,28 +1348,35 @@ public sealed class MainViewModel : ObservableObject
     public bool MoveSelectedUntilBlocked(double dx, double dy)
     {
         var sheet = CurrentSheet;
-        if (sheet == null || _selectedPlacementIndices.Count == 0 || _resultSheet == null) return false;
+        if (!IsIdle || sheet == null || _selectedPlacementIndices.Count == 0 || _resultSheet == null) return false;
+        var history = CaptureNestingEdit();
         bool moved = _manualPlacementService.MoveSelectedUntilBlocked(sheet, DefinitionFor(sheet), _selectedPlacementIndices, dx, dy);
-        if (moved) AfterManualEdit($"Đã di chuyển {_selectedPlacementIndices.Count} chi tiết theo vật cản.");
+        if (moved)
+        {
+            RefreshPlacementErrors(sheet, _selectedPlacementIndices);
+            AfterManualEdit(history, $"Đã di chuyển {_selectedPlacementIndices.Count} chi tiết theo vật cản.");
+        }
         return moved;
     }
 
     public int DeleteSelectedPlacements()
     {
         var sheet = CurrentSheet;
-        if (sheet == null) return 0;
+        if (!IsIdle || sheet == null) return 0;
         var indices = _selectedPlacementIndices.Where(i => i >= 0 && i < sheet.Placements.Count).OrderDescending().ToArray();
         if (indices.Length == 0 && SelectedPlacement >= 0 && SelectedPlacement < sheet.Placements.Count) indices = new[] { SelectedPlacement };
         if (indices.Length == 0) return 0;
+        var history = CaptureNestingEdit();
         foreach (int index in indices) sheet.Placements.RemoveAt(index);
         RemovePlacementErrors(sheet, indices);
+        if (_manualPlacementErrors.TryGetValue(sheet, out var errors)) RefreshPlacementErrors(sheet, errors.Keys);
         RenumberInstances();
         UpdateUnplacedFromRemaining();
         OnPropertyChanged(nameof(PlacedCount));
         OnPropertyChanged(nameof(RemainingCount));
         RefreshSheetItems();
         SetSelectedPlacements(Array.Empty<int>());
-        AfterManualEdit($"Đã xóa {indices.Length} chi tiết khỏi tấm.");
+        AfterManualEdit(history, $"Đã xóa {indices.Length} chi tiết khỏi tấm.");
         return indices.Length;
     }
 
@@ -1129,7 +1385,9 @@ public sealed class MainViewModel : ObservableObject
         if (!IsIdle || Result == null || CurrentSheet == null) return false;
         int sheetIndex = Result.Sheets.IndexOf(CurrentSheet);
         if (sheetIndex < 0) return false;
+        var history = CaptureNestingEdit();
         int deletedNumber = CurrentSheet.Index;
+        _manualPlacementErrors.Remove(CurrentSheet);
         Result.Sheets.RemoveAt(sheetIndex);
 
         if (Result.Sheets.Count == 0)
@@ -1140,16 +1398,18 @@ public sealed class MainViewModel : ObservableObject
         {
             for (int i = 0; i < Result.Sheets.Count; i++)
                 Result.Sheets[i].Index = i + 1;
+            RenumberInstances();
             RefreshSheetItems();
             UpdateUnplacedFromRemaining();
             OnPropertyChanged(nameof(PlacedCount));
             OnPropertyChanged(nameof(RemainingCount));
             Summary = ReportBuilder.Summary(Result, _resultSheet ?? Settings.ToSheet());
-            IsStale = false;
             IsEdited = true;
         }
 
-        if (Result == null) IsEdited = true;
+        RememberNestingEdit(history);
+        IsEdited = true;
+        IsProjectDirty = true;
         Status = $"Đã xóa nesting của tấm {deletedNumber}; danh sách chi tiết vẫn được giữ lại.";
         UpdateActiveGroupSummary();
         RaiseCommands();
@@ -1158,30 +1418,56 @@ public sealed class MainViewModel : ObservableObject
 
     public void ClearNesting()
     {
-        if (Result == null) return;
+        if (!IsIdle || Result == null) return;
+        var history = CaptureNestingEdit();
         ClearResult();
+        RememberNestingEdit(history);
+        IsProjectDirty = true;
         UpdateRemainingQuantities();
         OnPropertyChanged(nameof(PartGroups));
         Status = "Đã xóa toàn bộ kết quả nesting; danh sách Part vẫn được giữ lại.";
     }
 
-    public bool AddManualSheet()
+    private void AddManualSheetFromDialog()
+    {
+        if (!IsIdle) return;
+        if (!double.IsFinite(Settings.Margin) || Settings.Margin < 0 ||
+            !double.IsFinite(Settings.Spacing) || Settings.Spacing < 0)
+        {
+            _dialogs.ShowWarning("Hãy nhập lề tấm và khoảng cách chi tiết hợp lệ trong Thiết lập.");
+            return;
+        }
+        var choices = _nestingOrchestrator.GetManualSheetPresets(Parts, Settings);
+        if (choices.Count == 0)
+        {
+            _dialogs.ShowMessage("Chưa có khổ tấm phù hợp với chi tiết còn cần xếp. Hãy kiểm tra số lượng còn lại, vật liệu, độ dày và danh mục khổ tấm.");
+            return;
+        }
+        if (_dialogs.PickManualSheet(choices) is { } preset && choices.Contains(preset))
+            AddManualSheet(preset);
+    }
+
+    public bool AddManualSheet(SheetPreset? chosenPreset = null)
     {
         if (!IsIdle) return false;
-        var preset = SelectedPreset ?? Settings.SheetPresets.FirstOrDefault();
-        double width = SelectedSheet?.Sheet.Width ?? preset?.Width ?? _resultSheet?.Width ?? Settings.SheetWidth;
-        double height = SelectedSheet?.Sheet.Height ?? preset?.Height ?? _resultSheet?.Height ?? Settings.SheetHeight;
-        string material = SelectedSheet?.Material ?? preset?.Material ?? "Chưa phân loại";
-        double thickness = SelectedSheet?.Thickness ?? preset?.Thickness ?? 0;
+        var history = CaptureNestingEdit();
+        var preset = chosenPreset ?? SelectedPreset ?? Settings.SheetPresets.FirstOrDefault();
+        double width = chosenPreset?.Width ?? SelectedSheet?.Sheet.Width ?? preset?.Width ?? _resultSheet?.Width ?? Settings.SheetWidth;
+        double height = chosenPreset?.Height ?? SelectedSheet?.Sheet.Height ?? preset?.Height ?? _resultSheet?.Height ?? Settings.SheetHeight;
+        string material = chosenPreset?.Material ?? SelectedSheet?.Material ?? preset?.Material ?? "Chưa phân loại";
+        double thickness = chosenPreset?.Thickness ?? SelectedSheet?.Thickness ?? preset?.Thickness ?? 0;
         var definition = new SheetDefinition(width, height, Settings.Margin, Settings.Spacing);
         var sheet = new SheetResult
         {
             Index = (Result?.Sheets.Count ?? 0) + 1,
             Width = width,
             Height = height,
+            Margin = definition.Margin,
+            Spacing = definition.Spacing,
             Material = material,
             Thickness = thickness,
-            StockName = preset?.Name ?? "Đặt thủ công"
+            StockName = preset?.Name ?? "Đặt thủ công",
+            IsModified = true
         };
         if (Result == null)
         {
@@ -1194,8 +1480,10 @@ public sealed class MainViewModel : ObservableObject
         Sheets.Add(new SheetItem(sheet));
         RefreshSheetGroups();
         SelectedSheet = Sheets[^1];
-        IsStale = false;
+        RememberNestingEdit(history);
         IsEdited = true;
+        IsProjectDirty = true;
+        Summary = ReportBuilder.Summary(Result, _resultSheet);
         OnPropertyChanged(nameof(PlacedCount));
         OnPropertyChanged(nameof(RemainingCount));
         UpdateActiveGroupSummary();
@@ -1221,11 +1509,10 @@ public sealed class MainViewModel : ObservableObject
     {
         if (Result == null) return;
         Result.Unplaced.Clear();
+        UpdateRemainingQuantities();
         foreach (var part in Parts)
         {
-            int placed = Result.Sheets.SelectMany(s => s.Placements).Count(p => string.Equals(p.PartName, part.Name, StringComparison.OrdinalIgnoreCase));
-            int remaining = Math.Max(0, part.Quantity - placed);
-            part.SetRemainingQuantity(remaining);
+            int remaining = part.RemainingQuantity;
             if (remaining > 0) Result.Unplaced.Add($"{part.Name}: còn {remaining} / {part.Quantity} chi tiết chưa xếp.");
         }
     }
@@ -1329,11 +1616,15 @@ public sealed class MainViewModel : ObservableObject
     public string? TryMove(int index, double x, double y)
     {
         var sheet = CurrentSheet;
-        if (sheet == null || _resultSheet == null) return "Không có tấm đang chọn.";
+        if (!IsIdle || sheet == null || _resultSheet == null) return "Không có tấm đang chọn.";
+        if (index >= 0 && index < sheet.Placements.Count && sheet.Placements[index].X == x && sheet.Placements[index].Y == y)
+            return null;
+        var history = CaptureNestingEdit();
         var err = _manualPlacementService.TryMove(sheet, DefinitionFor(sheet), index, x, y);
         if (err != null) { Status = "Không thể đặt ở đó: " + err; Toasts.Show(ToastKind.Warning, "Không thể đặt ở đó", err); return err; }
         var p = sheet.Placements[index];
-        AfterManualEdit($"Đã dời {p.PartName} #{p.Instance}.");
+        RefreshPlacementErrors(sheet, new[] { index });
+        AfterManualEdit(history, $"Đã dời {p.PartName} #{p.Instance}.");
         return null;
     }
 
@@ -1341,9 +1632,14 @@ public sealed class MainViewModel : ObservableObject
     public bool MoveUntilBlocked(int index, double dx, double dy)
     {
         var sheet = CurrentSheet;
-        if (sheet == null || _resultSheet == null || index < 0 || index >= sheet.Placements.Count) return false;
+        if (!IsIdle || sheet == null || _resultSheet == null || index < 0 || index >= sheet.Placements.Count) return false;
+        var history = CaptureNestingEdit();
         bool moved = _manualPlacementService.MoveUntilBlocked(sheet, DefinitionFor(sheet), index, dx, dy);
-        if (moved) AfterManualEdit($"Đã dời {sheet.Placements[index].PartName} #{sheet.Placements[index].Instance} đến vị trí tối đa.");
+        if (moved)
+        {
+            RefreshPlacementErrors(sheet, new[] { index });
+            AfterManualEdit(history, $"Đã dời {sheet.Placements[index].PartName} #{sheet.Placements[index].Instance} đến vị trí tối đa.");
+        }
         return moved;
     }
 
@@ -1358,6 +1654,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Thả một instance từ bộ lọc vào sheet; vị trí sai vẫn được giữ và đánh dấu không hợp lệ.</summary>
     public bool TryPlaceManually(PartItem part, double centerX, double centerY)
     {
+        if (!IsIdle) return false;
         string? error = BuildManualPlacementCandidate(part, centerX, centerY, out var sheet, out var definition,
             out var candidate, out bool createResult);
         if (error != null)
@@ -1367,9 +1664,9 @@ public sealed class MainViewModel : ObservableObject
             return false;
         }
 
+        var history = CaptureNestingEdit();
         if (!createResult && SelectedSheet == null)
             SelectedSheet = Sheets.FirstOrDefault(item => ReferenceEquals(item.Sheet, sheet));
-        string? placementError = Validator.CheckPlacement(sheet, -1, candidate, definition);
         if (createResult)
         {
             _resultSheet = definition;
@@ -1383,7 +1680,7 @@ public sealed class MainViewModel : ObservableObject
             IsStale = false;
         }
         sheet.Placements.Add(candidate);
-        placementError = RefreshPlacementErrors(sheet, new[] { sheet.Placements.Count - 1 });
+        string? placementError = RefreshPlacementErrors(sheet, new[] { sheet.Placements.Count - 1 });
         OnPropertyChanged(nameof(PlacedCount));
         OnPropertyChanged(nameof(RemainingCount));
         int sheetIndex = Sheets.IndexOf(SelectedSheet!);
@@ -1399,7 +1696,7 @@ public sealed class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(PartGroups));
         }
         SelectedPlacement = sheet.Placements.Count - 1;
-        AfterManualEdit($"Đã đặt thủ công {part.Name} #{candidate.Instance}.");
+        AfterManualEdit(history, $"Đã đặt thủ công {part.Name} #{candidate.Instance}.");
         if (placementError != null)
         {
             Status = "Đã đặt tại vị trí không hợp lệ: " + placementError;
@@ -1441,14 +1738,26 @@ public sealed class MainViewModel : ObservableObject
         if (alreadyPlaced >= part.Quantity)
             return $"Đã đặt đủ số lượng của {part.Name}.";
 
-        definition = new SheetDefinition(width, height, Settings.Margin, Settings.Spacing);
+        definition = targetSheet != null
+            ? DefinitionFor(targetSheet)
+            : new SheetDefinition(width, height, Settings.Margin, Settings.Spacing);
         double partWidth = source.Width, partHeight = source.Height;
         candidate = new Placement(part.Name, alreadyPlaced + 1, centerX - partWidth / 2, centerY - partHeight / 2,
             partWidth, partHeight, false, source.Shape, 0,
             source.Shape == null ? partWidth * partHeight : ShapeOps.NetArea(source.Shape));
         createResult = Result == null;
         sheet = createResult
-            ? new SheetResult { Index = 1, Width = width, Height = height, Material = material, Thickness = thickness, StockName = preset?.Name ?? "Đặt thủ công" }
+            ? new SheetResult
+            {
+                Index = 1,
+                Width = width,
+                Height = height,
+                Margin = definition.Margin,
+                Spacing = definition.Spacing,
+                Material = material,
+                Thickness = thickness,
+                StockName = preset?.Name ?? "Đặt thủ công"
+            }
             : targetSheet!;
         return null;
     }
@@ -1462,7 +1771,8 @@ public sealed class MainViewModel : ObservableObject
     private void MirrorSelected((double X, double Y)? anchor)
     {
         var sheet = CurrentSheet;
-        if (sheet == null || SelectedPlacement < 0 || SelectedPlacement >= sheet.Placements.Count) return;
+        if (!IsIdle || sheet == null || SelectedPlacement < 0 || SelectedPlacement >= sheet.Placements.Count) return;
+        var history = CaptureNestingEdit();
         var index = SelectedPlacement;
         var before = sheet.Placements[index];
         double anchorX = anchor?.X ?? before.X + before.Width / 2;
@@ -1470,7 +1780,7 @@ public sealed class MainViewModel : ObservableObject
         var candidate = PlacementOps.Mirrored(before, anchorX, anchorY);
         sheet.Placements[index] = candidate;
         string? error = RefreshPlacementErrors(sheet, new[] { index });
-        AfterManualEdit($"Đã lật {sheet.Placements[index].PartName} #{sheet.Placements[index].Instance} theo trục dọc.");
+        AfterManualEdit(history, $"Đã lật {sheet.Placements[index].PartName} #{sheet.Placements[index].Instance} theo trục dọc.");
         if (error != null)
         {
             Status = "Đã lật tại vị trí không hợp lệ: " + error;
@@ -1487,15 +1797,23 @@ public sealed class MainViewModel : ObservableObject
     private void RotateSelected((double X, double Y)? anchor)
     {
         var s = CurrentSheet;
-        if (s == null || _resultSheet == null || SelectedPlacement < 0 || SelectedPlacement >= s.Placements.Count) return;
+        if (!IsIdle || s == null || _resultSheet == null || SelectedPlacement < 0 || SelectedPlacement >= s.Placements.Count) return;
         var index = SelectedPlacement;
         var before = s.Placements[index];
+        if (Parts.Any(part => !part.CanRotate &&
+            string.Equals(part.Name, before.PartName, StringComparison.OrdinalIgnoreCase)))
+        {
+            Status = $"Chi tiết {before.PartName} đang khóa hướng xoay.";
+            Toasts.Show(ToastKind.Warning, "Không thể xoay chi tiết", Status);
+            return;
+        }
         double anchorX = anchor?.X ?? before.X + before.Width / 2;
         double anchorY = anchor?.Y ?? before.Y + before.Height / 2;
         var candidate = PlacementOps.Rotated90(before, anchorX, anchorY);
+        var history = CaptureNestingEdit();
         s.Placements[index] = candidate;
         string? error = RefreshPlacementErrors(s, new[] { index });
-        AfterManualEdit($"Đã xoay {s.Placements[index].PartName} #{s.Placements[index].Instance} thêm 90°.");
+        AfterManualEdit(history, $"Đã xoay {s.Placements[index].PartName} #{s.Placements[index].Instance} thêm 90°.");
         if (error != null)
         {
             Status = "Đã xoay tại vị trí không hợp lệ: " + error;
@@ -1503,11 +1821,14 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    private void AfterManualEdit(string msg)
+    private void AfterManualEdit(NestingEditSnapshot before, string msg)
     {
+        RememberNestingEdit(before);
         IsEdited = true;
+        IsProjectDirty = true;
         if (CurrentSheet is { } sheet)
         {
+            sheet.IsModified = true;
             var item = Sheets.FirstOrDefault(candidate => ReferenceEquals(candidate.Sheet, sheet));
             item?.RefreshPreview();
         }
@@ -1516,7 +1837,8 @@ public sealed class MainViewModel : ObservableObject
         int primary = SelectedPlacement;
         RebuildScene();
         SetSelectedPlacements(keep, primary);
-        Status = msg + " Kết quả đã được chỉnh tay; xuất DXF sẽ dùng vị trí mới.";
+        if (Result != null && _resultSheet != null) Summary = ReportBuilder.Summary(Result, _resultSheet);
+        Status = msg;
     }
 
     // ---------- xuất ----------
@@ -1524,14 +1846,20 @@ public sealed class MainViewModel : ObservableObject
     public void ExportDxf() => ExportDxf(new DxfExportOptions
     {
         FileLayout = DxfFileLayout.MultipleFiles,
-        AddPartLabels = true,
-        OutputSheets = true
+        PartLayerName = "Cut"
     });
 
     public void ExportDxf(DxfExportOptions options) => ExportDxf(options, SelectedSheetGroup);
 
     public void ExportDxf(DxfExportOptions options, NestingSheetGroup? group)
     {
+        options = options with { ProductionLayers = true };
+        if (GetDxfExportBlockReason() is { } blocked)
+        {
+            Status = $"Không thể xuất DXF. {blocked}";
+            Toasts.Show(ToastKind.Warning, "Không thể xuất DXF", blocked);
+            return;
+        }
         if (Result == null || _resultSheet == null) return;
         if (group == null || !SheetGroups.Contains(group) || group.Patterns.Count == 0 ||
             group.Sheets.Any(item => !Result.Sheets.Contains(item.Sheet)))
@@ -1544,10 +1872,10 @@ public sealed class MainViewModel : ObservableObject
 
         var exportResult = new NestResult { Strategy = Result.Strategy };
         exportResult.Sheets.AddRange(group.Sheets.Select(item => item.Sheet));
-        var errors = ValidateResult(exportResult);
+        var errors = ValidateResultForExport(exportResult);
         if (errors.Count > 0)
         {
-            string message = $"Không thể xuất DXF vì kết quả có {errors.Count} lỗi vị trí. Ví dụ: {errors[0]}";
+            string message = $"Không thể xuất DXF. {errors[0]}";
             Status = message;
             Toasts.Show(ToastKind.Warning, "Không thể xuất DXF", errors[0]);
             return;
@@ -1556,7 +1884,22 @@ public sealed class MainViewModel : ObservableObject
         if (destination == null) return;
         try
         {
-            var files = _exportCoordinator.ExportPatterns(group.Patterns, _resultSheet, destination, options);
+            var existing = group.Patterns.Select(pattern => ExportService.PatternPath(destination, pattern))
+                .Where(File.Exists).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (existing.Count > 0 &&
+                !_dialogs.Confirm($"Thư mục đã có {existing.Count} file DXF cùng tên. Ghi đè các file này?"))
+                return;
+            var modified = group.Patterns.Where(pattern => pattern.HasModifiedSheets)
+                .Select(pattern => $"• {pattern.Name} ({pattern.ModifiedSheetCount}/{pattern.Quantity} tấm)").ToArray();
+            if (modified.Length > 0 &&
+                !_dialogs.ConfirmExport("Các bản xếp sau đã chỉnh sửa. Xuất DXF theo bố trí hiện tại?\n\n" + string.Join("\n", modified)))
+                return;
+            if (GetDxfExportBlockReason() is { } changed)
+            {
+                Fail($"Không thể xuất DXF. {changed}");
+                return;
+            }
+            var files = _exportCoordinator.ExportPatterns(group.Patterns, _resultSheet, destination, options, existing);
             string location = destination;
             Status = $"Đã xuất {files.Count} DXF: {location}";
             Toasts.Show(ToastKind.Success, "Đã xuất DXF", $"{files.Count} file trong {location}");
@@ -1569,23 +1912,79 @@ public sealed class MainViewModel : ObservableObject
     public void NewProject()
     {
         if (IsProjectDirty && !_dialogs.Confirm("Các thay đổi của dự án hiện tại chưa được lưu. Tạo dự án mới và bỏ các thay đổi này?")) return;
+        var group = _projectLifecycleService.CreateEmptyGroup(null, "Nhóm vật liệu 1");
+        ResetProject(group, null);
+        Status = "Dự án mới.";
+    }
+
+    private void CreateNewProjectFromDialog()
+    {
+        if (_dialogs.PickNewProject() is not { } selection) return;
+        string name = selection.Name.Trim();
+        if (name.EndsWith(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase))
+            name = name[..^ProjectStore.Extension.Length].TrimEnd();
+        if (name.Length == 0 || name.EndsWith('.') || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            name.Contains('/') || name.Contains('\\'))
+        {
+            Fail("Tên dự án chưa hợp lệ. Hãy nhập tên file và chọn thư mục lưu riêng.");
+            return;
+        }
+
+        string fullPath;
+        ProjectGroupItem group;
+        try
+        {
+            fullPath = Path.GetFullPath(Path.Combine(selection.Folder, name + ProjectStore.Extension));
+            if (File.Exists(fullPath) || Directory.Exists(fullPath))
+            {
+                Fail("Tên dự án đã tồn tại trong thư mục được chọn. Hãy chọn tên hoặc thư mục khác.");
+                return;
+            }
+            if (IsProjectDirty && !_dialogs.Confirm("Dự án hiện tại có thay đổi chưa lưu. Bỏ thay đổi và tạo dự án mới?")) return;
+
+            group = _projectLifecycleService.CreateGroupForProject(fullPath, "Nhóm vật liệu 1");
+            _projectLifecycleService.SaveEmptyGroupWorkspace(group, Settings);
+            try
+            {
+                _projectLifecycleService.SaveProjectIndex(fullPath, new[] { group }, overwrite: false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                File.Delete(group.Path);
+                throw;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
+        {
+            Fail($"Không tạo được dự án: {ex.Message}");
+            return;
+        }
+
+        ResetProject(group, fullPath);
+        Status = $"Đã tạo dự án: {fullPath}";
+        Toasts.Show(ToastKind.Success, "Đã tạo dự án", name);
+        TrackRecentProject(fullPath);
+    }
+
+    private void ResetProject(ProjectGroupItem group, string? path)
+    {
         Parts.Clear();
         ClearResult();
+        LastNestDuration = TimeSpan.Zero;
+        LastNestAt = null;
         ProjectGroups.Clear();
         _projectGroupPatternCounts.Clear();
-        var group = _projectLifecycleService.CreateEmptyGroup(ProjectPath ?? "", "Nhóm vật liệu 1");
         ProjectGroups.Add(group);
         _activeProjectGroup = group;
         _syncingProjectGroups = true;
         SelectedProjectGroup = group;
         _syncingProjectGroups = false;
         NewProjectGroupName = "";
-        ProjectPath = null;
+        ProjectPath = path;
         Messages.Clear();
         IsProjectDirty = false;
         OnPropertyChanged(nameof(Title));
         RaiseCommands();
-        Status = "Dự án mới.";
     }
 
     private void ClearResult()
@@ -1593,6 +1992,7 @@ public sealed class MainViewModel : ObservableObject
         _manualPlacementErrors.Clear();
         Result = null;
         _resultSheet = null;
+        OnPropertyChanged(nameof(ResultSheet));
         _selectedPlacementIndices.Clear();
         SelectedPlacement = -1;
         OnPropertyChanged(nameof(SelectedPlacementIndices));
@@ -1610,6 +2010,27 @@ public sealed class MainViewModel : ObservableObject
     {
         var f = _dialogs.PickOpenFile("Mở dự án", "Cyclone Nest2D (*.nest2d)|*.nest2d");
         if (f != null) OpenProject(f);
+    }
+
+    private void OpenRecentProject(object? parameter)
+    {
+        if (!IsIdle || parameter is not RecentProject project) return;
+        if (string.Equals(ProjectPath, project.Path, StringComparison.OrdinalIgnoreCase)) return;
+        if (!File.Exists(project.Path))
+        {
+            _dialogs.ShowMessage($"Không tìm thấy dự án tại {project.Path}. Nếu đã di chuyển file, dùng Mở dự án để chọn vị trí mới.");
+            return;
+        }
+        OpenProject(project.Path);
+    }
+
+    private void TrackRecentProject(string path)
+    {
+        try { _projectHistory.Track(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Toasts.Show(ToastKind.Warning, "Không thể lưu lịch sử dự án", ex.Message);
+        }
     }
 
     public bool OpenProject(string path)
@@ -1691,6 +2112,7 @@ public sealed class MainViewModel : ObservableObject
             RaiseCommands();
             Status = $"Đã mở dự án: {ProjectGroups.Count} nhóm, {Parts.Count} chi tiết đang mở" +
                      (problems.Count > 0 ? $", {problems.Count} vấn đề (xem Thông báo)." : ".");
+            TrackRecentProject(fullPath);
             return true;
         }
         catch (Exception ex) { Fail("Không mở được dự án: " + ex.Message); return false; }
@@ -1708,23 +2130,35 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             string fullPath = Path.GetFullPath(path);
-            _projectLifecycleService.SyncGroupPathsForProject(ProjectPath, fullPath, ProjectGroups);
+            var groups = ProjectGroups.Select(group => new ProjectGroupItem(group.Id, group.Name, group.Path)
+            {
+                PartCount = group.PartCount,
+                SheetCount = group.SheetCount
+            }).ToList();
+            _projectLifecycleService.SyncGroupPathsForProject(ProjectPath, fullPath, groups);
 
-            var active = _activeProjectGroup;
+            var active = groups.FirstOrDefault(group => group.Id == _activeProjectGroup?.Id);
             if (active != null)
             {
                 if (string.IsNullOrWhiteSpace(active.Path) ||
                     string.Equals(Path.GetFullPath(active.Path), fullPath, StringComparison.OrdinalIgnoreCase))
                     active.Path = _projectLifecycleService.BuildChildProjectPath(fullPath, active.Id);
-                SaveActiveWorkspace();
+                active.PartCount = Parts.Count;
+                active.SheetCount = Result?.Sheets.Count ?? 0;
+                _projectLifecycleService.SaveActiveWorkspace(active, Settings, Parts, Result, _resultSheet,
+                    IsStale, IsEdited, LastNestDuration, LastNestAt);
             }
-            _projectLifecycleService.SaveProjectIndex(fullPath, ProjectGroups);
+            _projectLifecycleService.SaveProjectIndex(fullPath, groups);
+            for (int i = 0; i < groups.Count; i++)
+                ProjectGroups[i].Path = groups[i].Path;
             ProjectPath = fullPath;
+            UpdateActiveGroupSummary();
             IsProjectDirty = false;
             OnPropertyChanged(nameof(Title));
             RaiseCommands();
             Status = "Đã lưu dự án: " + fullPath;
             Toasts.Show(ToastKind.Success, "Đã lưu dự án", Path.GetFileName(fullPath));
+            TrackRecentProject(fullPath);
             return true;
         }
         catch (Exception ex) { Fail("Không lưu được dự án: " + ex.Message); return false; }
@@ -1891,13 +2325,6 @@ public sealed class MainViewModel : ObservableObject
         if (Sheets.Count == 0) Scene = PreviewScene.Empty(Settings.ToSheet());
         UpdateActiveGroupSummary();
         IsProjectDirty = false;
-    }
-
-    private void SaveActiveWorkspace()
-    {
-        _projectLifecycleService.SaveActiveWorkspace(_activeProjectGroup, Settings, Parts, Result, _resultSheet,
-            IsStale, IsEdited, LastNestDuration, LastNestAt);
-        UpdateActiveGroupSummary();
     }
 
     private void UpdateActiveGroupSummary() =>

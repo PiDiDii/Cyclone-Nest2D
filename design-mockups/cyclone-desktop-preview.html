@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyclone Nest2D — Mẫu thiết kế</title>
+<style>
+:root{font:14px 'Segoe UI',sans-serif;color:#172b34;background:#e8edf0;--line:#dce5e8;--muted:#506571;--teal:#087970;--soft:#e8f4f1;--panel:#fff;--bg:#f2f5f6}
+*{box-sizing:border-box}body{margin:0}button,a,input{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #ebac46;outline-offset:2px}
+.review{padding:12px 26px;background:#152c36;color:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.review strong{margin-right:auto}.review a{color:#fff;text-decoration:none;padding:7px 12px;border:1px solid #537079;border-radius:5px}.review a[aria-current=true]{background:#d6f1ec;color:#153e3a;border-color:#d6f1ec}
+.app{min-height:calc(100vh - 56px);background:var(--bg)}.bar{height:62px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:17px;padding:0 22px}.brand{display:flex;gap:9px;align-items:center;font-weight:750;white-space:nowrap}.mark{display:inline-block;position:relative;width:32px;height:32px;border-radius:7px;background:#096c64;flex:none}.mark i{position:absolute;background:#d8fff5}.mark i:nth-child(1){inset:22% 48% 22% 22%;clip-path:polygon(0 0,100% 0,100% 45%,55% 45%,55% 100%,0 100%)}.mark i:nth-child(2){inset:22% 20% 51% 57%}.mark i:nth-child(3){inset:56% 20% 22% 43%}.bar .project{padding-left:17px;border-left:1px solid var(--line)}.spacer{flex:1}.btn{display:inline-block;border:1px solid #cddade;border-radius:5px;background:var(--panel);color:inherit;padding:8px 12px;text-decoration:none;white-space:nowrap}.primary{background:var(--teal);color:white;border-color:var(--teal)}.layout{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:calc(100vh - 118px)}.rail{background:var(--panel);border-right:1px solid var(--line);padding:15px 9px}.rail a,.rail div{display:block;padding:9px 10px;margin-bottom:3px;color:var(--muted);text-decoration:none;border-radius:5px}.rail .active{background:var(--soft);color:#08645b;font-weight:650}.rail b{display:inline-block;width:20px;font-size:17px;font-weight:400}
+section[hidden]{display:none}main{min-width:0}.overview,.icons{padding:28px clamp(16px,3vw,44px)}h1{font-size:28px;line-height:1.15;margin:0 0 6px;letter-spacing:-.55px}h2{font-size:17px;margin:0}p{margin:0;color:var(--muted)}.heading{display:flex;align-items:center;gap:12px;margin-bottom:23px}.cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(230px,1fr);gap:18px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}.pad{padding:19px}.eyebrow{color:#096b63;font-weight:650;font-size:12px;margin-bottom:8px}.project-card h2{font-size:24px}.project-card p{margin-top:5px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}.metric{padding:14px 18px;border-right:1px solid var(--line);color:var(--muted)}.metric:last-child{border:0}.metric strong{display:block;color:#172b34;font-size:23px;font-variant-numeric:tabular-nums}.group-card{margin-top:17px}.row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid var(--line)}.row small{color:var(--muted);display:block;margin-top:4px}.recent .row{align-items:flex-start}.recent strong{display:block}.recent small{overflow-wrap:anywhere}.pill{display:inline-block;background:var(--soft);color:#08645b;border-radius:4px;padding:3px 7px;font-size:12px;font-weight:650}.section-head{display:flex;align-items:center;gap:10px;padding:15px 16px}.workhead{padding:18px 20px 14px;display:flex;gap:12px;align-items:center}.workhead h1{font-size:23px}.work{display:grid;grid-template-columns:176px minmax(300px,1fr) 205px;margin:0 16px 16px;min-height:520px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:white}.parts,.sheets{min-width:0}.parts{border-right:1px solid var(--line)}.sheets{border-left:1px solid var(--line)}.parts .row,.sheets .row{padding:11px}.parts .section-head,.sheets .section-head{padding:13px 11px}.work h2{font-size:14px}.n{font-variant-numeric:tabular-nums}.selected{background:var(--soft);box-shadow:inset 3px 0 var(--teal)}.drawing{display:flex;flex-direction:column;min-width:0}.tools{padding:8px;display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.tools .btn{padding:5px 8px;font-size:12px}.canvas{flex:1;display:grid;place-items:center;padding:30px 22px;background-color:#eef3f4;background-image:linear-gradient(#dce6e8 1px,transparent 1px),linear-gradient(90deg,#dce6e8 1px,transparent 1px);background-size:19px 19px}.plate{width:100%;max-width:730px;aspect-ratio:2.4;position:relative;background:#fff;border:1px solid #83a0a6;box-shadow:0 3px 12px #17343a18}.plate:before{content:"3.000 mm";position:absolute;left:0;right:0;top:-23px;text-align:center;color:#506571;font-size:12px}.plate:after{content:"1.250 mm";position:absolute;right:0;bottom:-20px;color:#506571;font-size:12px}.cut{position:absolute;background:#a9ddd1;box-shadow:inset 0 0 0 1px #348e83;display:grid;place-items:center;color:#174d48;font-size:11px;font-weight:650}.cut.active{background:#65c8b3;box-shadow:inset 0 0 0 2px #087970}.cut.bend{clip-path:polygon(0 0,100% 0,100% 45%,57% 45%,57% 100%,0 100%)}.cut.hole:after{content:"";position:absolute;width:17%;aspect-ratio:1;border:1px solid #348e83;background:#fff;border-radius:50%;right:12%;top:15%}.status{border-top:1px solid var(--line);padding:9px 12px;color:var(--muted);font-size:12px}.thumb{width:48px;height:23px;background:repeating-linear-gradient(90deg,#89c8bb 0 9px,#fff 9px 11px);border:1px solid #79a79f;flex:none}.icon-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.samples{display:flex;align-items:end;gap:24px;height:155px;padding:22px;background:#e7eef0}.samples.dark{background:#18313b}.samples .mark{width:var(--size);height:var(--size);border-radius:22%}.mark.b{background:#153b49}.mark.b i{background:#70d6c2}.mark.b i:nth-child(1){inset:20% 20% 24% 20%;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 78%,83% 78%,83% 22%,19% 22%,19% 65%,0 65%)}.mark.b i:nth-child(2){inset:43% 38% 42% 37%}.mark.b i:nth-child(3){display:none}.caption{padding:17px 19px}.caption p{margin-top:5px}
+@media(max-width:1000px){.layout{grid-template-columns:112px minmax(0,1fr)}.work{grid-template-columns:136px minmax(270px,1fr) 158px}.bar{gap:9px}.workhead{flex-wrap:wrap}.row{gap:7px}.pad{padding:14px}}
+@media(max-width:740px){.layout{display:block}.rail{display:none}.cols,.icon-cards{grid-template-columns:1fr}.work{display:flex;flex-direction:column}.canvas{min-height:230px}.parts,.sheets{border:0}.bar{flex-wrap:wrap;height:auto;min-height:62px;padding:10px}.heading{flex-wrap:wrap}.metric{padding:9px}.overview,.icons{padding:18px}.review{padding:10px}}
+</style>
+<header class="review"><strong>Mẫu thiết kế · Cyclone Nest2D</strong><a href="#tong-quan">Tổng quan</a><a href="#nesting">Nesting</a><a href="#icon">Hai mẫu icon</a></header>
+<div class="app">
+<header class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Cyclone Nest2D</div>
+  <span class="project">Vỏ tủ điện 02</span><div class="spacer"></div><span class="btn">Nhóm SS400 2,5 mm ▾</span><button class="btn">Lưu</button>
+</header>
+<div class="layout">
+  <nav class="rail" aria-label="Điều hướng mẫu"><a href="#tong-quan"><b>⌂</b>Tổng quan</a><div><b>◇</b>Chi tiết</div><div><b>▤</b>Khổ tấm</div><a href="#nesting"><b>▦</b>Nesting</a><div><b>↗</b>Xuất file</div><div><b>⚙</b>Thiết lập</div></nav>
+  <main>
+    <section id="tong-quan" class="overview">
+      <div class="heading"><div><h1>Tổng quan</h1><p>Quản lý dự án và nhóm vật liệu</p></div><div class="spacer"></div><button class="btn">Mở dự án</button><button class="btn primary">Tạo dự án mới</button></div>
+      <div class="cols">
+        <div>
+          <article class="card project-card">
+            <div class="pad"><div class="eyebrow">Dự án đang mở</div><h2>Vỏ tủ điện 02</h2><p>Vỏ tủ điện 02.nest2d · Đã lưu</p></div>
+            <div class="metrics"><div class="metric"><strong>2</strong>Nhóm vật liệu</div><div class="metric"><strong>36</strong>Chi tiết</div><div class="metric"><strong>4</strong>Tấm đã xếp</div></div>
+          </article>
+          <article class="card group-card">
+            <div class="section-head"><h2>Nhóm vật liệu</h2><div class="spacer"></div><button class="btn">+ Tạo nhóm</button></div>
+            <div class="row selected"><div><strong>SS400 · 2,5 mm</strong><small>24 chi tiết · 3 tấm</small></div><div class="spacer"></div><a class="btn" href="#nesting">Mở nhóm →</a></div>
+            <div class="row"><div><strong>ZAM · 1,2 mm</strong><small>12 chi tiết · 1 tấm</small></div><div class="spacer"></div><button class="btn">Mở nhóm →</button></div>
+          </article>
+        </div>
+        <article class="card recent"><div class="section-head"><h2>Dự án gần đây</h2></div>
+          <div class="row"><div><strong>Vỏ tủ điện 02</strong><small>D:\Sản xuất\Tủ điện · Hôm nay</small></div><div class="spacer"></div><span class="pill">Đang mở</span></div>
+          <div class="row"><div><strong>Bộ gá máy cắt</strong><small>D:\Sản xuất\Bộ gá · Hôm qua</small></div><div class="spacer"></div><span aria-hidden="true">↗</span></div>
+          <div class="row"><div><strong>Vách tủ điều khiển</strong><small>D:\Sản xuất\Tủ điện · 20/11</small></div><div class="spacer"></div><span aria-hidden="true">↗</span></div>
+        </article>
+      </div>
+    </section>
+    <section id="nesting" hidden>
+      <div class="workhead"><div><h1>Nesting</h1><p>SS400 · 2,5 mm &nbsp; / &nbsp; Tấm 01</p></div><div class="spacer"></div><span class="pill">24 / 24 chi tiết</span><button class="btn">Xuất kết quả</button><button class="btn primary">▶ Chạy nesting</button></div>
+      <div class="work">
+        <aside class="parts"><div class="section-head"><h2>Chi tiết</h2></div>
+          <div class="row selected"><div><strong>CAP-01</strong><small>527 × 422 mm</small></div><div class="spacer"></div><span class="n">× 8</span></div>
+          <div class="row"><div><strong>CAP-02</strong><small>610 × 370 mm</small></div><div class="spacer"></div><span class="n">× 6</span></div>
+          <div class="row"><div><strong>CAP-03</strong><small>410 × 240 mm</small></div><div class="spacer"></div><span class="n">× 10</span></div>
+        </aside>
+        <div class="drawing">
+          <div class="tools"><button class="btn selected">↖ Chọn</button><button class="btn">Di chuyển</button><button class="btn">Xoay 90°</button><div class="spacer"></div><button class="btn">Vừa khung</button><button class="btn">100% ▾</button></div>
+          <div class="canvas"><div class="plate" role="img" aria-label="Mẫu bố trí chi tiết trên tấm 3000 × 1250 mm">
+            <div class="cut bend active" style="left:3%;top:6%;width:25%;height:56%">01</div>
+            <div class="cut hole" style="left:30%;top:6%;width:29%;height:49%">02</div>
+            <div class="cut hole" style="left:61%;top:6%;width:35%;height:49%">03</div>
+            <div class="cut" style="left:3%;top:66%;width:16%;height:28%">04</div>
+            <div class="cut" style="left:21%;top:62%;width:19%;height:32%">05</div>
+            <div class="cut" style="left:42%;top:59%;width:24%;height:35%">06</div>
+            <div class="cut bend" style="left:68%;top:59%;width:28%;height:35%">07</div>
+          </div></div>
+          <div class="status">✓ Vị trí hợp lệ · CAP-01 đang chọn</div>
+        </div>
+        <aside class="sheets"><div class="section-head"><h2>Kết quả · 3 tấm</h2></div>
+          <div class="row selected"><span class="thumb"></span><div><strong>Tấm 01</strong><small>Hiệu suất 84,2%</small></div></div>
+          <div class="row"><span class="thumb"></span><div><strong>Tấm 02</strong><small>Hiệu suất 78,6%</small></div></div>
+          <div class="row"><span class="thumb"></span><div><strong>Tấm 03</strong><small>Hiệu suất 66,1%</small></div></div>
+          <div class="pad"><h2>Chi tiết tấm</h2><p style="margin-top:8px">3.000 × 1.250 mm<br>SS400 · 2,5 mm</p></div>
+        </aside>
+      </div>
+    </section>
+    <section id="icon" class="icons" hidden>
+      <div class="heading"><div><h1>Hai phương án icon</h1><p>Xem ở 96, 32 và 16 px trên nền sáng và tối.</p></div></div>
+      <div class="icon-cards">
+        <article class="card"><div class="caption"><h2>A · Ba chi tiết trên tấm</h2><p>Ba hình cắt gợi cách xếp chi tiết sát nhau.</p></div><div class="samples" data-mark="a"></div><div class="samples dark" data-mark="a"></div></article>
+        <article class="card"><div class="caption"><h2>B · Đường bao tấm</h2><p>Viền tấm và chi tiết ở giữa tạo hình nhận diện đơn giản ở cỡ nhỏ.</p></div><div class="samples" data-mark="b"></div><div class="samples dark" data-mark="b"></div></article>
+      </div>
+    </section>
+  </main>
+</div></div>
+<script>
+for (const strip of document.querySelectorAll('[data-mark]')) {
+  for (const size of [96,32,16]) {
+    const sample=document.createElement('span');
+    sample.className='mark '+strip.dataset.mark;
+    sample.style.setProperty('--size',size+'px');
+    sample.setAttribute('role','img');
+    sample.setAttribute('aria-label',size+' pixel');
+    sample.title=size+' px';
+    sample.innerHTML='<i></i><i></i><i></i>';
+    strip.append(sample);
+  }
+}
+function show(){
+  const pages=[...document.querySelectorAll('main > section')];
+  const id=pages.some(p=>'#'+p.id===location.hash)?location.hash:'#tong-quan';
+  for(const page of pages) page.hidden='#'+page.id!==id;
+  for(const link of document.querySelectorAll('a[href^="#"]')){
+    const active=link.hash===id;
+    if(active)link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');
+    link.classList.toggle('active',active);
+  }
+}
+addEventListener('hashchange',show);
+show();
+</script>
+</html>

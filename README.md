@@ -1,79 +1,77 @@
-# Cyclone Nest2D — nesting 2D cho tấm kim loại
+# Cyclone Nest2D
 
-Cyclone Nest2D là ứng dụng desktop Windows dùng WPF để đọc file DXF ASCII của từng chi tiết (ví dụ xuất từ Inventor flat pattern hoặc ZWCAD), nesting trên tấm, xem/chỉnh vị trí và xuất DXF/PDF. Dự án chỉ phát triển ứng dụng desktop; không còn thành phần dòng lệnh.
+Cyclone Nest2D là ứng dụng desktop Windows để bố trí chi tiết tấm kim loại từ DXF, chỉnh bản xếp và xuất DXF gia công hoặc báo cáo PDF.
 
-- [Quy tắc phát triển dành cho AI và nhà phát triển](DEVELOPMENT_RULES.md)
-- [Hướng dẫn kiến trúc và luồng hoạt động](PROJECT_GUIDE.md)
-- [Kế hoạch và checksheet phát hành sản xuất](PRODUCTION_RELEASE_CHECKLIST.md)
+## Xem trước và cài đặt
 
-## Cấu trúc
+| Việc cần làm | Cách thực hiện |
+| --- | --- |
+| Xem bản đang phát triển | Trên Windows có .NET 10 SDK, mở `Preview UI.cmd`. Script biên dịch và chạy bản Debug từ mã nguồn hiện tại. Đóng và mở lại sau mỗi lần sửa mã. |
+| Tạo bộ cài | Chạy `Package Project.cmd`. Script lấy phiên bản từ project Desktop, cài WiX 6.0.2 nếu cần rồi tạo `artifacts/installer/CycloneNest2D-<phiên-bản>-win-x64.msi`. Lần đầu tải công cụ và gói phụ thuộc cần kết nối mạng. |
+| Cài mới hoặc nâng cấp | Đóng Cyclone Nest2D rồi mở MSI Windows x64 bằng quyền quản trị. Gói chứa .NET Desktop Runtime, cài vào Program Files và tạo lối mở trong Start. Khi cài phiên bản cao hơn, Windows Installer tự thay bản MSI hiện có. Bản MSI mới đóng gói cùng phiên bản cũng có thể thay bản cũ cùng số phiên bản. |
+| Gỡ ứng dụng | Mở **Cài đặt Windows → Ứng dụng → Ứng dụng đã cài đặt → Cyclone Nest2D → Gỡ cài đặt**. Windows Installer gỡ chương trình và lối mở do MSI tạo. Dự án và thiết lập cá nhân vẫn nằm ở thư mục của người dùng. |
 
-```text
-src/CycloneNest2D.Core       Hình học, DXF, nesting, validator, xuất DXF (net10.0)
-src/CycloneNest2D.UI.Core    ViewModel, nghiệp vụ UI, lưu dự án và điều phối (net10.0)
-src/CycloneNest2D.Desktop    Giao diện WPF và báo cáo PDF (net10.0-windows)
-tests/CycloneNest2D.Tests    XUnit tests cho Core
-tests/CycloneNest2D.UI.Tests XUnit tests cho UI Core và kiểm tra tĩnh XAML
-tests/CycloneNest2D.Performance Console benchmark nesting (JSON/CSV)
-```
+MSI 1.0.13 hiện chưa ký số.
 
-## Chạy ứng dụng (Windows)
+## Dự án và cấu hình
 
-Cần .NET 10 SDK để build. Máy chạy ứng dụng framework-dependent cần .NET 10 Desktop Runtime. Mở `CycloneNest2D.sln`, đặt `CycloneNest2D.Desktop` làm Startup Project và chạy; hoặc:
+- Ứng dụng bắt đầu ở **Tổng quan**. Khi mở từ biểu tượng, chọn **Mở dự án cũ** hoặc **Tạo dự án mới** ở cửa sổ chào. Các dự án từng mở hoặc lưu xuất hiện trong **Dự án gần đây** trên máy đó.
+- Khi tạo dự án, nhập tên và đường dẫn lưu. Nút **Chọn…** mở thư mục, còn **Xác nhận** tạo dự án. Màn hình phía sau được làm mờ trong khi chọn file mở hoặc thư mục lưu.
+- Nút **+** bên trái chữ **Nhóm** tạo nhóm vật liệu. Mỗi nhóm có danh sách chi tiết, thiết lập và kết quả nesting riêng. **Ctrl+S** mở hộp xác nhận trước khi lưu.
+- Thanh tiêu đề hiển thị giờ, phút, giây và ngày theo máy Windows, ngay bên trái nút đổi giao diện.
+- Sao chép cả file `.nest2d`, thư mục `<tên dự án>.data` và các DXF nguồn khi chuyển dự án. Các tham chiếu tương đối đến DXF phải tiếp tục trỏ đến đúng file.
+- Vào **Thiết lập → Chia sẻ cấu hình** để xuất hoặc nhập file JSON chứa thông số nesting, danh mục khổ tấm, giao diện sáng/tối, căn cột và tùy chọn xem PDF. Dự án, bản vẽ nguồn và danh sách dự án gần đây được lưu riêng.
 
-```powershell
-dotnet run --project src/CycloneNest2D.Desktop -c Release
-```
+## Chuẩn bị và nhập DXF
 
-Publish framework-dependent cho Windows x64 (cần cài .NET 10 Desktop Runtime trên máy đích):
+- Chuẩn bị một file DXF ASCII cho mỗi mã chi tiết. Ví dụ `T2.5_Q8_SS400_CAP.dxf` khai báo độ dày 2,5 mm, số lượng 8 và vật liệu SS400. Có thể dùng dấu chấm hoặc phẩy cho độ dày. Hậu tố `_x8` đặt số lượng khi tên thiếu trường `Q`, còn `_norot` khóa xoay.
+- Vật liệu được đối chiếu với danh mục **Sheets** theo tên, bỏ qua khác biệt hoa thường. Ứng dụng ưu tiên khổ có diện tích nhỏ nhất đáp ứng vật liệu, độ dày, kích thước và lề. Chọn khổ thủ công nếu danh mục chưa có khổ phù hợp.
+- Trong **Chi tiết**, bấm **Thêm DXF**, **Thêm thư mục** hoặc kéo file vào cửa sổ. Hàng có biên hở hoặc file lỗi được đánh dấu. Từ menu chuột phải có thể mở file gốc hoặc thư mục chứa file. Sau khi sửa, chọn hàng và bấm **Quét lại DXF**.
+- Tên DXF hiển thị được rút gọn từ đoạn `_Default_…`. Rê chuột lên tên để xem tên đầy đủ và tên file gốc.
+- Đơn vị được đọc từ `$INSUNITS`. Khi thiếu, ứng dụng giả định mm và hiện cảnh báo. Một file tối đa 32 MiB. Các giới hạn chi tiết về DXF và nesting nằm trong [hướng dẫn kiến trúc](PROJECT_GUIDE.md).
 
-```powershell
-dotnet publish src/CycloneNest2D.Desktop -c Release -r win-x64 --self-contained false
-```
+### Chọn layer cho mỗi chi tiết
 
-CI tải lên thư mục publish và manifest SHA-256 làm artifact; đây là gói ứng dụng, chưa phải installer đã ký số.
+| Trạng thái | Nesting và PDF | DXF gia công |
+| --- | --- | --- |
+| **Cut** | Tạo biên cắt dùng để xếp và vẽ báo cáo. | Xuất sang layer **Cut**. |
+| **Attach** | Đi theo chi tiết khi di chuyển, xoay hoặc lật. Biên xếp và PDF chỉ lấy đường Cut. | Xuất đường và chữ đánh dấu đủ điều kiện sang layer **Mark**. |
+| **Not Cut** | Bỏ qua trong biên xếp và PDF. | Bỏ qua khi xuất. |
 
-Kéo file/thư mục DXF vào cửa sổ (hoặc chọn **Thêm DXF** trong trang Part), chỉnh số lượng và gán vật liệu/khổ tấm. DXF ASCII đầu vào bị giới hạn 32 MiB, 1,2 triệu dòng, 500.000 cặp group code, 250.000 entity sau mở rộng block và 50.000 instance INSERT; polyline tối đa 50.000 điểm, spline tối đa 4.096 điểm điều khiển/fit và bậc 16, ellipse tối đa 100.000 đoạn xấp xỉ. File vượt giới hạn bị từ chối để bảo vệ bộ nhớ và độ phản hồi; kiểm chứng giới hạn với dữ liệu CAD thực tế trước triển khai rộng. Bấm **Nesting (F5)** để xếp tự động, hoặc kéo một chi tiết từ **Bộ lọc chi tiết** vào vùng tấm để đặt thủ công; hình xem trước đi theo con trỏ, vị trí chồng lấn hoặc ngoài tấm hiển thị đỏ và vẫn được giữ khi thả để người dùng chỉnh tiếp. Thumbnail trong danh sách **Kết quả Nesting** cập nhật sau mỗi chỉnh sửa vị trí. Nhấp chuột phải trong danh sách **Kết quả Nesting** để thêm tấm hoặc xóa nesting của tấm đang chọn; nút **Xóa chọn** trên thanh công cụ canvas và phím `Delete` xóa placement đang chọn. Trên hình tấm: lăn chuột để zoom; kéo nền/chuột phải để pan; kéo part đã đặt để di chuyển; Ctrl-click hoặc quét vùng để chọn nhiều part. Nhấp đúp hoặc `R` xoay 90°; `M` lật; các thao tác giữ điểm dưới con trỏ và vẫn thực hiện khi có chồng lấn hoặc vượt lề. Placement không hợp lệ hiển thị đỏ; DXF của nhóm đang xuất bị chặn nếu nhóm đó có placement không hợp lệ, còn PDF bị chặn nếu bất kỳ tấm nào trong kết quả có placement không hợp lệ. Phím mũi tên đẩy nhóm được chọn tới vật cản/mép tấm, còn `Shift` + mũi tên dịch đúng 1 mm mỗi lần. **Thiết lập** ở thanh điều hướng bên trái chứa tùy chọn tự động xoay, hướng lấp, bước xoay, thời gian, mục tiêu hiệu suất, lề và khoảng cách. Khi xuất DXF, micro-joints thông minh mặc định bật (0,4 mm, mục tiêu tổng cộng 6 cầu/part; số thực tế có thể ít hơn nếu contour/segment không đủ điều kiện), áp dụng cho contour ngoài và các đường bao lỗ đủ kích thước; contour nhỏ được tự bỏ qua. **Xóa cạnh chung** được bật mặc định và không thể dùng đồng thời với **Xuất Part dạng Block**. Các khe cầu ngắt đường cắt và cần được kiểm tra trong phần mềm CAM trước khi sản xuất. Dự án lưu thành `.nest2d` (chỉ mục nhóm vật liệu) cùng các workspace con trong thư mục `.data`; mỗi workspace lưu thiết lập, danh sách chi tiết, tham chiếu DXF và kết quả nesting.
+Số thứ tự nằm bên trái tên layer. Chọn trạng thái bằng danh sách bên phải. Mỗi chi tiết DXF cần ít nhất một biên cắt kín hợp lệ. Layer chứa `OUTER_PROFILE` được ưu tiên xác định kích thước. Các tên chứa `BEND`, `CENTER`, `TANGENT`, `DIM`, `TEXT`, `NOTE` và các tên kỹ thuật tương tự thường mặc định là **Not Cut**.
 
-## Build và kiểm tra
+## Xếp và chỉnh bản xếp
+
+1. Trong **Chi tiết**, chọn các dòng cần xếp rồi bấm **Chạy Nesting** hoặc **F5**. Để xếp toàn bộ danh sách, dùng **Chọn tất cả** trước. Mỗi lượt lấy số bản còn thiếu của các dòng đã chọn và thêm tấm mới vào kết quả.
+2. Cột **Số lượng** hiện số bản đã xếp trên tổng cần xếp, ví dụ `3/8`. Có thể đổi tổng nếu tổng mới ít nhất bằng số đã xếp. **Lật hình** áp dụng cho từng dòng trước khi xếp.
+3. Khi xóa dòng hoặc sửa thuộc tính của chi tiết đã xếp, hộp xác nhận liệt kê các bản xếp bị ảnh hưởng. Sau khi xác nhận, tất cả bản sao của chi tiết đó được gỡ khỏi các tấm liên quan và vị trí các chi tiết khác được giữ nguyên.
+4. Trong **Nesting**, kéo chi tiết để đặt hoặc dời. Dùng **R** để xoay, **M** để lật, **Delete** để xóa vị trí đã chọn, phím mũi tên để đẩy đến vật cản và **Shift + mũi tên** để dịch 1 mm. **Ctrl+Z** hoàn tác và **Ctrl+Y** làm lại chỉnh sửa bản xếp trong phiên hiện tại, tối đa 30 bước.
+5. Nhấp chuột phải trong **Kết quả Nesting** và chọn **Thêm tấm thủ công**. Hộp chọn hiển thị các khổ trong danh mục phù hợp với vật liệu, độ dày và kích thước của chi tiết còn cần xếp.
+
+Tấm đã xếp giữ lề và khe hở tại thời điểm tạo. Thay đổi trong **Thiết lập** áp dụng cho các tấm được tạo sau đó.
+
+## Xuất kết quả
+
+- **DXF** xuất một file cho mỗi mẫu tấm của nhóm vật liệu và độ dày được chọn. Mặc định dùng tên **Cut** và **Mark**, có thể đổi trong hộp xuất. Khung tấm, nhãn tự sinh và thống kê ở phần xem trước hoặc PDF. Micro-joint và xử lý cạnh chung áp dụng cho đường **Cut**.
+- **PDF** gồm sơ đồ tấm với biên cắt, thông tin vật liệu và danh mục chi tiết. Có thể chọn hướng trang, số báo cáo trên mỗi trang và kiểu nhãn.
+- Mẫu có tấm đã chỉnh sửa được đánh dấu đỏ. Khi xuất DXF hoặc PDF trong phạm vi có tấm như vậy, ứng dụng liệt kê tên mẫu và hỏi xác nhận. Kết quả stale, DXF nguồn đã thay đổi hoặc placement vi phạm hình học vẫn cần xử lý trước khi xuất.
+
+## Mã nguồn và kiểm tra
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `src/CycloneNest2D.Core` | DXF, hình học, nesting, validator, bộ ghi DXF |
+| `src/CycloneNest2D.UI.Core` | Quy trình nghiệp vụ, ViewModel, dự án, cấu hình nesting, lịch sử bản xếp |
+| `src/CycloneNest2D.Desktop` | WPF cho Windows, xem trước, hộp thoại, báo cáo PDF |
+| `tests/CycloneNest2D.Tests` | Kiểm thử lõi bằng xUnit |
+| `tests/CycloneNest2D.UI.Tests` | Kiểm thử nghiệp vụ UI Core, lưu/mở và kiểm tra tĩnh XAML |
+| `tests/CycloneNest2D.Performance` | Benchmark nesting và đầu ra JSON/CSV |
+| `installer` | Script và định nghĩa WiX cho MSI Windows x64 |
 
 ```powershell
 dotnet build CycloneNest2D.sln -c Release
 dotnet test CycloneNest2D.sln -c Release
-dotnet format CycloneNest2D.sln --verify-no-changes --no-restore
+dotnet test CycloneNest2D.sln -c Release --filter 'Domain!=XamlRegression'
 ```
 
-Chạy riêng từng bộ test bằng `dotnet test tests\CycloneNest2D.Tests\CycloneNest2D.Tests.csproj -c Release` hoặc `dotnet test tests\CycloneNest2D.UI.Tests\CycloneNest2D.UI.Tests.csproj -c Release`. Kiểm thử workflow DXF → nesting/chỉnh vị trí → lưu/mở → xuất có thể chạy riêng bằng `dotnet test tests\CycloneNest2D.UI.Tests\CycloneNest2D.UI.Tests.csproj -c Release --filter "Category=EndToEnd"`. Performance vẫn là console riêng: `dotnet run --project tests\CycloneNest2D.Performance -c Release -- --quick --repeat 3 --max-seconds 1.5 --output artifacts\performance\quick`. GitHub Actions kiểm tra format và test Core/UI Core trên Ubuntu và Windows, chạy riêng workflow đầu-cuối trên Windows, build Desktop trên Windows, đồng thời lưu báo cáo benchmark lặp ba lần làm artifact. Desktop chỉ chạy trên Windows. Kiểm thử workflow đầu-cuối bao phủ pipeline nghiệp vụ, không giả lập thao tác chuột/bàn phím WPF; giao diện vẫn cần xác minh trên Windows tương tác thực.
-
-## Chuẩn bị DXF
-
-1. Mỗi chi tiết một file `.dxf` ASCII (không hỗ trợ binary DXF).
-2. Đặt số lượng trong tên file: `Gia_do_A_x12.dxf` = 12 chi tiết. Không có `_xN` thì mặc định 1.
-3. Cấm xoay chi tiết có vân thớ bằng hậu tố `_norot`, ví dụ `Tam_op_x5_norot.dxf`.
-
-### Layer và đơn vị
-
-- Nếu có layer chứa `OUTER_PROFILE` (Inventor: `IV_OUTER_PROFILE`) thì layer này quyết định kích thước.
-- Các layer có tên chứa `BEND`, `CENTER`, `TANGENT`, `DIM`, `TEXT`, `NOTE`, `DEFPOINTS`, `HIDDEN`, `CONSTRUCTION`, `UNCONSUMED` mặc định bị loại. Trong giao diện có thể chọn layer phù hợp cho chi tiết.
-- Hình ngoài biên chi tiết ở layer khác có thể bị loại khỏi output kèm cảnh báo.
-- `TEXT`/`MTEXT` được giữ như dấu ghi chú, không tham gia tính contour hay đường cắt; vị trí chèn nằm trong contour kín bên trong sẽ tạo cảnh báo khi nhập. Khi xuất R12, `MTEXT` được chuyển thành các dòng `TEXT` để giữ nội dung; phiên bản DXF mới hơn giữ entity `MTEXT`.
-- Đơn vị lấy từ `$INSUNITS`; nếu không khai báo, chương trình giả định mm và cảnh báo.
-
-## Nesting và xuất
-
-Chế độ tìm kiếm trong **Thiết lập** gồm **Nhanh** (giới hạn toàn tác vụ tối đa 5 giây, bỏ tìm kiếm cục bộ), **Cân bằng** (mặc định, giữ ngân sách và chiến lược hiện tại) và **Chất lượng** (tăng số lượt tìm kiếm cục bộ trong cùng giới hạn thời gian đã cấu hình). Chế độ Nhanh có thể trả về chi tiết chưa xếp khi hết thời gian; cả ba chế độ vẫn dùng cùng quy tắc hình học và Validator.
-
-Thuật toán nesting sử dụng contour thật, hỗ trợ lỗ và hình lõm; không fallback sang hộp bao khi contour lỗi. Có hai hướng ưu tiên lấp, xoay theo bước cấu hình, khoảng cách giữa chi tiết, lề tấm, giới hạn thời gian và mục tiêu hiệu suất. Mọi ứng viên raster đều được xác minh lại bằng hình học; kết quả được Validator kiểm tra độc lập. Với contour thật, `RasterNester.GapTol` là 0,1 mm: kiểm tra khoảng cách dùng `max(0, spacing - 0,1 mm)` để bù sai số rời rạc hóa cung; va chạm/chồng lấn vẫn bị từ chối. Cặp chi tiết chữ nhật được Validator kiểm tra theo khoảng cách chính xác, không dùng dung sai này. Để bảo vệ bộ nhớ và độ phản hồi, mỗi lần nesting nhận tối đa 250.000 chi tiết; kích thước raster và khoảng cách không phù hợp giới hạn tài nguyên sẽ bị từ chối kèm thông báo.
-
-Kết quả được chia theo vật liệu và độ dày; danh sách tấm/mẫu có thể chuyển nhóm để xem riêng. Độ dày nhập theo mm và hỗ trợ số thập phân. Các tấm có cùng bố trí được gộp thành một mẫu và hiển thị tên dạng `NNNN-Vật_liệu độ_dày-số_lượng` (ví dụ `0001-ZAM 1.2-1`). Số mẫu tăng liên tục trong dự án. Khi xuất DXF, chọn nhóm vật liệu/độ dày trong hộp thoại để chỉ xuất các mẫu thuộc nhóm đó. Báo cáo PDF cũng được chọn và phân trang theo vật liệu/độ dày, có tên dự án, tên mẫu tấm và số lượng tấm.
-
-DXF xuất theo mm, có thể bao gồm đường cắt, biên tấm và nhãn tùy chọn. Đường cắt và ghi chú TEXT/MTEXT của chi tiết DXF giữ layer nguồn; chi tiết hình chữ nhật tạo trong ứng dụng xuất trên layer `PARTS`. Có thể bật tùy chọn gộp chi tiết vào một layer khi xuất. Chỉnh tay chỉ xác minh va chạm/lề, không tự nesting lại các chi tiết còn lại. Cần mở file xuất trên các phần mềm CAD đích để kiểm tra interoperability trước khi dùng sản xuất.
-
-## Quản lý dự án nhiều vật liệu
-
-Một file `.nest2d` là chỉ mục của dự án; các nhóm vật liệu/độ dày được lưu thành file workspace riêng trong thư mục `<tên dự án>.data` cạnh file chỉ mục. Mỗi nhóm chứa danh sách chi tiết, thiết lập/khổ tấm và kết quả nesting, cho phép chuyển qua lại mà không trộn dữ liệu. Có thể tạo, đổi tên, nhân bản hoặc gỡ nhóm ở trang **Tổng quan**; gỡ nhóm chỉ bỏ liên kết khỏi dự án, không xóa file workspace. File dự án dạng cũ vẫn mở được và được chuyển sang cấu trúc mới khi lưu.
-
-## Giới hạn đã biết
-
-- Dung sai khe hở 0,1 mm cho contour thật có thể khiến khoảng cách nhỏ hơn spacing cấu hình tối đa 0,1 mm; xem `PROJECT_GUIDE.md`.
-- Chưa xác nhận trải nghiệm WPF trên mọi cấu hình Windows và chưa xác minh DXF bằng ứng dụng CAD mục tiêu.
+Lệnh cuối chạy hồi quy nghiệp vụ và hình học, bỏ nhóm kiểm tra tĩnh XAML. Các lệnh trên không mở ứng dụng. Xem thêm [kiến trúc dự án](PROJECT_GUIDE.md), [quy tắc phát triển](DEVELOPMENT_RULES.md) và [checklist phát hành](PRODUCTION_RELEASE_CHECKLIST.md).

@@ -9,7 +9,7 @@ public static class ProjectStore
     public const string Extension = ".nest2d";
     public const string ProjectKind = "CycloneNest2D.Project";
     public const string GroupKind = "CycloneNest2D.Group";
-    public const int CurrentFormatVersion = 3;
+    public const int CurrentFormatVersion = 7;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     public sealed class PartDto
@@ -24,7 +24,9 @@ public static class ProjectStore
         public double Width { get; set; }
         public double Height { get; set; }
         public string? Path { get; set; }
+        public string? SourceHash { get; set; }
         public List<string>? Layers { get; set; }
+        public Dictionary<string, LayerMode>? LayerModes { get; set; }
         public string? TemplateShape { get; set; }
         public int TemplateSides { get; set; }
         public double TemplateSize { get; set; }
@@ -88,7 +90,7 @@ public static class ProjectStore
         return dto.Groups;
     }
 
-    public static void SaveProjectIndex(string path, IReadOnlyList<GroupReferenceDto> groups)
+    public static void SaveProjectIndex(string path, IReadOnlyList<GroupReferenceDto> groups, bool overwrite = true)
     {
         if (groups.Count == 0) throw new InvalidOperationException("Dự án phải có ít nhất một nhóm vật liệu.");
         string fullPath = Path.GetFullPath(path);
@@ -107,7 +109,7 @@ public static class ProjectStore
                 SheetCount = group.SheetCount
             }).ToList()
         };
-        WriteAtomically(fullPath, JsonSerializer.Serialize(dto, Json));
+        WriteAtomically(fullPath, JsonSerializer.Serialize(dto, Json), overwrite);
     }
 
     public static void Save(string path, NestSettings settings, IEnumerable<PartItem> parts) =>
@@ -145,7 +147,8 @@ public static class ProjectStore
             else
             {
                 item.Path = Path.GetRelativePath(dir, part.SourcePath);
-                item.Layers = part.CheckedLayerNames.ToList();
+                item.SourceHash = part.SourceHash;
+                item.LayerModes = part.Layers.ToDictionary(layer => layer.Name, layer => layer.Mode, StringComparer.OrdinalIgnoreCase);
             }
             dto.Parts.Add(item);
         }
@@ -198,6 +201,7 @@ public static class ProjectStore
         if (dto.Settings != null) settings.FromJson(dto.Settings);
 
         var items = new List<PartItem>();
+        bool hasDamagedDxf = false;
         foreach (var part in dto.Parts)
         {
             if (part.Kind == nameof(PartKind.Rect))
@@ -222,30 +226,52 @@ public static class ProjectStore
             }
 
             string full = Path.GetFullPath(Path.Combine(dir, part.Path ?? ""));
-            if (!File.Exists(full)) { problems.Add($"Không tìm thấy file: {full}"); continue; }
+            if (!File.Exists(full)) { problems.Add($"Không tìm thấy file: {full}"); hasDamagedDxf = true; continue; }
             try
             {
-                var item = PartItem.FromDxf(full, part.Layers is { Count: > 0 } ? part.Layers : null);
+                var item = PartItem.ReadDxfForList(full, part.Layers,
+                    part.LayerModes is { Count: > 0 }
+                        ? new Dictionary<string, LayerMode>(part.LayerModes, StringComparer.OrdinalIgnoreCase) : null);
                 item.Name = part.Name;
                 item.Quantity = part.Quantity;
                 item.CanRotate = part.CanRotate;
                 item.RestoreMaterialThickness(part.Material, part.Thickness);
                 item.Flip = part.Flip;
                 items.Add(item);
+                if (item.Error is { } error)
+                {
+                    hasDamagedDxf = true;
+                    problems.Add($"{item.Name}: {error}");
+                }
+                else if (part.SourceHash is { Length: > 0 } hash &&
+                         !string.Equals(item.SourceHash, hash, StringComparison.Ordinal))
+                {
+                    hasDamagedDxf = true;
+                    problems.Add($"{item.Name}: file DXF nguồn đã thay đổi kể từ lần lưu dự án.");
+                }
+                else if (dto.Result != null && part.Quantity > 0 && string.IsNullOrEmpty(part.SourceHash))
+                {
+                    hasDamagedDxf = true;
+                    problems.Add($"{item.Name}: dự án cũ chưa lưu dấu kiểm tra file DXF. Hãy chạy nesting lại trước khi xuất.");
+                }
             }
-            catch (Exception ex) { problems.Add($"{Path.GetFileName(full)}: {ex.Message}"); }
+            catch (Exception ex) { hasDamagedDxf = true; problems.Add($"{Path.GetFileName(full)}: {ex.Message}"); }
         }
 
-        var result = dto.Result == null ? null : FromDto(dto.Result);
+        var savedDefinition = dto.ResultSheet?.ToSheet();
+        var result = dto.Result == null ? null : FromDto(dto.Result, savedDefinition ?? settings.ToSheet());
         if (dto.Settings == null || !HasSavedSheetPresetList(dto.Settings))
             RestoreSheetPresetsFromWorkspace(settings, items, result);
 
+        var partNames = items.Select(part => part.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool hasMissingPart = result?.Sheets.Any(sheet =>
+            sheet.Placements.Any(placement => !partNames.Contains(placement.PartName))) == true;
         return new WorkspaceSnapshot
         {
             Parts = items,
             Result = result,
-            ResultSheet = dto.ResultSheet?.ToSheet(),
-            IsStale = dto.IsStale,
+            ResultSheet = result == null ? savedDefinition : savedDefinition ?? settings.ToSheet(),
+            IsStale = dto.IsStale || (result != null && (hasDamagedDxf || hasMissingPart)),
             IsEdited = dto.IsEdited,
             LastNestDuration = TimeSpan.FromSeconds(Math.Max(0, dto.LastNestDurationSeconds)),
             LastNestAt = dto.LastNestAt
@@ -305,14 +331,21 @@ public static class ProjectStore
         settings.SheetPresets.Add(new SheetPreset(profileName, width, height, material.Trim(), thickness));
     }
 
-    private static void WriteAtomically(string path, string contents)
+    internal static void WriteAtomically(string path, string contents, bool overwrite = true)
     {
         string fullPath = Path.GetFullPath(path);
         string directory = Path.GetDirectoryName(fullPath)!;
         Directory.CreateDirectory(directory);
-        string temporaryPath = fullPath + ".tmp";
-        File.WriteAllText(temporaryPath, contents);
-        File.Move(temporaryPath, fullPath, true);
+        string temporaryPath = Path.Combine(directory, $".{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.WriteAllText(temporaryPath, contents);
+            File.Move(temporaryPath, fullPath, overwrite);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
     }
 
     /// <summary>Loads a workspace. Missing or invalid DXFs are reported without losing remaining parts.</summary>
@@ -329,9 +362,12 @@ public static class ProjectStore
             Index = sheet.Index,
             Width = sheet.Width,
             Height = sheet.Height,
+            Margin = sheet.Margin,
+            Spacing = sheet.Spacing,
             Material = sheet.Material,
             Thickness = sheet.Thickness,
             StockName = sheet.StockName,
+            IsModified = sheet.IsModified,
             Placements = sheet.Placements.Select(placement => new PlacementDto
             {
                 PartName = placement.PartName,
@@ -357,16 +393,20 @@ public static class ProjectStore
         ApproximatedEntities = shape.ApproximatedEntities,
         LayerColors = shape.LayerColors.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase),
         Texts = shape.Texts.ToList(),
-        Segments = shape.Segments.Select(segment => segment switch
-        {
-            LineSeg line => new SegmentDto { Kind = "Line", Layer = line.Layer, X1 = line.X1, Y1 = line.Y1, X2 = line.X2, Y2 = line.Y2 },
-            CircleSeg circle => new SegmentDto { Kind = "Circle", Layer = circle.Layer, Cx = circle.Cx, Cy = circle.Cy, Radius = circle.R },
-            ArcSeg arc => new SegmentDto { Kind = "Arc", Layer = arc.Layer, Cx = arc.Cx, Cy = arc.Cy, Radius = arc.R, StartRad = arc.StartRad, SweepRad = arc.SweepRad },
-            _ => throw new InvalidDataException($"Không thể lưu segment {segment.GetType().Name}.")
-        }).ToList()
+        MarkTexts = shape.MarkTexts.ToList(),
+        Segments = shape.Segments.Select(ToDto).ToList(),
+        MarkSegments = shape.MarkSegments.Select(ToDto).ToList()
     };
 
-    private static NestResult FromDto(NestResultDto dto)
+    private static SegmentDto ToDto(Seg segment) => segment switch
+    {
+        LineSeg line => new SegmentDto { Kind = "Line", Layer = line.Layer, X1 = line.X1, Y1 = line.Y1, X2 = line.X2, Y2 = line.Y2 },
+        CircleSeg circle => new SegmentDto { Kind = "Circle", Layer = circle.Layer, Cx = circle.Cx, Cy = circle.Cy, Radius = circle.R },
+        ArcSeg arc => new SegmentDto { Kind = "Arc", Layer = arc.Layer, Cx = arc.Cx, Cy = arc.Cy, Radius = arc.R, StartRad = arc.StartRad, SweepRad = arc.SweepRad },
+        _ => throw new InvalidDataException($"Không thể lưu segment {segment.GetType().Name}.")
+    };
+
+    private static NestResult FromDto(NestResultDto dto, SheetDefinition fallback)
     {
         var result = new NestResult { Strategy = dto.Strategy };
         result.Notes.AddRange(dto.Notes);
@@ -378,9 +418,12 @@ public static class ProjectStore
                 Index = savedSheet.Index,
                 Width = savedSheet.Width,
                 Height = savedSheet.Height,
+                Margin = savedSheet.Margin ?? fallback.Margin,
+                Spacing = savedSheet.Spacing ?? fallback.Spacing,
                 Material = savedSheet.Material,
                 Thickness = savedSheet.Thickness,
-                StockName = savedSheet.StockName
+                StockName = savedSheet.StockName,
+                IsModified = savedSheet.IsModified
             };
             foreach (var placement in savedSheet.Placements)
             {
@@ -395,16 +438,17 @@ public static class ProjectStore
 
     private static DxfShape FromDto(ShapeDto dto)
     {
-        var segments = dto.Segments.Select(segment => segment.Kind switch
-        {
-            "Line" => (Seg)new LineSeg(segment.X1, segment.Y1, segment.X2, segment.Y2, segment.Layer),
-            "Circle" => new CircleSeg(segment.Cx, segment.Cy, segment.Radius, segment.Layer),
-            "Arc" => new ArcSeg(segment.Cx, segment.Cy, segment.Radius, segment.StartRad, segment.SweepRad, segment.Layer),
-            _ => throw new InvalidDataException($"Loại segment không hợp lệ: {segment.Kind}.")
-        }).ToList();
-        return new DxfShape(dto.Name, segments, dto.UnitScale, dto.Layers, dto.Warnings,
-            dto.ApproximatedEntities, dto.LayerColors, dto.Texts);
+        return new DxfShape(dto.Name, dto.Segments.Select(FromDto).ToList(), dto.UnitScale, dto.Layers, dto.Warnings,
+            dto.ApproximatedEntities, dto.LayerColors, dto.Texts, dto.MarkSegments.Select(FromDto).ToList(), dto.MarkTexts);
     }
+
+    private static Seg FromDto(SegmentDto segment) => segment.Kind switch
+    {
+        "Line" => new LineSeg(segment.X1, segment.Y1, segment.X2, segment.Y2, segment.Layer),
+        "Circle" => new CircleSeg(segment.Cx, segment.Cy, segment.Radius, segment.Layer),
+        "Arc" => new ArcSeg(segment.Cx, segment.Cy, segment.Radius, segment.StartRad, segment.SweepRad, segment.Layer),
+        _ => throw new InvalidDataException($"Loại segment không hợp lệ: {segment.Kind}.")
+    };
 
     public sealed class NestResultDto
     {
@@ -428,9 +472,12 @@ public static class ProjectStore
         public int Index { get; set; }
         public double Width { get; set; }
         public double Height { get; set; }
+        public double? Margin { get; set; }
+        public double? Spacing { get; set; }
         public string Material { get; set; } = "";
         public double Thickness { get; set; }
         public string StockName { get; set; } = "";
+        public bool IsModified { get; set; }
         public List<PlacementDto> Placements { get; set; } = new();
     }
 
@@ -450,6 +497,8 @@ public static class ProjectStore
 
     public sealed class ShapeDto
     {
+        public List<SegmentDto> MarkSegments { get; set; } = new();
+        public List<DxfTextEntity> MarkTexts { get; set; } = new();
         public string Name { get; set; } = "";
         public double UnitScale { get; set; }
         public Dictionary<string, int> Layers { get; set; } = new(StringComparer.OrdinalIgnoreCase);

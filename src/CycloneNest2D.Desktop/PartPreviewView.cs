@@ -114,34 +114,41 @@ public sealed class PartPreviewView : FrameworkElement
             dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(0xB4, baseColor.R, baseColor.G, baseColor.B)), null, filled);
         }
 
-        foreach (var seg in shape.Segments)
-        {
-            switch (seg)
-            {
-                case LineSeg line:
-                    dc.DrawLine(pen, Map(line.X1, line.Y1), Map(line.X2, line.Y2));
-                    break;
-                case CircleSeg circle:
-                    dc.DrawEllipse(null, pen, Map(circle.Cx, circle.Cy), circle.R * scale, circle.R * scale);
-                    break;
-                case ArcSeg arc:
-                    {
-                        int steps = Math.Clamp((int)Math.Ceiling(Math.Abs(arc.SweepRad) * Math.Max(arc.R * scale, 1) / 3), 8, 240);
-                        Point previous = Map(arc.Cx + arc.R * Math.Cos(arc.StartRad), arc.Cy + arc.R * Math.Sin(arc.StartRad));
-                        for (int i = 1; i <= steps; i++)
-                        {
-                            double a = arc.StartRad + arc.SweepRad * i / steps;
-                            Point current = Map(arc.Cx + arc.R * Math.Cos(a), arc.Cy + arc.R * Math.Sin(a));
-                            dc.DrawLine(pen, previous, current);
-                            previous = current;
-                        }
-                        break;
-                    }
-            }
-        }
+        DrawSegments(shape.Segments, pen);
+        if (shape.MarkSegments.Count > 0)
+            DrawSegments(shape.MarkSegments, ThemePalette.Pen("PrimaryBrush", Colors.DarkCyan, 1));
         if (ActualWidth >= 140 && ActualHeight >= 80) DrawDimension(dc, part, ox, oy, drawW, drawH);
         foreach (var text in shape.Texts)
             DrawTextEntity(dc, text, Map, scale);
+
+        void DrawSegments(IEnumerable<Seg> segments, Pen stroke)
+        {
+            foreach (var seg in segments)
+            {
+                switch (seg)
+                {
+                    case LineSeg line:
+                        dc.DrawLine(stroke, Map(line.X1, line.Y1), Map(line.X2, line.Y2));
+                        break;
+                    case CircleSeg circle:
+                        dc.DrawEllipse(null, stroke, Map(circle.Cx, circle.Cy), circle.R * scale, circle.R * scale);
+                        break;
+                    case ArcSeg arc:
+                        {
+                            int steps = Math.Clamp((int)Math.Ceiling(Math.Abs(arc.SweepRad) * Math.Max(arc.R * scale, 1) / 3), 8, 240);
+                            Point previous = Map(arc.Cx + arc.R * Math.Cos(arc.StartRad), arc.Cy + arc.R * Math.Sin(arc.StartRad));
+                            for (int i = 1; i <= steps; i++)
+                            {
+                                double a = arc.StartRad + arc.SweepRad * i / steps;
+                                Point current = Map(arc.Cx + arc.R * Math.Cos(a), arc.Cy + arc.R * Math.Sin(a));
+                                dc.DrawLine(stroke, previous, current);
+                                previous = current;
+                            }
+                            break;
+                        }
+                }
+            }
+        }
     }
 
     private void DrawTextEntity(DrawingContext dc, DxfTextEntity entity, Func<double, double, Point> map, double scale)

@@ -158,46 +158,47 @@ public static class ShapeOps
 
         (double X, double Y) R(double x, double y) => (c * x - sn * y, sn * x + c * y);
 
-        var rotated = new List<Seg>(s.Segments.Count);
-        foreach (var seg in s.Segments)
+        List<Seg> RotateSegments(IReadOnlyList<Seg> segments)
         {
-            switch (seg)
+            var rotated = new List<Seg>(segments.Count);
+            foreach (var seg in segments)
             {
-                case LineSeg l:
-                    {
-                        var p = R(l.X1, l.Y1); var q = R(l.X2, l.Y2);
-                        rotated.Add(new LineSeg(p.X, p.Y, q.X, q.Y, l.Layer));
-                        break;
-                    }
-                case CircleSeg ci:
-                    {
-                        var p = R(ci.Cx, ci.Cy);
-                        rotated.Add(new CircleSeg(p.X, p.Y, ci.R, ci.Layer));
-                        break;
-                    }
-                case ArcSeg ar:
-                    {
-                        var p = R(ar.Cx, ar.Cy);
-                        rotated.Add(new ArcSeg(p.X, p.Y, ar.R, ar.StartRad + rad, ar.SweepRad, ar.Layer));
-                        break;
-                    }
+                switch (seg)
+                {
+                    case LineSeg l:
+                        {
+                            var p = R(l.X1, l.Y1);
+                            var q = R(l.X2, l.Y2);
+                            rotated.Add(new LineSeg(p.X, p.Y, q.X, q.Y, l.Layer));
+                            break;
+                        }
+                    case CircleSeg ci:
+                        {
+                            var p = R(ci.Cx, ci.Cy);
+                            rotated.Add(new CircleSeg(p.X, p.Y, ci.R, ci.Layer));
+                            break;
+                        }
+                    case ArcSeg ar:
+                        {
+                            var p = R(ar.Cx, ar.Cy);
+                            rotated.Add(new ArcSeg(p.X, p.Y, ar.R, ar.StartRad + rad, ar.SweepRad, ar.Layer));
+                            break;
+                        }
+                }
             }
+            return rotated;
         }
-
+        var rotated = RotateSegments(s.Segments);
         var tmp = new DxfShape(s.Name, rotated, s.UnitScale, s.Layers, s.Warnings, s.ApproximatedEntities, s.LayerColors);
         double ox = -tmp.MinX, oy = -tmp.MinY;
-        var moved = new List<Seg>(rotated.Count);
-        foreach (var seg in rotated)
-        {
-            moved.Add(seg switch
+        List<Seg> MoveSegments(IEnumerable<Seg> segments) => segments.Select(seg => seg switch
             {
                 LineSeg l => new LineSeg(l.X1 + ox, l.Y1 + oy, l.X2 + ox, l.Y2 + oy, l.Layer),
                 CircleSeg ci => new CircleSeg(ci.Cx + ox, ci.Cy + oy, ci.R, ci.Layer),
                 ArcSeg ar => new ArcSeg(ar.Cx + ox, ar.Cy + oy, ar.R, ar.StartRad, ar.SweepRad, ar.Layer),
                 _ => seg
-            });
-        }
-        var texts = s.Texts.Select(text =>
+            }).ToList();
+        List<DxfTextEntity> RotateTexts(IEnumerable<DxfTextEntity> source) => source.Select(text =>
         {
             var point = R(text.X, text.Y);
             double? alignmentX = null, alignmentY = null;
@@ -216,32 +217,29 @@ public static class ShapeOps
                 AlignmentY = alignmentY
             };
         }).ToList();
-        return new DxfShape(s.Name, moved, s.UnitScale, s.Layers, s.Warnings, s.ApproximatedEntities,
-            s.LayerColors, texts);
+        return new DxfShape(s.Name, MoveSegments(rotated), s.UnitScale, s.Layers, s.Warnings, s.ApproximatedEntities,
+            s.LayerColors, RotateTexts(s.Texts), MoveSegments(RotateSegments(s.MarkSegments)), RotateTexts(s.MarkTexts));
     }
 
     /// <summary>Phản chiếu chi tiết trái-phải quanh trục dọc đi qua tâm hộp bao.</summary>
     public static DxfShape MirrorHorizontal(DxfShape shape)
     {
         double axis = shape.MinX + shape.MaxX;
-        var mirrored = new List<Seg>(shape.Segments.Count);
-        foreach (var seg in shape.Segments)
-        {
-            mirrored.Add(seg switch
+        List<Seg> MirrorSegments(IEnumerable<Seg> segments) => segments.Select(seg => seg switch
             {
                 LineSeg l => new LineSeg(axis - l.X1, l.Y1, axis - l.X2, l.Y2, l.Layer),
                 CircleSeg c => new CircleSeg(axis - c.Cx, c.Cy, c.R, c.Layer),
                 ArcSeg a => new ArcSeg(axis - a.Cx, a.Cy, a.R, Math.PI - a.StartRad, -a.SweepRad, a.Layer),
                 _ => seg
-            });
-        }
-        var texts = shape.Texts.Select(text => text with
+            }).ToList();
+        List<DxfTextEntity> MirrorTexts(IEnumerable<DxfTextEntity> source) => source.Select(text => text with
         {
             X = axis - text.X,
             AlignmentX = text.AlignmentX is { } alignX ? axis - alignX : null
         }).ToList();
-        return new DxfShape(shape.Name, mirrored, shape.UnitScale, shape.Layers, shape.Warnings,
-            shape.ApproximatedEntities, shape.LayerColors, texts);
+        return new DxfShape(shape.Name, MirrorSegments(shape.Segments), shape.UnitScale, shape.Layers, shape.Warnings,
+            shape.ApproximatedEntities, shape.LayerColors, MirrorTexts(shape.Texts), MirrorSegments(shape.MarkSegments),
+            MirrorTexts(shape.MarkTexts));
     }
 
     public static DxfShape RectShape(string name, double w, double h) =>

@@ -13,13 +13,9 @@ internal sealed class DxfExportDialog : Window
     private IReadOnlyList<NestingPatternItem> _patterns = Array.Empty<NestingPatternItem>();
     private readonly SheetThumbnailView _preview;
     private readonly TextBlock _pageCount;
-    private readonly CheckBox _partsSingleLayer;
     private readonly TextBox _partLayer;
+    private readonly TextBox _markLayer;
     private readonly ComboBox _orientation;
-    private readonly CheckBox _labels;
-    private readonly CheckBox _statistics;
-    private readonly CheckBox _outputSheets;
-    private readonly TextBox _sheetLayer;
     private readonly ComboBox _geometryStyle;
     private readonly CheckBox _partsAsBlocks;
     private readonly CheckBox _nestsAsBlocks;
@@ -42,7 +38,7 @@ internal sealed class DxfExportDialog : Window
         Title = "Xuất Nest — DXF";
         Width = 1400; Height = 900; MinWidth = 1180; MinHeight = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brush("#F3F6F9");
+        Background = ThemePalette.Brush("BgBrush", "#F3F6F9");
         ResizeMode = ResizeMode.CanResize;
 
         var root = new Grid { Margin = new Thickness(12) };
@@ -70,24 +66,15 @@ internal sealed class DxfExportDialog : Window
         };
         optionsPanel.Children.Add(Group("Vật liệu · độ dày", _materialGroup));
 
-        _partsSingleLayer = new CheckBox { Content = "Gộp Part vào một Layer", Margin = new Thickness(4, 4, 4, 6) };
-        _partLayer = TextBox("NESTED_PARTS");
-        _partLayer.IsEnabled = false;
-        _partsSingleLayer.Checked += (_, _) => _partLayer.IsEnabled = true;
-        _partsSingleLayer.Unchecked += (_, _) => _partLayer.IsEnabled = false;
+        _partLayer = TextBox("Cut");
+        _markLayer = TextBox("Mark");
         _orientation = Combo(new[] { ("0°", 0), ("90°", 90), ("180°", 180), ("270°", 270) });
-        _labels = new CheckBox { Content = "Gắn nhãn Part", Margin = new Thickness(4, 5, 4, 3) };
-        _statistics = new CheckBox { Content = "Ghi thống kê Nest", Margin = new Thickness(4, 3, 4, 5) };
-        optionsPanel.Children.Add(Group("Chi tiết sau khi xếp", _partsSingleLayer, FieldRow("Tên Layer Part", _partLayer), FieldRow("Hướng xoay bản vẽ", _orientation), _labels, _statistics));
-
-        _outputSheets = new CheckBox { Content = "Có, xuất khổ tấm", IsChecked = true, Margin = new Thickness(4, 4, 4, 6) };
-        _sheetLayer = TextBox("SHEET");
-        _outputSheets.Checked += (_, _) => _sheetLayer.IsEnabled = true;
-        _outputSheets.Unchecked += (_, _) => _sheetLayer.IsEnabled = false;
-        optionsPanel.Children.Add(Group("Xuất thêm khổ tấm?", _outputSheets, FieldRow("Tên Layer tấm", _sheetLayer)));
+        optionsPanel.Children.Add(Group("Layer gia công",
+            FieldRow("Layer cắt (Cut)", _partLayer), FieldRow("Layer khắc dấu (Mark)", _markLayer),
+            FieldRow("Hướng xoay bản vẽ", _orientation)));
 
         optionsPanel.Children.Add(Group("Tệp xuất",
-            new TextBlock { Text = "Mỗi mẫu nest xuất thành một DXF riêng. Tên tệp gồm mã tấm, vật liệu, độ dày và số lượng.", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#344862"), Margin = new Thickness(4, 4, 4, 5) }));
+            new TextBlock { Text = "Mỗi mẫu nest xuất thành một DXF riêng. Tên tệp gồm mã tấm, vật liệu, độ dày và số lượng.", TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("TextPrimaryBrush", "#344862"), Margin = new Thickness(4, 4, 4, 5) }));
 
         _geometryStyle = Combo(new[]
         {
@@ -129,15 +116,15 @@ internal sealed class DxfExportDialog : Window
         _microJoints.Unchecked += (_, _) => SetMicroJointFieldsEnabled(false);
         optionsPanel.Children.Add(Group("Micro-joints · cầu giữ part trên tấm", _microJoints,
             FieldRow("Độ rộng cầu (mm)", _microJointWidth), FieldRow("Tổng số cầu mỗi part", _microJointCount),
-            new TextBlock { Text = "Cầu được phân bổ trên các contour đủ kích thước, gồm cả biên ngoài và đường bao lỗ. Contour nhỏ được bỏ qua; tổng số cầu là mục tiêu cho mỗi part.", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#56677A"), Margin = new Thickness(4, 3, 4, 4), FontSize = 10 },
+            new TextBlock { Text = "Cầu được phân bổ trên các contour đủ kích thước, gồm cả biên ngoài và đường bao lỗ. Contour nhỏ được bỏ qua; tổng số cầu là mục tiêu cho mỗi part.", TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#56677A"), Margin = new Thickness(4, 3, 4, 4), FontSize = 10 },
             FieldRow("Nhỏ: chiều dài dưới (mm)", _smallMaxLength),
             FieldRow("Nhỏ: chiều rộng dưới (mm)", _smallMaxWidth),
             FieldRow("Lớn: chiều dài trên (mm)", _largeMinLength),
             FieldRow("Lớn: chiều rộng trên (mm)", _largeMinWidth),
-            new TextBlock { Text = "Contour nhỏ: cả dài và rộng dưới ngưỡng nhỏ. Contour lớn: cả hai vượt ngưỡng lớn. Các contour còn lại được xem là vừa.", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#66758A"), Margin = new Thickness(4, 3, 4, 4), FontSize = 9 }));
+            new TextBlock { Text = "Contour nhỏ: cả dài và rộng dưới ngưỡng nhỏ. Contour lớn: cả hai vượt ngưỡng lớn. Các contour còn lại được xem là vừa.", TextWrapping = TextWrapping.Wrap, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#66758A"), Margin = new Thickness(4, 3, 4, 4), FontSize = 9 }));
 
         optionsPanel.Children.Add(Group("Định dạng cố định",
-            new TextBlock { Text = "Đơn vị: mm  ·  Phiên bản: AutoCAD R12", Foreground = Brush("#344862"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 4, 4, 5) }));
+            new TextBlock { Text = "Đơn vị: mm  ·  Phiên bản: AutoCAD R12", Foreground = ThemePalette.Brush("TextPrimaryBrush", "#344862"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 4, 4, 5) }));
         optionsScroll.Content = optionsPanel;
         root.Children.Add(optionsScroll);
 
@@ -146,7 +133,7 @@ internal sealed class DxfExportDialog : Window
         previewGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         previewGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         previewGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var previewHeading = new TextBlock { Text = "Xem trước", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brush("#23364F"), Margin = new Thickness(0, 2, 0, 8) };
+        var previewHeading = new TextBlock { Text = "Xem trước", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = ThemePalette.Brush("TextPrimaryBrush", "#23364F"), Margin = new Thickness(0, 2, 0, 8) };
         previewGrid.Children.Add(previewHeading);
         var previewFrame = new Border { Background = Brushes.White, BorderBrush = Brush("#CFD8E2"), BorderThickness = new Thickness(1), Padding = new Thickness(10), CornerRadius = new CornerRadius(5) };
         Grid.SetRow(previewFrame, 1);
@@ -209,25 +196,20 @@ internal sealed class DxfExportDialog : Window
                 return;
             }
         }
-        if (_partsSingleLayer.IsChecked == true && string.IsNullOrWhiteSpace(_partLayer.Text))
+        string cutLayer = _partLayer.Text.Trim();
+        string markLayer = _markLayer.Text.Trim();
+        if (!DxfExportOptions.AreProductionLayerNamesValid(cutLayer, markLayer))
         {
-            MessageBox.Show(this, "Hãy nhập tên Layer chứa chi tiết.", "Thiếu tên Layer", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        if (_outputSheets.IsChecked == true && string.IsNullOrWhiteSpace(_sheetLayer.Text))
-        {
-            MessageBox.Show(this, "Hãy nhập tên Layer chứa khổ tấm.", "Thiếu tên Layer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "Nhập hai tên layer khác nhau, từ 1 đến 31 ký tự. Tránh ký tự dành riêng của DXF và tên 0.",
+                "Tên layer không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         Options = new DxfExportOptions
         {
-            PartsOnSingleLayer = _partsSingleLayer.IsChecked == true,
-            PartLayerName = _partLayer.Text.Trim(),
+            ProductionLayers = true,
+            PartLayerName = cutLayer,
+            MarkLayerName = markLayer,
             NestOrientation = SelectedValue<int>(_orientation),
-            AddPartLabels = _labels.IsChecked == true,
-            AddNestStatistics = _statistics.IsChecked == true,
-            OutputSheets = _outputSheets.IsChecked == true,
-            SheetLayerName = _sheetLayer.Text.Trim(),
             FileLayout = DxfFileLayout.MultipleFiles,
             GeometryStyle = SelectedValue<DxfGeometryStyle>(_geometryStyle),
             ExportPartsAsBlocks = _partsAsBlocks.IsChecked == true,
@@ -287,7 +269,7 @@ internal sealed class DxfExportDialog : Window
     {
         var panel = new StackPanel { Margin = new Thickness(5, 1, 5, 4) };
         foreach (var control in controls) panel.Children.Add(control);
-        return new GroupBox { Header = title, Content = panel, Margin = new Thickness(0, 0, 0, 7), Padding = new Thickness(6, 4, 6, 5), Foreground = Brush("#344257"), FontSize = 11 };
+        return new GroupBox { Header = title, Content = panel, Margin = new Thickness(0, 0, 0, 7), Padding = new Thickness(6, 4, 6, 5), Foreground = ThemePalette.Brush("TextPrimaryBrush", "#344257"), FontSize = 11 };
     }
 
     private static Grid FieldRow(string label, FrameworkElement control)
@@ -295,12 +277,12 @@ internal sealed class DxfExportDialog : Window
         var grid = new Grid { Margin = new Thickness(3, 3, 3, 3) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(176) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("#56677A"), FontSize = 10 };
+        var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#56677A"), FontSize = 10 };
         Grid.SetColumn(control, 1); grid.Children.Add(text); grid.Children.Add(control);
         return grid;
     }
 
-    private static TextBox TextBox(string value) => new() { Text = value, Padding = new Thickness(5, 3, 5, 3), BorderBrush = Brush("#D5DEE7"), Background = Brushes.White, FontSize = 10 };
+    private static TextBox TextBox(string value) => new() { Text = value, Padding = new Thickness(5, 3, 5, 3), BorderBrush = ThemePalette.Brush("AppBorderBrush", "#D5DEE7"), Background = ThemePalette.Brush("FieldBgBrush", Colors.White), FontSize = 11 };
 
     private static ComboBox Combo<T>(IEnumerable<(string Text, T Value)> values)
     {
@@ -325,9 +307,9 @@ internal sealed class DxfExportDialog : Window
         Padding = new Thickness(13, 6, 13, 6),
         Margin = new Thickness(4, 0, 4, 0),
         FontSize = 11,
-        Background = primary ? Brush("#11A7A1") : Brushes.White,
-        Foreground = primary ? Brushes.White : Brush("#344257"),
-        BorderBrush = primary ? Brush("#11A7A1") : Brush("#DCE4EB"),
+        Background = primary ? ThemePalette.Brush("PrimaryBrush", "#11A7A1") : ThemePalette.Brush("SurfaceBrush", Colors.White),
+        Foreground = primary ? ThemePalette.Brush("OnPrimaryBrush", Colors.White) : ThemePalette.Brush("TextPrimaryBrush", "#344257"),
+        BorderBrush = primary ? ThemePalette.Brush("PrimaryBrush", "#11A7A1") : ThemePalette.Brush("AppBorderBrush", "#DCE4EB"),
         BorderThickness = new Thickness(1),
         Cursor = System.Windows.Input.Cursors.Hand
     };

@@ -108,6 +108,9 @@ public static class DxfExportWriter
             throw new ArgumentOutOfRangeException(nameof(options.NestOrientation), "Hướng nest chỉ hỗ trợ 0°, 90°, 180° hoặc 270°.");
         if (options.ExportPartsAsBlocks && options.RemoveCommonEdges)
             throw new ArgumentException("Không thể vừa xuất Part dạng Block vừa xóa cạnh chung.", nameof(options));
+        if (options.ProductionLayers &&
+            !DxfExportOptions.AreProductionLayerNamesValid(options.PartLayerName.Trim(), options.MarkLayerName.Trim()))
+            throw new ArgumentException("Tên layer Cut và Mark phải hợp lệ, khác nhau và không được là 0.", nameof(options));
         if (options.EnableMicroJoints &&
             (!double.IsFinite(options.MicroJointWidthMm) || options.MicroJointWidthMm <= 0 ||
              options.MicroJointCount is < 1 or > 1000 ||
@@ -125,21 +128,25 @@ public static class DxfExportWriter
         {
             ["0"] = new(7)
         };
-        foreach (var shape in sheets.SelectMany(sheet => sheet.Placements).Select(placement => placement.Shape).OfType<DxfShape>())
+        if (!options.ProductionLayers)
         {
-            foreach (var layer in shape.LayerColors) layers[layer.Key] = layer.Value;
-            foreach (string layer in shape.Segments.Select(segment => segment.Layer).Distinct(StringComparer.OrdinalIgnoreCase))
-                layers.TryAdd(layer, new DxfLayerColor(7));
-            foreach (string layer in shape.Texts.Select(text => text.Layer).Distinct(StringComparer.OrdinalIgnoreCase))
-                layers.TryAdd(layer, new DxfLayerColor(7));
+            foreach (var shape in sheets.SelectMany(sheet => sheet.Placements).Select(placement => placement.Shape).OfType<DxfShape>())
+            {
+                foreach (var layer in shape.LayerColors) layers[layer.Key] = layer.Value;
+                foreach (string layer in shape.Segments.Select(segment => segment.Layer).Distinct(StringComparer.OrdinalIgnoreCase))
+                    layers.TryAdd(layer, new DxfLayerColor(7));
+                foreach (string layer in shape.Texts.Select(text => text.Layer).Distinct(StringComparer.OrdinalIgnoreCase))
+                    layers.TryAdd(layer, new DxfLayerColor(7));
+            }
         }
         string partLayer = AddLayer(SafeLayer(options.PartLayerName, "CUT"), new DxfLayerColor(7), layers);
-        string rectLayer = options.PartsOnSingleLayer
+        string markLayer = options.ProductionLayers ? AddLayer(options.MarkLayerName.Trim(), new DxfLayerColor(3), layers) : "";
+        string rectLayer = options.ProductionLayers || options.PartsOnSingleLayer
             ? partLayer
             : AddLayer("PARTS", new DxfLayerColor(7), layers);
-        string sheetLayer = AddLayer(SafeLayer(options.SheetLayerName, "SHEET"), new DxfLayerColor(4), layers);
-        string labelLayer = AddLayer("LABELS", new DxfLayerColor(3), layers);
-        string statsLayer = AddLayer("NEST_STATS", new DxfLayerColor(6), layers);
+        string sheetLayer = options.ProductionLayers ? "" : AddLayer(SafeLayer(options.SheetLayerName, "SHEET"), new DxfLayerColor(4), layers);
+        string labelLayer = options.ProductionLayers ? "" : AddLayer("LABELS", new DxfLayerColor(3), layers);
+        string statsLayer = options.ProductionLayers ? "" : AddLayer("NEST_STATS", new DxfLayerColor(6), layers);
         var blocks = new List<BlockDefinition>();
         var modelEntities = new StringBuilder();
         var pageWidths = sheets.Select(s => OrientedSize(s.Width, s.Height, options.NestOrientation).Width).ToArray();
@@ -153,15 +160,19 @@ public static class DxfExportWriter
             var body = new StringBuilder();
             var commonLines = new CommonEdgeTracker(CommonEdgeToleranceMm * unit);
 
-            if (options.OutputSheets)
+            if (!options.ProductionLayers && options.OutputSheets)
                 WriteRectangle(body, sheetLayer, 0, 0, size.Width, size.Height, unit, modelOffset, null);
 
             for (int placementIndex = 0; placementIndex < sheet.Placements.Count; placementIndex++)
             {
                 var placement = sheet.Placements[placementIndex];
-                string layer = options.PartsOnSingleLayer ? partLayer : placement.Shape == null ? rectLayer : "0";
+                string layer = options.ProductionLayers ? "0" :
+                    options.PartsOnSingleLayer ? partLayer : placement.Shape == null ? rectLayer : "0";
                 var segments = GetPlacedSegments(placement);
-                var sourceTexts = placement.Shape?.Texts ?? Array.Empty<DxfTextEntity>();
+                var sourceTexts = (options.ProductionLayers ? placement.Shape?.MarkTexts : placement.Shape?.Texts)
+                    ?? Array.Empty<DxfTextEntity>();
+                var marks = options.ProductionLayers && placement.Shape is { } shape
+                    ? shape.PlaceMarks(placement.X, placement.Y, placement.Rotated) : Enumerable.Empty<Seg>();
                 if (options.EnableMicroJoints)
                     segments = MicroJointProcessor.Apply(placement, segments, options.MicroJointWidthMm,
                         options.MicroJointCount, options.MicroJointSmallMaxLengthMm, options.MicroJointSmallMaxWidthMm,
@@ -174,14 +185,18 @@ public static class DxfExportWriter
                     foreach (var segment in segments)
                     {
                         var local = TransformPartSegment(segment, placement, options.NestOrientation);
-                        string segmentLayer = options.PartsOnSingleLayer ? partLayer : placement.Shape == null ? rectLayer : segment.Layer;
+                        string segmentLayer = options.ProductionLayers || options.PartsOnSingleLayer ? partLayer : placement.Shape == null ? rectLayer : segment.Layer;
                         WriteSegment(partBlockBody, segmentLayer, local, options.GeometryStyle, unit, 0, null);
                     }
+                    foreach (var mark in marks)
+                        WriteSegment(partBlockBody, markLayer, TransformPartSegment(mark, placement, options.NestOrientation),
+                            options.GeometryStyle, unit, 0, null);
                     foreach (var sourceText in sourceTexts)
                     {
                         var placed = PlaceText(sourceText, placement);
                         var local = TransformPartText(placed, placement, options.NestOrientation);
-                        if (options.PartsOnSingleLayer) local = local with { Layer = partLayer };
+                        if (options.ProductionLayers) local = local with { Layer = markLayer };
+                        else if (options.PartsOnSingleLayer) local = local with { Layer = partLayer };
                         WriteTextEntity(partBlockBody, local, unit, 0, options.TargetVersion);
                     }
                     blocks.Add(new BlockDefinition(blockName, partBlockBody.ToString()));
@@ -193,20 +208,24 @@ public static class DxfExportWriter
                     foreach (var segment in segments)
                     {
                         var output = TransformSheetSegment(segment, sheet.Width, sheet.Height, options.NestOrientation);
-                        string segmentLayer = options.PartsOnSingleLayer ? partLayer : placement.Shape == null ? rectLayer : segment.Layer;
+                        string segmentLayer = options.ProductionLayers || options.PartsOnSingleLayer ? partLayer : placement.Shape == null ? rectLayer : segment.Layer;
                         WriteSegment(body, segmentLayer, output, options.GeometryStyle, unit, modelOffset,
                             options.RemoveCommonEdges ? commonLines : null);
                     }
+                    foreach (var mark in marks)
+                        WriteSegment(body, markLayer, TransformSheetSegment(mark, sheet.Width, sheet.Height, options.NestOrientation),
+                            options.GeometryStyle, unit, modelOffset, null);
                     foreach (var sourceText in sourceTexts)
                     {
                         var positioned = PlaceText(sourceText, placement);
                         var output = TransformSheetText(positioned, sheet.Width, sheet.Height, options.NestOrientation);
-                        if (options.PartsOnSingleLayer) output = output with { Layer = partLayer };
+                        if (options.ProductionLayers) output = output with { Layer = markLayer };
+                        else if (options.PartsOnSingleLayer) output = output with { Layer = partLayer };
                         WriteTextEntity(body, output, unit, modelOffset, options.TargetVersion);
                     }
                 }
 
-                if (options.AddPartLabels)
+                if (!options.ProductionLayers && options.AddPartLabels)
                 {
                     var anchor = TransformPlacementAnchor(placement, sheet.Width, sheet.Height, options.NestOrientation);
                     double labelHeight = Math.Clamp(Math.Min(placement.Width, placement.Height) / 5, 1.5, 20);
@@ -216,7 +235,7 @@ public static class DxfExportWriter
                 }
             }
 
-            if (options.AddNestStatistics)
+            if (!options.ProductionLayers && options.AddNestStatistics)
             {
                 string stats = DxfWriter.ToAscii($"Nest {sheet.Index} | {sheet.Material} | {sheet.Thickness:0.###} mm | {sheet.Placements.Count} parts | {sheet.Utilization:P1}");
                 WriteText(body, statsLayer, 0, size.Height + 18, 10, stats, unit, modelOffset);

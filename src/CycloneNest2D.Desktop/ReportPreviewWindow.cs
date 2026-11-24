@@ -26,6 +26,7 @@ internal sealed class ReportPreviewWindow : Window
     private readonly ComboBox _layoutBox;
     private readonly ComboBox _partLabelBox;
     private readonly ReportPreviewPreferences _preferences;
+    private readonly Func<string?> _getExportBlockReason;
     private Canvas? _pageCanvas;
     private NestingPageOrientation _orientation;
     private NestingPageLayout _layout;
@@ -38,8 +39,9 @@ internal sealed class ReportPreviewWindow : Window
 
     public string? ExportedPath { get; private set; }
 
-    public ReportPreviewWindow(NestingReportDocument report)
+    public ReportPreviewWindow(NestingReportDocument report, Func<string?> getExportBlockReason)
     {
+        _getExportBlockReason = getExportBlockReason;
         _allReports = report;
         _materialGroupBox = ComboBox(report.MaterialGroups.Select(group => (group.Label, group)), 205);
         _materialGroupBox.SelectedIndex = 0;
@@ -56,20 +58,20 @@ internal sealed class ReportPreviewWindow : Window
         MinWidth = 1080;
         MinHeight = 720;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brush("#F3F6FA");
+        Background = ThemePalette.Brush("BgBrush", "#F3F6FA");
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var header = new Border { Background = Brushes.White, BorderBrush = Brush("#E0E6ED"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(18, 11, 18, 11) };
+        var header = new Border { Background = ThemePalette.Brush("SurfaceBrush", Colors.White), BorderBrush = ThemePalette.Brush("AppBorderBrush", "#E0E6ED"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(18, 11, 18, 11) };
         var headerGrid = new Grid();
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var heading = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        heading.Children.Add(new TextBlock { Text = "XEM TRƯỚC BÁO CÁO PDF", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Brush("#172B4D") });
-        heading.Children.Add(new TextBlock { Text = "Chọn nhóm vật liệu/độ dày, hướng giấy, bố cục và nhãn chi tiết.", FontSize = 11, Foreground = Brush("#66758A"), Margin = new Thickness(0, 4, 0, 0) });
+        heading.Children.Add(new TextBlock { Text = "XEM TRƯỚC BÁO CÁO PDF", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = ThemePalette.Brush("TextPrimaryBrush", "#172B4D") });
+        heading.Children.Add(new TextBlock { Text = "Chọn nhóm vật liệu/độ dày, hướng giấy, bố cục và nhãn chi tiết.", FontSize = 11, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#66758A"), Margin = new Thickness(0, 4, 0, 0) });
         headerGrid.Children.Add(heading);
 
         var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -118,14 +120,14 @@ internal sealed class ReportPreviewWindow : Window
         header.Child = headerGrid;
         root.Children.Add(header);
 
-        var stage = new Border { Margin = new Thickness(16, 12, 16, 10), Background = Brush("#E9EEF4"), BorderBrush = Brush("#D9E2EB"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(12) };
+        var stage = new Border { Margin = new Thickness(16, 12, 16, 10), Background = ThemePalette.Brush("CanvasBgBrush", "#E9EEF4"), BorderBrush = ThemePalette.Brush("AppBorderBrush", "#D9E2EB"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(12) };
         Grid.SetRow(stage, 1);
         _pageScrollViewer = new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             CanContentScroll = false,
-            Background = Brush("#E9EEF4"),
+            Background = ThemePalette.Brush("CanvasBgBrush", "#E9EEF4"),
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center,
             Focusable = true
@@ -134,7 +136,7 @@ internal sealed class ReportPreviewWindow : Window
         stage.Child = _pageScrollViewer;
         root.Children.Add(stage);
 
-        var footer = new Border { Background = Brushes.White, BorderBrush = Brush("#E0E6ED"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(16, 9, 16, 9) };
+        var footer = new Border { Background = ThemePalette.Brush("SurfaceBrush", Colors.White), BorderBrush = ThemePalette.Brush("AppBorderBrush", "#E0E6ED"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(16, 9, 16, 9) };
         Grid.SetRow(footer, 2);
         var footerGrid = new Grid();
         footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -143,7 +145,7 @@ internal sealed class ReportPreviewWindow : Window
         var navigation = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         _previous = Button("‹ Trang trước", false);
         _previous.Click += (_, _) => ShowPage(_pageIndex - 1);
-        _pageText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, MinWidth = 110, TextAlignment = TextAlignment.Center, Foreground = Brush("#40536B"), FontWeight = FontWeights.SemiBold };
+        _pageText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, MinWidth = 110, TextAlignment = TextAlignment.Center, Foreground = ThemePalette.Brush("TextSecondaryBrush", "#40536B"), FontWeight = FontWeights.SemiBold };
         _next = Button("Trang sau ›", false);
         _next.Click += (_, _) => ShowPage(_pageIndex + 1);
         navigation.Children.Add(_previous); navigation.Children.Add(_pageText); navigation.Children.Add(_next);
@@ -387,6 +389,8 @@ internal sealed class ReportPreviewWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         try
         {
+            var pages = NestingReportPagePlan.SelectPages(_pages, selection.PageSelection, selection.FromPage, selection.ToPage);
+            if (!ConfirmOutput(pages, "Xuất PDF", "Xuất tiếp")) return;
             PdfReportWriter.Write(_report, dialog.FileName, _orientation, _layout, _partLabel,
                 selection.PageSelection, selection.FromPage, selection.ToPage);
             ExportedPath = dialog.FileName;
@@ -397,6 +401,21 @@ internal sealed class ReportPreviewWindow : Window
         {
             MessageBox.Show(this, "Không tạo được PDF: " + ex.Message, "Lỗi xuất PDF", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private bool ConfirmOutput(IEnumerable<NestingReportPage> pages, string action, string confirmButton)
+    {
+        var modified = pages.SelectMany(page => page.Reports).Select(entry => entry.SheetIndex).Distinct()
+            .Select(index => _report.SheetSummaries[index]).Where(sheet => sheet.ModifiedSheetCount > 0)
+            .Select(sheet => $"• {sheet.PlateName} ({sheet.ModifiedSheetCount}/{sheet.PlateQuantity} tấm)").ToArray();
+        if (modified.Length > 0 &&
+            !ConfirmationDialog.Confirm(this, "Bản xếp đã chỉnh sửa",
+                $"Các trang đã chọn có bản xếp đã chỉnh sửa. {action} theo bố trí hiện tại?\n\n{string.Join("\n", modified)}",
+                confirmButton))
+            return false;
+        if (_getExportBlockReason() is not { } reason) return true;
+        MessageBox.Show(this, reason, $"Không thể {action.ToLowerInvariant()}", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
     }
 
     private string BuildDefaultPdfFileName()
@@ -423,6 +442,7 @@ internal sealed class ReportPreviewWindow : Window
                 _orientationBox.SelectedValue = NestingPageOrientation.Portrait;
             else if (dialog.PrintTicket?.PageOrientation == System.Printing.PageOrientation.Landscape)
                 _orientationBox.SelectedValue = NestingPageOrientation.Landscape;
+            if (!ConfirmOutput(_pages, "In báo cáo", "In tiếp")) return;
 
             var document = new FixedDocument();
             double printableWidth = dialog.PrintableAreaWidth;
@@ -570,9 +590,9 @@ internal sealed class ReportPreviewWindow : Window
         Padding = new Thickness(13, 7, 13, 7),
         Margin = new Thickness(4, 0, 4, 0),
         FontSize = 11,
-        Background = primary ? Brush("#11A7A1") : Brushes.White,
-        Foreground = primary ? Brushes.White : Brush("#344257"),
-        BorderBrush = primary ? Brush("#11A7A1") : Brush("#DCE4EB"),
+        Background = primary ? ThemePalette.Brush("PrimaryBrush", "#11A7A1") : ThemePalette.Brush("SurfaceBrush", Colors.White),
+        Foreground = primary ? ThemePalette.Brush("OnPrimaryBrush", Colors.White) : ThemePalette.Brush("TextPrimaryBrush", "#344257"),
+        BorderBrush = primary ? ThemePalette.Brush("PrimaryBrush", "#11A7A1") : ThemePalette.Brush("AppBorderBrush", "#DCE4EB"),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand
     };

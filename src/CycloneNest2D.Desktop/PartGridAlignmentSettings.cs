@@ -43,12 +43,17 @@ internal sealed class PartGridAlignmentSettings
     public static PartGridAlignmentSettings Load(string path)
     {
         if (!File.Exists(path)) return new PartGridAlignmentSettings();
-        var stored = JsonSerializer.Deserialize<Dictionary<string, PartGridColumnAlignment>>(File.ReadAllText(path), Json)
+        return FromJson(File.ReadAllText(path));
+    }
+
+    internal static PartGridAlignmentSettings FromJson(string json)
+    {
+        var stored = JsonSerializer.Deserialize<Dictionary<string, PartGridColumnAlignment>>(json, Json)
                      ?? throw new InvalidDataException("Thiết lập căn chỉnh cột đang trống hoặc không hợp lệ.");
         var settings = new PartGridAlignmentSettings();
         foreach (var (name, alignment) in stored)
         {
-            if (string.IsNullOrWhiteSpace(name) ||
+            if (string.IsNullOrWhiteSpace(name) || alignment == null ||
                 !Enum.IsDefined(alignment.Header) || !Enum.IsDefined(alignment.Content))
                 throw new InvalidDataException($"Thiết lập căn chỉnh cho cột '{name}' không hợp lệ.");
             Normalize(alignment);
@@ -56,6 +61,8 @@ internal sealed class PartGridAlignmentSettings
         }
         return settings;
     }
+
+    internal string ToJson() => JsonSerializer.Serialize(_columns, Json);
 
     private static void Normalize(PartGridColumnAlignment alignment)
     {
@@ -69,7 +76,7 @@ internal sealed class PartGridAlignmentSettings
         string directory = Path.GetDirectoryName(fullPath)!;
         Directory.CreateDirectory(directory);
         string temporaryPath = fullPath + ".tmp";
-        File.WriteAllText(temporaryPath, JsonSerializer.Serialize(_columns, Json));
+        File.WriteAllText(temporaryPath, ToJson());
         File.Move(temporaryPath, fullPath, true);
     }
 

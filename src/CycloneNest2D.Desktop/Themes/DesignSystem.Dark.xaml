@@ -45,7 +45,7 @@
   <SolidColorBrush x:Key="CardBgAltBrush" Color="#101A24"/>
   <SolidColorBrush x:Key="CardBgHoverBrush" Color="#1B2B3A"/>
   <SolidColorBrush x:Key="PartListBorderBrush" Color="#3D5267"/>
-  <SolidColorBrush x:Key="PartSelectionBgBrush" Color="#164543"/>
+  <SolidColorBrush x:Key="PartSelectionBgBrush" Color="#205653"/>
   <SolidColorBrush x:Key="PartSelectionTextBrush" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="PartSelectionBorderBrush" Color="#35C3BC"/>
   <SolidColorBrush x:Key="AccentTintBrush" Color="#163B39"/>

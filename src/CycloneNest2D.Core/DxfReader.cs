@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -11,6 +12,7 @@ public sealed class DxfReadOptions
 
     /// <summary>Nếu đặt: chỉ lấy các layer này (không phân biệt hoa thường), bỏ qua mọi quy tắc tự nhận.</summary>
     public HashSet<string>? IncludeLayers { get; set; }
+    public HashSet<string>? AttachLayers { get; set; }
 
     /// <summary>Geometry trên layer có tên chứa từ khóa này bị loại; TEXT/MTEXT được xử lý độc lập.</summary>
     public List<string> ExcludeKeywords { get; } = new()
@@ -27,6 +29,9 @@ public sealed class DxfPart
     public string FileName { get; init; } = "";
     public string Name { get; set; } = "";
     public int Quantity { get; init; } = 1;
+    public double? NominalThickness { get; init; }
+    public string MaterialTag { get; init; } = "";
+    public string SourceHash { get; init; } = "";
     public bool CanRotate { get; init; } = true;
     public double Width => Geometry.Width;
     public double Height => Geometry.Height;
@@ -47,6 +52,7 @@ public sealed class DxfPart
 /// <summary>Kết quả đọc thô: hình học theo đơn vị gốc của bản vẽ, chưa lọc layer.</summary>
 public sealed record DxfRaw(List<Shape> Shapes, double? UnitScale, string UnitText, List<string> Warnings, int Approximated)
 {
+    internal string SourceHash { get; init; } = "";
     public List<DxfTextEntity> Texts { get; init; } = new();
     public IReadOnlyDictionary<string, DxfLayerColor> LayerColors { get; init; } =
         new Dictionary<string, DxfLayerColor>(StringComparer.OrdinalIgnoreCase);
@@ -82,9 +88,10 @@ public static class DxfReader
         // 1) Phân loại layer
         var present = raw.Shapes.Select(s => s.Layer).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
         List<string> output, excluded;
-        if (options.IncludeLayers is { Count: > 0 })
+        if (options.IncludeLayers != null)
         {
-            output = present.Where(l => options.IncludeLayers.Contains(l)).ToList();
+            var included = new HashSet<string>(options.IncludeLayers, StringComparer.OrdinalIgnoreCase);
+            output = present.Where(included.Contains).ToList();
             excluded = present.Except(output, StringComparer.OrdinalIgnoreCase).ToList();
             foreach (var want in options.IncludeLayers)
                 if (!present.Contains(want, StringComparer.OrdinalIgnoreCase))
@@ -99,7 +106,7 @@ public static class DxfReader
         if (output.Count == 0)
             throw new InvalidDataException(present.Count == 0
                 ? "File không có hình học nào đọc được (LINE/ARC/CIRCLE/POLYLINE/SPLINE...)."
-                : $"Mọi layer đều bị loại ({string.Join(", ", present)}). Dùng --layers để chỉ định layer cần lấy.");
+                : $"Không có layer Cut chứa hình học ({string.Join(", ", present)}).");
 
         // 2) Layer quyết định kích thước: Inventor có IV_OUTER_PROFILE thì chỉ lấy biên ngoài.
         var sizing = output.Where(l => l.Contains("OUTER_PROFILE", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -147,15 +154,29 @@ public static class DxfReader
         // 5) Chuẩn hóa: đổi sang mm, dời góc hộp bao về (0,0), chỉ giữ hình được xuất, rồi đổi sang LINE/ARC/CIRCLE
         var norm = new Mat(scale, 0, 0, scale, -sizeBox.MinX * scale, -sizeBox.MinY * scale);
         var segs = new List<Seg>(raw.Shapes.Count);
+        var marks = new List<Seg>();
+        var attach = options.AttachLayers == null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(options.AttachLayers, StringComparer.OrdinalIgnoreCase);
+        attach.ExceptWith(outSet);
         foreach (var s in raw.Shapes)
         {
-            if (!outSet.Contains(s.Layer) || !InsideSizeBox(s)) continue;
-            if (norm.Transform(s) is { } t) AppendSegments(t, segs);
+            if (outSet.Contains(s.Layer) && InsideSizeBox(s))
+            {
+                if (norm.Transform(s) is { } cut) AppendSegments(cut, segs);
+            }
+            else if (attach.Contains(s.Layer))
+            {
+                if (norm.Transform(s) is { } mark) AppendSegments(mark, marks);
+            }
         }
 
         var layerCounts = raw.Shapes.GroupBy(s => s.Layer, StringComparer.OrdinalIgnoreCase)
                                     .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
-        var (name, qty, noRot) = ParseFileName(Path.GetFileNameWithoutExtension(path), options.DefaultQuantity);
+        foreach (var group in raw.Texts.GroupBy(text => text.Layer, StringComparer.OrdinalIgnoreCase))
+            layerCounts.TryAdd(group.Key, group.Count());
+        excluded.AddRange(layerCounts.Keys.Except(present, StringComparer.OrdinalIgnoreCase));
+        var (name, qty, noRot, thickness, materialTag) = ParseFileMetadata(Path.GetFileNameWithoutExtension(path), options.DefaultQuantity);
         var texts = raw.Texts.Where(text =>
         {
             var x = text.AnchorX;
@@ -182,7 +203,8 @@ public static class DxfReader
                 AlignmentY = alignmentY
             };
         }).ToList();
-        var geometry = new DxfShape(name, segs, scale, layerCounts, warnings, raw.Approximated, raw.LayerColors, texts);
+        var markTexts = texts.Where(text => attach.Contains(text.Layer)).ToList();
+        var geometry = new DxfShape(name, segs, scale, layerCounts, warnings, raw.Approximated, raw.LayerColors, texts, marks, markTexts);
         var loops = ShapeOps.Build(geometry);
         var innerTexts = texts.Where(text => ShapeOps.ContainsInnerContour(loops, text.AnchorX, text.AnchorY)).ToList();
         if (innerTexts.Count > 0)
@@ -201,6 +223,9 @@ public static class DxfReader
             Quantity = qty,
             CanRotate = !noRot,
             Geometry = geometry,
+            NominalThickness = thickness,
+            MaterialTag = materialTag,
+            SourceHash = raw.SourceHash,
             UnitScale = scale,
             UnitSource = unitSource,
             SizingLayers = sizing,
@@ -239,6 +264,12 @@ public static class DxfReader
     /// </summary>
     public static (string Name, int Quantity, bool NoRotate) ParseFileName(string baseName, int defaultQty = 1)
     {
+        var (name, quantity, noRotate, _, _) = ParseFileMetadata(baseName, defaultQty);
+        return (name, quantity, noRotate);
+    }
+
+    public static (string Name, int Quantity, bool NoRotate, double? Thickness, string MaterialTag) ParseFileMetadata(string baseName, int defaultQty = 1)
+    {
         string s = baseName.Trim();
         bool noRot = false;
 
@@ -257,7 +288,17 @@ public static class DxfReader
         m = Regex.Match(s, @"^(?<n>.+?)[_\- ]norot$", RegexOptions.IgnoreCase);
         if (m.Success) { noRot = true; s = m.Groups["n"].Value; }
 
-        return (s.Length == 0 ? baseName : s, qty, noRot);
+        var tagged = Regex.Match(s, @"^T(?<t>[0-9]+(?:[.,][0-9]+)?)_Q(?<q>[0-9]+)(?:_+(?<tail>.*)|$)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (tagged.Success &&
+            double.TryParse(tagged.Groups["t"].Value.Replace(',', '.'), NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out double thickness) &&
+            double.IsFinite(thickness) && thickness > 0 &&
+            int.TryParse(tagged.Groups["q"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int taggedQuantity) &&
+            taggedQuantity > 0)
+            return (s, taggedQuantity, noRot, thickness, tagged.Groups["tail"].Value);
+
+        return (s.Length == 0 ? baseName : s, qty, noRot, null, "");
     }
 
     // ---------- Đọc thô ----------
@@ -275,6 +316,7 @@ public static class DxfReader
         return new DxfRaw(b.Shapes, scale, text, warnings, b.Approximated)
         {
             Texts = b.Texts,
+            SourceHash = doc.SourceHash,
             LayerColors = doc.LayerColors
         };
     }
@@ -335,6 +377,7 @@ public static class DxfReader
 
     private sealed class Doc
     {
+        public required string SourceHash { get; init; }
         public readonly Dictionary<string, string> Header = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<RawEntity> Entities = new();
         public readonly Dictionary<string, BlockDef> Blocks = new(StringComparer.OrdinalIgnoreCase);
@@ -395,7 +438,7 @@ public static class DxfReader
         if (recs.Count == 0) throw new InvalidDataException("Không phải file DXF hợp lệ.");
 
         // Bước 2: gom theo SECTION
-        var doc = new Doc();
+        var doc = new Doc { SourceHash = Convert.ToHexString(SHA256.HashData(bytes)) };
         string? section = null;
         BlockDef? block = null;
         RawEntity? poly = null;

@@ -48,6 +48,7 @@ public sealed class ToastService
     public ToastItem Show(ToastKind kind, string title, string text = "", double seconds = 0)
     {
         if (seconds <= 0) seconds = kind switch { ToastKind.Error => 4, ToastKind.Warning => 2.5, _ => 2 };
+        if (kind == ToastKind.Warning) seconds += 1.5;
         var item = new ToastItem(this, kind, title, text);
         Run(() =>
         {

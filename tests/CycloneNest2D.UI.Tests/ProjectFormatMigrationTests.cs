@@ -120,6 +120,36 @@ public sealed class ProjectFormatMigrationTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Plate", false)]
+    [InlineData("Missing", true)]
+    [Trait("Category", "ProjectMigration")]
+    public void VersionSixRestoresOldSheetRulesAndRechecksSavedStaleFlag(string placedName, bool isStale)
+    {
+        string path = Path.Combine(_directory, "legacy-constraints.nest2d");
+        File.WriteAllText(path, $$"""
+            {
+              "Version": 6,
+              "Kind": "CycloneNest2D.Group",
+              "IsStale": true,
+              "Settings": "{\"Margin\":15,\"Spacing\":12}",
+              "Parts": [{ "Kind": "Rect", "Name": "Plate", "Width": 20, "Height": 10 }],
+              "ResultSheet": { "Width": 150, "Height": 100, "Margin": 5, "Spacing": 3 },
+              "Result": {
+                "Sheets": [{ "Width": 150, "Height": 100, "Placements": [
+                  { "PartName": "{{placedName}}", "Instance": 1, "X": 6, "Y": 6, "Width": 20, "Height": 10 }
+                ] }]
+              }
+            }
+            """);
+
+        var snapshot = ProjectStore.LoadWorkspace(path, new NestSettings(), new List<string>());
+        Assert.Equal(isStale, snapshot.IsStale);
+        var restored = Assert.Single(snapshot.Result!.Sheets);
+        Assert.Equal(5, restored.Margin);
+        Assert.Equal(3, restored.Spacing);
+    }
+
+    [Theory]
     [InlineData("""{"Kind":"CycloneNest2D.Group","Version":3,"Parts":null}""", "danh sách chi tiết")]
     [InlineData("""{"Kind":"CycloneNest2D.Project","Version":3,"Groups":null}""", "danh sách nhóm")]
     [InlineData("""{"Kind":"Unknown","Version":3}""", "Loại dữ liệu")]

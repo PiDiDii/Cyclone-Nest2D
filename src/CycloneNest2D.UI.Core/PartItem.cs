@@ -1,24 +1,39 @@
 using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using CycloneNest2D.Core;
 
 namespace CycloneNest2D.UI;
 
 public enum PartKind { Dxf, Rect, Template }
 public enum StandardPartShape { Rectangle, Circle, Triangle, Polygon }
+public enum LayerMode { Cut, Attach, NotCut }
+
+public sealed record LayerModeOption(LayerMode Mode, string Label);
 
 public sealed class LayerItem : ObservableObject
 {
-    private bool _isChecked;
+    private LayerMode _mode;
     public LayerItem(string name, bool isChecked, string note)
     {
         Name = name;
-        _isChecked = isChecked;
+        _mode = isChecked ? LayerMode.Cut : LayerMode.NotCut;
         Note = note;
     }
     public string Name { get; }
+    public int Sequence { get; internal set; }
     /// <summary>Mô tả ngắn, ví dụ "loại tự động" hoặc số hình.</summary>
     public string Note { get; }
-    public bool IsChecked { get => _isChecked; set => Set(ref _isChecked, value); }
+    internal Func<bool>? BeforeChange { get; set; }
+    public static IReadOnlyList<LayerModeOption> Modes { get; } =
+        new[] { new LayerModeOption(LayerMode.Cut, "Cut"), new LayerModeOption(LayerMode.Attach, "Attach"), new LayerModeOption(LayerMode.NotCut, "Not Cut") };
+
+    public LayerMode Mode
+    {
+        get => _mode;
+        set { if (_mode != value && Enum.IsDefined(value) && BeforeChange?.Invoke() != false) Set(ref _mode, value); }
+    }
+
+    public bool IsChecked { get => Mode == LayerMode.Cut; set => Mode = value ? LayerMode.Cut : LayerMode.NotCut; }
 }
 
 /// <summary>Một dòng trong bảng chi tiết: file DXF hoặc hình chữ nhật nhập tay.</summary>
@@ -26,7 +41,7 @@ public sealed class PartItem : ObservableObject
 {
     private string _name = "";
     private int _quantity = 1;
-    private int? _remainingQuantity;
+    private int _placedQuantity;
     private bool _canRotate = true;
     private bool _flip;
     private double _thickness;
@@ -37,7 +52,6 @@ public sealed class PartItem : ObservableObject
     private string? _error;
     private string _info = "";
     private string _textInfo = "";
-    private bool _suspend;
     private DxfPart? _dxf;
     private DxfShape? _templateGeometry;
     private StandardPartShape? _templateShape;
@@ -45,80 +59,142 @@ public sealed class PartItem : ObservableObject
     private double _templateSize;
 
     public event Action<PartItem>? Changed;
+    internal event Action<PartItem>? QuantityChanged;
+    internal Func<PartItem, bool>? BeforePlacementChange { get; set; }
+    internal Action<string>? WarnInvalidQuantity { get; set; }
+    internal Func<string, string>? ResolveName { get; set; }
+
+    private bool CanChangePlacement() => BeforePlacementChange?.Invoke(this) != false;
 
     public PartKind Kind { get; private init; }
     public string SourcePath { get; private init; } = "";
     public ObservableCollection<LayerItem> Layers { get; } = new();
     public IReadOnlyList<string> Warnings { get; private set; } = Array.Empty<string>();
-    public bool HasLayers => Kind == PartKind.Dxf && Layers.Count > 1;
+    internal string DxfMaterialTag => _dxf?.MaterialTag ?? "";
+    public bool HasLayers => Kind == PartKind.Dxf && Layers.Count > 0;
 
-    public string Name { get => _name; set { if (Set(ref _name, value)) Changed?.Invoke(this); } }
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            string name = ResolveName?.Invoke(value) ?? value;
+            if (_name == name || !CanChangePlacement() || !Set(ref _name, name)) return;
+            OnPropertyChanged(nameof(DisplayName));
+            OnPropertyChanged(nameof(FullNameHint));
+            Changed?.Invoke(this);
+        }
+    }
+    public string DisplayName
+    {
+        get
+        {
+            int suffix = IsDxf ? Name.IndexOf("_Default_", StringComparison.OrdinalIgnoreCase) : -1;
+            return suffix > 0 ? Name[..suffix] : Name;
+        }
+    }
+
+    public string FullNameHint => IsDxf
+        ? $"{Name}\n{Path.GetFileName(SourcePath)}"
+        : Name;
+
     public int Sequence { get => _sequence; private set => Set(ref _sequence, value); }
     public void SetSequence(int value) => Sequence = value;
     public string Material
     {
         get => _material;
-        set { if (Set(ref _material, (value ?? "").Trim())) { OnPropertyChanged(nameof(MaterialThicknessLabel)); Changed?.Invoke(this); } }
+        set => UpdateMaterialAssignment(_sheetPreset, value, Thickness);
     }
-    public string MaterialThicknessLabel => string.IsNullOrWhiteSpace(Material) || Thickness <= 0
-        ? "Chọn vật liệu / độ dày" : $"{Material} · {Thickness:0.###} mm";
+    public string MaterialThicknessLabel => Thickness <= 0 ? "Chọn vật liệu / độ dày"
+        : string.IsNullOrWhiteSpace(Material) ? $"{Thickness:0.###} mm · Chọn vật liệu"
+        : $"{Material} · {Thickness:0.###} mm";
     public SheetPreset? AssignedPreset
     {
         get => _sheetPreset;
         set
         {
-            if (!Set(ref _sheetPreset, value)) return;
-            if (value != null)
+            if (value == null)
             {
-                Material = value.Material;
-                Thickness = value.Thickness;
+                RelinkPreset(null);
+                return;
             }
-            else
-            {
-                Material = "";
-                Thickness = 0;
-            }
-            OnPropertyChanged(nameof(MaterialThicknessLabel));
-            Changed?.Invoke(this);
+            if (!Equals(_sheetPreset, value))
+                UpdateMaterialAssignment(value, value.Material, value.Thickness, checkStock: true);
         }
     }
     public void AssignPreset(SheetPreset preset) => AssignedPreset = preset;
-    public void RestoreMaterialThickness(string material, double thickness)
+    public void RestoreMaterialThickness(string material, double thickness) => UpdateMaterialAssignment(null, material, thickness);
+
+    internal void RelinkPreset(SheetPreset? preset)
     {
-        _sheetPreset = null;
-        Material = material;
-        Thickness = thickness;
+        if (Equals(_sheetPreset, preset)) return;
+        _sheetPreset = preset;
         OnPropertyChanged(nameof(AssignedPreset));
-        OnPropertyChanged(nameof(MaterialThicknessLabel));
     }
-    public int Quantity { get => _quantity; set { if (Set(ref _quantity, Math.Max(0, value))) { OnPropertyChanged(nameof(RemainingQuantity)); Changed?.Invoke(this); } } }
-    /// <summary>Instances currently remaining to place; UI projection only, not persisted as source quantity.</summary>
-    public int RemainingQuantity => Math.Clamp(_remainingQuantity ?? Quantity, 0, Quantity);
-    internal void SetRemainingQuantity(int value)
+
+    private void UpdateMaterialAssignment(SheetPreset? preset, string? material, double thickness, bool checkStock = false)
     {
-        int next = Math.Clamp(value, 0, Quantity);
-        if (_remainingQuantity == next) return;
-        _remainingQuantity = next;
-        OnPropertyChanged(nameof(RemainingQuantity));
+        material = (material ?? "").Trim();
+        thickness = Math.Max(0, thickness);
+        if (Equals(_sheetPreset, preset) && _material == material && _thickness.Equals(thickness)) return;
+        bool stockChanged = checkStock &&
+            ((_sheetPreset == null) != (preset == null) ||
+             (_sheetPreset != null && preset != null &&
+              (!_sheetPreset.Width.Equals(preset.Width) || !_sheetPreset.Height.Equals(preset.Height))));
+        if ((_material != material || !_thickness.Equals(thickness) || stockChanged) && !CanChangePlacement()) return;
+        _sheetPreset = preset;
+        _material = material;
+        _thickness = thickness;
+        OnPropertyChanged(nameof(AssignedPreset));
+        OnPropertyChanged(nameof(Material));
+        OnPropertyChanged(nameof(Thickness));
+        OnPropertyChanged(nameof(MaterialThicknessLabel));
+        Changed?.Invoke(this);
     }
-    public bool CanRotate { get => _canRotate; set { if (Set(ref _canRotate, value)) Changed?.Invoke(this); } }
-    public bool Flip { get => _flip; set { if (Set(ref _flip, value)) Changed?.Invoke(this); } }
+    public int Quantity
+    {
+        get => _quantity;
+        set
+        {
+            if (value < PlacedQuantity)
+            {
+                WarnInvalidQuantity?.Invoke($"{Name}: hãy nhập số lượng lớn hơn hoặc bằng số đã xếp ({PlacedQuantity}).");
+                return;
+            }
+            if (!Set(ref _quantity, Math.Max(0, value))) return;
+            OnPropertyChanged(nameof(RemainingQuantity));
+            OnPropertyChanged(nameof(QuantityProgress));
+            QuantityChanged?.Invoke(this);
+        }
+    }
+    public int PlacedQuantity => _placedQuantity;
+    public string QuantityProgress => $"{PlacedQuantity}/{Quantity}";
+    /// <summary>Instances currently remaining to place; UI projection only, not persisted as source quantity.</summary>
+    public int RemainingQuantity => Math.Max(0, Quantity - PlacedQuantity);
+    internal void SetPlacedQuantity(int value)
+    {
+        if (!Set(ref _placedQuantity, value, nameof(PlacedQuantity))) return;
+        OnPropertyChanged(nameof(RemainingQuantity));
+        OnPropertyChanged(nameof(QuantityProgress));
+    }
+    public bool CanRotate { get => _canRotate; set { if (_canRotate != value && CanChangePlacement() && Set(ref _canRotate, value)) Changed?.Invoke(this); } }
+    public bool Flip { get => _flip; set { if (_flip != value && CanChangePlacement() && Set(ref _flip, value)) Changed?.Invoke(this); } }
     public double Thickness
     {
         get => _thickness;
-        set { if (Set(ref _thickness, Math.Max(0, value))) { OnPropertyChanged(nameof(MaterialThicknessLabel)); Changed?.Invoke(this); } }
+        set => UpdateMaterialAssignment(_sheetPreset, Material, value);
     }
 
     /// <summary>Chữ nhật: sửa được. DXF: tính từ hình, chỉ đọc.</summary>
     public double Width
     {
         get => _width;
-        set { if (Kind == PartKind.Rect && Set(ref _width, Math.Max(0, value))) Changed?.Invoke(this); }
+        set { if (Kind == PartKind.Rect && !_width.Equals(Math.Max(0, value)) && CanChangePlacement() && Set(ref _width, Math.Max(0, value))) Changed?.Invoke(this); }
     }
     public double Height
     {
         get => _height;
-        set { if (Kind == PartKind.Rect && Set(ref _height, Math.Max(0, value))) Changed?.Invoke(this); }
+        set { if (Kind == PartKind.Rect && !_height.Equals(Math.Max(0, value)) && CanChangePlacement() && Set(ref _height, Math.Max(0, value))) Changed?.Invoke(this); }
     }
 
     public bool IsDxf => Kind == PartKind.Dxf;
@@ -138,7 +214,18 @@ public sealed class PartItem : ObservableObject
         },
         _ => "Chữ nhật"
     };
-    public string? Error { get => _error; private set { if (Set(ref _error, value)) OnPropertyChanged(nameof(IsValid)); } }
+    public string? Error
+    {
+        get => _error;
+        private set
+        {
+            if (!Set(ref _error, value)) return;
+            OnPropertyChanged(nameof(IsValid));
+            OnPropertyChanged(nameof(HasDxfError));
+        }
+    }
+    public bool HasDxfError => IsDxf && Error != null;
+    internal string? SourceHash => _dxf?.SourceHash;
     public string Info { get => _info; private set => Set(ref _info, value); }
     public bool IsValid => Error == null && Width > 0 && Height > 0;
     public DxfShape? Geometry => _dxf?.Geometry ?? _templateGeometry;
@@ -189,8 +276,12 @@ public sealed class PartItem : ObservableObject
     {
         if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
             throw new ArgumentOutOfRangeException(nameof(width), "Kích thước mẫu phải là số dương hữu hạn.");
+        if (Kind is not (PartKind.Rect or PartKind.Template))
+            throw new InvalidOperationException("Chỉ mẫu tiêu chuẩn mới có thể đổi kích thước.");
+        if (_width.Equals(width) && _height.Equals(height)) return;
         if (Kind == PartKind.Rect)
         {
+            if (!CanChangePlacement()) return;
             Width = width;
             Height = height;
             return;
@@ -200,6 +291,7 @@ public sealed class PartItem : ObservableObject
         if (_templateShape is StandardPartShape.Circle or StandardPartShape.Polygon &&
             Math.Abs(width - height) > 1e-6)
             throw new ArgumentException("Hình tròn và đa giác đều cần kích thước rộng và cao bằng nhau.");
+        if (!CanChangePlacement()) return;
 
         _templateGeometry = BuildTemplateGeometry(Name, _templateShape.Value, width, height, _templateSides);
         _templateSize = _templateShape is StandardPartShape.Circle or StandardPartShape.Polygon ? width : 0;
@@ -262,33 +354,120 @@ public sealed class PartItem : ObservableObject
     }
 
     /// <summary>Đọc file DXF. Ném ngoại lệ nếu file không đọc được (để bên gọi báo lỗi và bỏ qua file).</summary>
-    public static PartItem FromDxf(string path, IEnumerable<string>? checkedLayers = null)
+    public static PartItem FromDxf(string path, IEnumerable<string>? checkedLayers = null,
+        IReadOnlyDictionary<string, LayerMode>? layerModes = null)
     {
         var item = new PartItem { Kind = PartKind.Dxf, SourcePath = path };
         var first = DxfReader.Read(path);
         item._name = first.Name;
         item._quantity = first.Quantity;
+        item._thickness = first.NominalThickness ?? 0;
         item._canRotate = first.CanRotate;
-
-        foreach (var l in first.OutputLayers)
-            item.Layers.Add(new LayerItem(l, true, CountText(first, l)));
-        foreach (var l in first.ExcludedLayers)
-            item.Layers.Add(new LayerItem(l, false, "loại tự động"));
-        foreach (var l in item.Layers) l.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(LayerItem.IsChecked) && !item._suspend) item.ReloadGeometry();
-        };
-
-        if (checkedLayers != null)
-        {
-            var set = new HashSet<string>(checkedLayers, StringComparer.OrdinalIgnoreCase);
-            item._suspend = true;
-            foreach (var l in item.Layers) l.IsChecked = set.Contains(l.Name);
-            item._suspend = false;
-            item.ReloadGeometry(notify: false);
-        }
-        else item.Apply(first);
+        item.LoadSourceGeometry(first, SavedLayerModes(checkedLayers, layerModes));
         return item;
+    }
+
+    internal static PartItem ReadDxfForList(string path, IEnumerable<string>? checkedLayers = null,
+        IReadOnlyDictionary<string, LayerMode>? layerModes = null)
+    {
+        try { return FromDxf(path, checkedLayers, layerModes); }
+        catch (Exception ex) when (IsDxfReadError(ex))
+        {
+            var (name, quantity, noRotate, thickness, _) = DxfReader.ParseFileMetadata(Path.GetFileNameWithoutExtension(path));
+            var item = new PartItem
+            {
+                Kind = PartKind.Dxf,
+                SourcePath = path,
+                _name = name,
+                _quantity = quantity,
+                _canRotate = !noRotate,
+                _thickness = thickness ?? 0
+            };
+            item.RecoverLayerList(ex.Message, SavedLayerModes(checkedLayers, layerModes));
+            return item;
+        }
+    }
+
+    private static bool IsDxfReadError(Exception ex) =>
+        ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException;
+
+    private static IReadOnlyDictionary<string, LayerMode>? SavedLayerModes(IEnumerable<string>? checkedLayers,
+        IReadOnlyDictionary<string, LayerMode>? layerModes) =>
+        layerModes ?? checkedLayers?.Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(name => name, _ => LayerMode.Cut, StringComparer.OrdinalIgnoreCase);
+
+    private void LoadSourceGeometry(DxfPart first, IReadOnlyDictionary<string, LayerMode>? layerModes)
+    {
+        InstallLayers(first.OutputLayers.Select(name => new LayerItem(name, true, CountText(first, name)))
+            .Concat(first.ExcludedLayers.Select(name => new LayerItem(name, false, CountText(first, name)))), layerModes);
+        if (layerModes != null) ReloadGeometry(notify: false);
+        else Apply(first);
+    }
+
+    private void InstallLayers(IEnumerable<LayerItem> layers, IReadOnlyDictionary<string, LayerMode>? layerModes)
+    {
+        foreach (var layer in Layers)
+        {
+            layer.PropertyChanged -= OnLayerChanged;
+            layer.BeforeChange = null;
+        }
+        Layers.Clear();
+        foreach (var layer in layers)
+        {
+            layer.Sequence = Layers.Count + 1;
+            if (layerModes != null) layer.Mode = layerModes.GetValueOrDefault(layer.Name, LayerMode.NotCut);
+            layer.BeforeChange = CanChangePlacement;
+            layer.PropertyChanged += OnLayerChanged;
+            Layers.Add(layer);
+        }
+        OnPropertyChanged(nameof(HasLayers));
+    }
+
+    private void RecoverLayerList(string error, IReadOnlyDictionary<string, LayerMode>? layerModes)
+    {
+        try
+        {
+            var raw = DxfReader.ReadRaw(SourcePath);
+            var names = raw.Shapes.Select(shape => shape.Layer).Concat(raw.Texts.Select(text => text.Layer))
+                .GroupBy(name => name, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key);
+            InstallLayers(names.Select(group => new LayerItem(group.Key, false, $"{group.Count()} đối tượng")), layerModes);
+            if (CheckedLayerNames.Any())
+            {
+                ReloadGeometry(notify: false);
+                return;
+            }
+        }
+        catch (Exception ex) when (IsDxfReadError(ex)) { }
+        SetDxfReadError(error);
+    }
+
+    private void OnLayerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LayerItem.Mode)) ReloadGeometry();
+    }
+
+    public bool RescanDxf()
+    {
+        if (!IsDxf) return false;
+        var previous = Layers.ToDictionary(layer => layer.Name, layer => layer.Mode, StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var source = DxfReader.Read(SourcePath);
+            if (!string.Equals(SourceHash, source.SourceHash, StringComparison.Ordinal) && !CanChangePlacement())
+                return false;
+            var currentLayers = source.OutputLayers.Concat(source.ExcludedLayers);
+            var chosen = currentLayers.ToDictionary(name => name, name => previous.GetValueOrDefault(name,
+                source.OutputLayers.Contains(name, StringComparer.OrdinalIgnoreCase) ? LayerMode.Cut : LayerMode.NotCut),
+                StringComparer.OrdinalIgnoreCase);
+            LoadSourceGeometry(source, chosen);
+        }
+        catch (Exception ex) when (IsDxfReadError(ex))
+        {
+            if (!CanChangePlacement()) return false;
+            RecoverLayerList(ex.Message, previous);
+        }
+        Changed?.Invoke(this);
+        return true;
     }
 
     public IEnumerable<string> CheckedLayerNames => Layers.Where(l => l.IsChecked).Select(l => l.Name);
@@ -302,24 +481,25 @@ public sealed class PartItem : ObservableObject
         Warnings = p.Warnings.ToList();
         _width = p.Width;
         _height = p.Height;
-        var texts = p.Geometry.Texts;
+        var loops = ShapeOps.Build(p.Geometry);
+        var texts = p.Geometry.MarkTexts;
         if (texts.Count == 0)
             TextInfo = "";
         else
         {
             int textCount = texts.Count(text => text.Type == "TEXT");
             int mtextCount = texts.Count(text => text.Type == "MTEXT");
-            var loops = ShapeOps.Build(p.Geometry);
             int innerCount = texts.Count(text => ShapeOps.ContainsInnerContour(loops, text.AnchorX, text.AnchorY));
-            TextInfo = $"Giữ lại {textCount} TEXT, {mtextCount} MTEXT khi xuất" +
-                       (innerCount > 0 ? $" · {innerCount} chữ nằm trong biên dạng trong, không dùng làm đường cắt." : ".");
+            TextInfo = $"Khắc dấu {textCount} TEXT, {mtextCount} MTEXT khi xuất DXF" +
+                       (innerCount > 0 ? $" · {innerCount} chữ nằm trong biên dạng trong." : ".");
         }
-        Error = null;
-        Info = $"{p.Width:0.##} x {p.Height:0.##} mm";
+        Error = loops.Reliable ? null : $"contour DXF lỗi — {loops.Problem ?? "không tìm thấy đường biên kín"}.";
+        Info = Error == null ? $"{p.Width:0.##} x {p.Height:0.##} mm" : $"Lỗi DXF · {Error}";
         OnPropertyChanged(nameof(Width));
         OnPropertyChanged(nameof(Height));
         OnPropertyChanged(nameof(Warnings));
         OnPropertyChanged(nameof(TextInfo));
+        OnPropertyChanged(nameof(Geometry));
     }
 
     private void ReloadGeometry(bool notify = true)
@@ -327,36 +507,49 @@ public sealed class PartItem : ObservableObject
         var names = CheckedLayerNames.ToList();
         if (names.Count == 0)
         {
-            _dxf = null;
-            _width = _height = 0;
-            Warnings = Array.Empty<string>();
-            TextInfo = "";
-            Error = "Chưa chọn layer nào";
-            Info = Error;
-            OnPropertyChanged(nameof(Width));
-            OnPropertyChanged(nameof(Height));
-            OnPropertyChanged(nameof(Warnings));
+            SetDxfReadError("Chưa chọn layer Cut.");
         }
         else
         {
             try
             {
-                Apply(DxfReader.Read(SourcePath, new DxfReadOptions { IncludeLayers = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase) }));
+                Apply(DxfReader.Read(SourcePath, new DxfReadOptions
+                {
+                    IncludeLayers = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase),
+                    AttachLayers = Layers.Where(layer => layer.Mode == LayerMode.Attach).Select(layer => layer.Name)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase)
+                }));
             }
-            catch (Exception ex)
-            {
-                _dxf = null;
-                _width = _height = 0;
-                Warnings = Array.Empty<string>();
-                TextInfo = "";
-                Error = ex.Message;
-                Info = ex.Message;
-                OnPropertyChanged(nameof(Width));
-                OnPropertyChanged(nameof(Height));
-                OnPropertyChanged(nameof(Warnings));
-            }
+            catch (Exception ex) when (IsDxfReadError(ex)) { SetDxfReadError(ex.Message); }
         }
         if (notify) Changed?.Invoke(this);
+    }
+
+    internal bool HasSourceChanged()
+    {
+        if (!IsDxf || SourceHash is not { Length: > 0 } hash) return false;
+        try
+        {
+            using var source = File.OpenRead(SourcePath);
+            return source.Length > DxfReader.MaxFileSizeBytes ||
+                   !string.Equals(hash, Convert.ToHexString(SHA256.HashData(source)), StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (IsDxfReadError(ex)) { return true; }
+    }
+
+
+    private void SetDxfReadError(string message)
+    {
+        _dxf = null;
+        _width = _height = 0;
+        Warnings = Array.Empty<string>();
+        TextInfo = "";
+        Error = message;
+        Info = $"Lỗi DXF · {message}";
+        OnPropertyChanged(nameof(Width));
+        OnPropertyChanged(nameof(Height));
+        OnPropertyChanged(nameof(Warnings));
+        OnPropertyChanged(nameof(Geometry));
     }
 
     /// <summary>Chuyển thành định nghĩa cho engine. Chỉ gọi khi IsValid.</summary>

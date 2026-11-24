@@ -17,14 +17,7 @@ internal static class PdfReportWriter
     {
         bool landscape = orientation == NestingPageOrientation.Landscape;
         var allPages = NestingReportPagePlan.Build(report, orientation, layout);
-        var selectedPages = allPages.Select((page, index) => (Page: page, PageNumber: index + 1))
-            .Where(item => pageSelection switch
-            {
-                ReportPageSelection.AllPages => true,
-                ReportPageSelection.OddPages => item.PageNumber % 2 == 1,
-                ReportPageSelection.PageRange => item.PageNumber >= fromPage && item.PageNumber <= toPage,
-                _ => false
-            }).ToList();
+        var selectedPages = NestingReportPagePlan.SelectPages(allPages, pageSelection, fromPage, toPage);
         if (selectedPages.Count == 0)
             throw new InvalidOperationException("Lựa chọn không bao gồm trang PDF nào.");
 
@@ -42,7 +35,7 @@ internal static class PdfReportWriter
             double pageWidth = page.Width.Point;
             double pageHeight = page.Height.Point;
             gfx.DrawRectangle(XBrushes.White, 0, 0, pageWidth, pageHeight);
-            DrawSheetReportPage(gfx, report, item.Page, orientation, layout, partLabel, pageWidth, pageHeight);
+            DrawSheetReportPage(gfx, report, item, orientation, layout, partLabel, pageWidth, pageHeight);
         }
 
         string? folder = Path.GetDirectoryName(Path.GetFullPath(path));

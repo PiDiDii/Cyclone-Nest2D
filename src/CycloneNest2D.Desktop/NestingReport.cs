@@ -36,6 +36,7 @@ internal sealed class NestingSheetSummary
     public required SheetResult Sheet { get; init; }
     public required string PlateName { get; init; }
     public required int PlateQuantity { get; init; }
+    public int ModifiedSheetCount { get; init; }
     public required int NestNumber { get; init; }
     public required int NestCount { get; init; }
     public required double SheetArea { get; init; }
@@ -75,6 +76,7 @@ internal sealed class NestingReportDocument
                 Sheet = summary.Sheet,
                 PlateName = summary.PlateName,
                 PlateQuantity = summary.PlateQuantity,
+                ModifiedSheetCount = summary.ModifiedSheetCount,
                 NestNumber = index + 1,
                 NestCount = matches.Count,
                 SheetArea = summary.SheetArea,
@@ -120,8 +122,9 @@ internal static class NestingReportBuilder
             bool lengthAlongX = sheet.Width >= sheet.Height;
             double maxLengthEdge = sheet.Placements.Count == 0 ? 0 : sheet.Placements.Max(placement =>
                 lengthAlongX ? placement.X + placement.Width : placement.Y + placement.Height);
-            double usedLength = Math.Max(0, maxLengthEdge - vm.Settings.Margin);
-            double usableShortSide = Math.Max(0, Math.Min(sheet.Width, sheet.Height) - 2 * vm.Settings.Margin);
+            double margin = vm.DefinitionFor(sheet).Margin;
+            double usedLength = Math.Max(0, maxLengthEdge - margin);
+            double usableShortSide = Math.Max(0, Math.Min(sheet.Width, sheet.Height) - 2 * margin);
             double envelopeArea = usableShortSide * usedLength;
             double utilization = sheetArea > 0 ? Math.Clamp(sheet.UsedArea / sheetArea, 0, 1) : 0;
             double efficiency = envelopeArea > 0 ? Math.Clamp(sheet.UsedArea / envelopeArea, 0, 1) : 0;
@@ -146,6 +149,7 @@ internal static class NestingReportBuilder
                 Sheet = sheet,
                 PlateName = pattern.Name,
                 PlateQuantity = pattern.Quantity,
+                ModifiedSheetCount = pattern.ModifiedSheetCount,
                 NestNumber = patternIndex + 1,
                 NestCount = patterns.Count,
                 SheetArea = sheetArea,
@@ -172,6 +176,16 @@ internal sealed record NestingReportPage(IReadOnlyList<NestingReportPageRef> Rep
 
 internal static class NestingReportPagePlan
 {
+    public static IReadOnlyList<NestingReportPage> SelectPages(IReadOnlyList<NestingReportPage> pages,
+        ReportPageSelection selection, int fromPage, int toPage) =>
+        pages.Where((_, index) => selection switch
+        {
+            ReportPageSelection.AllPages => true,
+            ReportPageSelection.OddPages => index % 2 == 0,
+            ReportPageSelection.PageRange => index + 1 >= fromPage && index + 1 <= toPage,
+            _ => false
+        }).ToList();
+
     public const double ContentMarginRatio = 0.02;
     public const double ContentVerticalMarginRatio = 0.02;
     public const double MetadataLeftColumnRatio = 0.23;

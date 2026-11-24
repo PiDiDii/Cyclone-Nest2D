@@ -15,7 +15,7 @@ internal sealed class ReportPreviewPreferences
     public int FromPage { get; set; } = 1;
     public int ToPage { get; set; } = 1;
 
-    private static string FilePath => Path.Combine(
+    internal static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nesting2D", "report-preview.json");
 
     public static ReportPreviewPreferences Load()

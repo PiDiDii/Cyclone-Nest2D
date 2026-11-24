@@ -21,11 +21,9 @@ public sealed class ProjectLifecycleService
     {
         string groupName = (name ?? "").Trim();
         if (groupName.Length == 0) groupName = "Nhóm vật liệu 1";
-        string path = string.IsNullOrWhiteSpace(projectPath)
-            ? Path.Combine(Environment.CurrentDirectory, "new-project" + ProjectStore.Extension)
-            : projectPath;
-        return new ProjectGroupItem(Guid.NewGuid().ToString("N"), groupName,
-            BuildChildProjectPath(path, Guid.NewGuid().ToString("N")));
+        return string.IsNullOrWhiteSpace(projectPath)
+            ? new ProjectGroupItem(Guid.NewGuid().ToString("N"), groupName, "")
+            : CreateGroupForProject(projectPath, groupName);
     }
 
     public void SyncGroupPathsForProject(string? currentProjectPath, string newProjectPath, IList<ProjectGroupItem> groups)
@@ -115,8 +113,8 @@ public sealed class ProjectLifecycleService
         return groups;
     }
 
-    public void SaveProjectIndex(string projectPath, IReadOnlyCollection<ProjectGroupItem> groups)
-        => ProjectStore.SaveProjectIndex(projectPath, BuildProjectReferences(groups).ToList());
+    public void SaveProjectIndex(string projectPath, IReadOnlyCollection<ProjectGroupItem> groups, bool overwrite = true)
+        => ProjectStore.SaveProjectIndex(projectPath, BuildProjectReferences(groups).ToList(), overwrite);
 
     public void SaveEmptyGroupWorkspace(ProjectGroupItem group, NestSettings settings)
     {
@@ -248,7 +246,8 @@ public sealed class ProjectLifecycleService
         SheetDefinition? resultSheet, bool isStale, bool isEdited, TimeSpan lastNestDuration, DateTime? lastNestAt)
     {
         if (group == null || string.IsNullOrWhiteSpace(group.Path)) return;
-        ProjectStore.SaveWorkspace(group.Path, settings, parts, result, resultSheet, isStale, isEdited, lastNestDuration, lastNestAt);
+        ProjectStore.SaveWorkspace(group.Path, settings, parts, result, resultSheet, isStale, isEdited,
+            lastNestDuration, lastNestAt);
     }
 
     public string BuildChildProjectPath(string projectPath, string groupId)

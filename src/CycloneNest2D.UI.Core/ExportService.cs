@@ -7,20 +7,32 @@ namespace CycloneNest2D.UI;
 public static class ExportService
 {
     public static List<string> ExportPatterns(IReadOnlyList<NestingPatternItem> patterns, SheetDefinition definition,
-        string folder, DxfExportOptions options)
+        string folder, DxfExportOptions options, IReadOnlySet<string>? approvedReplacements = null)
     {
         Directory.CreateDirectory(folder);
         var files = new List<string>(patterns.Count);
         foreach (var pattern in patterns)
         {
-            string stem = Path.Combine(folder, SafeFileName(pattern.Name));
+            string path = PatternPath(folder, pattern);
+            string temporaryPath = Path.Combine(folder, $".{Guid.NewGuid():N}.tmp");
             var sheet = pattern.Sheet;
-            var sheetDefinition = new SheetDefinition(sheet.Width, sheet.Height, definition.Margin, definition.Spacing);
-            DxfWriter.Write(sheet, sheetDefinition, stem + ".dxf", options);
-            files.Add(stem + ".dxf");
+            var sheetDefinition = sheet.ToDefinition(definition);
+            try
+            {
+                DxfWriter.Write(sheet, sheetDefinition, temporaryPath, options);
+                File.Move(temporaryPath, path, approvedReplacements?.Contains(path) == true);
+                files.Add(path);
+            }
+            finally
+            {
+                File.Delete(temporaryPath);
+            }
         }
         return files;
     }
+
+    internal static string PatternPath(string folder, NestingPatternItem pattern)
+        => Path.Combine(folder, SafeFileName(pattern.Name) + ".dxf");
 
     public static string SafeFileName(string name)
     {
@@ -47,7 +59,7 @@ public static class ExportService
         foreach (var sheet in result.Sheets)
         {
             string stem = Path.Combine(destination, $"tam_{sheet.Index:00}");
-            DxfWriter.Write(sheet, new SheetDefinition(sheet.Width, sheet.Height, def.Margin, def.Spacing), stem + ".dxf", options);
+            DxfWriter.Write(sheet, sheet.ToDefinition(def), stem + ".dxf", options);
             files.Add(stem + ".dxf");
         }
         return files;
@@ -61,7 +73,7 @@ public static class ExportService
         foreach (var s in result.Sheets)
         {
             string stem = Path.Combine(folder, $"{prefix}_{s.Index:00}");
-            var sheetDef = new SheetDefinition(s.Width, s.Height, def.Margin, def.Spacing);
+            var sheetDef = s.ToDefinition(def);
             DxfWriter.Write(s, sheetDef, stem + ".dxf", labels);
             files.Add(stem + ".dxf");
         }
@@ -77,11 +89,18 @@ public static class ReportBuilder
     {
         var sb = new StringBuilder();
         if (r.Sheets.Count == 1)
-            sb.AppendLine($"Tấm {F(r.Sheets[0].Width)} × {F(r.Sheets[0].Height)} mm, lề {F(def.Margin)}, khe hở {F(def.Spacing)}");
+        {
+            var sheet = r.Sheets[0].ToDefinition(def);
+            sb.AppendLine($"Tấm {F(sheet.Width)} × {F(sheet.Height)} mm, lề {F(sheet.Margin)}, khe hở {F(sheet.Spacing)}");
+        }
         else if (r.Sheets.Count > 1)
         {
             int sizeKinds = r.Sheets.Select(s => F(s.Width) + "×" + F(s.Height)).Distinct().Count();
-            sb.AppendLine($"Kết quả dùng {sizeKinds} loại khổ sheet, lề {F(def.Margin)}, khe hở {F(def.Spacing)}");
+            var constraints = r.Sheets.Select(s => (Margin: s.Margin ?? def.Margin, Spacing: s.Spacing ?? def.Spacing))
+                .Distinct().ToArray();
+            sb.AppendLine(constraints.Length == 1
+                ? $"Kết quả dùng {sizeKinds} loại khổ tấm, lề {F(constraints[0].Margin)}, khe hở {F(constraints[0].Spacing)}"
+                : $"Kết quả dùng {sizeKinds} loại khổ tấm với lề và khe hở theo từng tấm.");
         }
         else
             sb.AppendLine($"Khổ tham chiếu {F(def.Width)} × {F(def.Height)} mm, lề {F(def.Margin)}, khe hở {F(def.Spacing)}");

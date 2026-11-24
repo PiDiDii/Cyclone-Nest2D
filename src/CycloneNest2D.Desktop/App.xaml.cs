@@ -37,13 +37,26 @@ public partial class App : Application
                 settings.ResetDefaults();
             }
 
-            var window = new MainWindow(settings);
+            ProjectHistory history;
+            try
+            {
+                history = ProjectHistory.Load(ProjectHistory.DefaultFilePath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+            {
+                MessageBox.Show($"Không thể đọc lịch sử dự án.\n\n{ex.Message}",
+                    "Lịch sử dự án", MessageBoxButton.OK, MessageBoxImage.Warning);
+                history = new ProjectHistory(ProjectHistory.DefaultFilePath);
+            }
+
+            var window = new MainWindow(settings, history);
             MainWindow = window;
             window.Show();
             window.Activate();
 
             // Mở file .nest2d / .dxf truyền vào (nhấp đúp file hoặc kéo thả lên biểu tượng chương trình)
             if (e.Args.Length > 0) window.OpenFromCommandLine(e.Args);
+            else window.ShowStartupChoices();
         }
         catch (Exception ex)
         {

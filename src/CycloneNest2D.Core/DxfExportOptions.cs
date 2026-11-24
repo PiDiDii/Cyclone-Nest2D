@@ -8,6 +8,8 @@ public enum DxfTargetVersion { R12, AutoCAD2000, AutoCAD2007, AutoCAD2010, AutoC
 /// <summary>Thiết lập xuất DXF độc lập với thiết lập nesting.</summary>
 public sealed record DxfExportOptions
 {
+    public bool ProductionLayers { get; init; }
+    public string MarkLayerName { get; init; } = "Mark";
     public bool PartsOnSingleLayer { get; init; }
     public string PartLayerName { get; init; } = "CUT";
     public int NestOrientation { get; init; }
@@ -31,4 +33,11 @@ public sealed record DxfExportOptions
     public double MicroJointLargeMinWidthMm { get; init; } = 500;
     public DxfOutputUnits Units { get; init; } = DxfOutputUnits.Millimeters;
     public DxfTargetVersion TargetVersion { get; init; } = DxfTargetVersion.R12;
+
+    public static bool AreProductionLayerNamesValid(string cut, string mark)
+    {
+        static bool Valid(string value) => value.Length is >= 1 and <= 31 && value != "0" &&
+            !value.Any(character => char.IsControl(character) || "<>/\\\":;?*|=".Contains(character));
+        return Valid(cut) && Valid(mark) && !string.Equals(cut, mark, StringComparison.OrdinalIgnoreCase);
+    }
 }

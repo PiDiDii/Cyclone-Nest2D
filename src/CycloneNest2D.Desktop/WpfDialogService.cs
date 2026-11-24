@@ -9,6 +9,19 @@ public sealed class WpfDialogService : IDialogService
     private readonly Window _owner;
     public WpfDialogService(Window owner) => _owner = owner;
 
+    public (string Name, string Folder)? PickNewProject()
+    {
+        var dialog = new NewProjectWindow { Owner = _owner };
+        bool? accepted = _owner is MainWindow main ? main.ShowWithDimmedBackground(dialog) : dialog.ShowDialog();
+        return accepted == true ? dialog.Selection : null;
+    }
+
+    public SheetPreset? PickManualSheet(IReadOnlyList<SheetPreset> presets)
+    {
+        var dialog = new ManualSheetWindow(presets) { Owner = _owner };
+        return dialog.ShowDialog() == true ? dialog.Selection : null;
+    }
+
     public string[] PickOpenFiles(string title, string filter)
     {
         var d = new OpenFileDialog { Title = title, Filter = filter, Multiselect = true, CheckFileExists = true };
@@ -18,7 +31,10 @@ public sealed class WpfDialogService : IDialogService
     public string? PickOpenFile(string title, string filter)
     {
         var d = new OpenFileDialog { Title = title, Filter = filter, CheckFileExists = true };
-        return d.ShowDialog(_owner) == true ? d.FileName : null;
+        bool? accepted = _owner is MainWindow main && filter.EndsWith("|*.nest2d", StringComparison.OrdinalIgnoreCase)
+            ? main.ShowWithDimmedBackground(() => d.ShowDialog(_owner))
+            : d.ShowDialog(_owner);
+        return accepted == true ? d.FileName : null;
     }
 
     public string? PickFolder(string title)
@@ -36,6 +52,12 @@ public sealed class WpfDialogService : IDialogService
     public void ShowMessage(string message) =>
         MessageBox.Show(_owner, message, "Cyclone Nest2D", MessageBoxButton.OK, MessageBoxImage.Information);
 
+    public void ShowWarning(string message) =>
+        MessageBox.Show(_owner, message, "Cyclone Nest2D", MessageBoxButton.OK, MessageBoxImage.Warning);
+
     public bool Confirm(string message) =>
         ConfirmationDialog.Confirm(_owner, "Xác nhận thao tác", message, "Tiếp tục");
+
+    public bool ConfirmExport(string message) =>
+        ConfirmationDialog.Confirm(_owner, "Bản xếp đã chỉnh sửa", message, "Xuất tiếp");
 }

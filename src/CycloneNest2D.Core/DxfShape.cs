@@ -103,11 +103,15 @@ public sealed class DxfShape
     public int ApproximatedEntities { get; }
     public IReadOnlyDictionary<string, DxfLayerColor> LayerColors { get; }
     public IReadOnlyList<DxfTextEntity> Texts { get; }
+    public IReadOnlyList<Seg> MarkSegments { get; }
+    public IReadOnlyList<DxfTextEntity> MarkTexts { get; }
 
     public DxfShape(string name, IReadOnlyList<Seg> segments, double unitScale,
                     IReadOnlyDictionary<string, int> layers, IEnumerable<string> warnings, int approximated,
                     IReadOnlyDictionary<string, DxfLayerColor>? layerColors = null,
-                    IReadOnlyList<DxfTextEntity>? texts = null)
+                    IReadOnlyList<DxfTextEntity>? texts = null,
+                    IReadOnlyList<Seg>? markSegments = null,
+                    IReadOnlyList<DxfTextEntity>? markTexts = null)
     {
         if (segments.Count == 0) throw new ArgumentException("Chi tiết không có hình học.", nameof(segments));
 
@@ -119,6 +123,8 @@ public sealed class DxfShape
         ApproximatedEntities = approximated;
         LayerColors = layerColors ?? new Dictionary<string, DxfLayerColor>(StringComparer.OrdinalIgnoreCase);
         Texts = texts ?? Array.Empty<DxfTextEntity>();
+        MarkSegments = markSegments ?? Array.Empty<Seg>();
+        MarkTexts = markTexts ?? Array.Empty<DxfTextEntity>();
 
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
 
@@ -160,7 +166,11 @@ public sealed class DxfShape
     /// Đặt chi tiết lên tấm: góc dưới-trái của khung bao nằm tại (x, y).
     /// rotated = xoay 90° ngược chiều kim đồng hồ quanh góc đó (khung bao sau xoay rộng = Height, cao = Width).
     /// </summary>
-    public IEnumerable<Seg> Place(double x, double y, bool rotated)
+    public IEnumerable<Seg> Place(double x, double y, bool rotated) => PlaceSegments(Segments, x, y, rotated);
+
+    public IEnumerable<Seg> PlaceMarks(double x, double y, bool rotated) => PlaceSegments(MarkSegments, x, y, rotated);
+
+    private IEnumerable<Seg> PlaceSegments(IEnumerable<Seg> segments, double x, double y, bool rotated)
     {
         double h = Height;
         double dAng = rotated ? Math.PI / 2 : 0;
@@ -172,7 +182,7 @@ public sealed class DxfShape
             return rotated ? (x + h - ly, y + lx) : (x + lx, y + ly);
         }
 
-        foreach (var s in Segments)
+        foreach (var s in segments)
         {
             switch (s)
             {

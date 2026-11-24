@@ -23,6 +23,9 @@ internal static class ThemePalette
         return f;
     }
 
+    public static Brush Brush(string key, string fallback) =>
+        Brush(key, (Color)ColorConverter.ConvertFromString(fallback));
+
     /// <summary>True khi theme hiện tại tối (suy ra từ độ sáng nền canvas).</summary>
     public static bool IsDark
     {

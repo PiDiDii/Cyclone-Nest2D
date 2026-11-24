@@ -82,10 +82,14 @@ public sealed class AsyncRelayCommand : ICommand
 /// <summary>Các hộp thoại cần hệ điều hành; WPF cài đặt thật, test dùng bản giả.</summary>
 public interface IDialogService
 {
+    (string Name, string Folder)? PickNewProject();
+    SheetPreset? PickManualSheet(IReadOnlyList<SheetPreset> presets);
     string[] PickOpenFiles(string title, string filter);
     string? PickFolder(string title);
     string? PickSaveFile(string title, string filter, string defaultName);
     string? PickOpenFile(string title, string filter);
     void ShowMessage(string message);
+    void ShowWarning(string message) => ShowMessage(message);
     bool Confirm(string message);
+    bool ConfirmExport(string message) => Confirm(message);
 }

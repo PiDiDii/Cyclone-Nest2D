@@ -45,13 +45,19 @@ public sealed record Placement(string PartName, int Instance, double X, double Y
 
 public sealed class SheetResult
 {
+    public bool IsModified { get; set; }
     public int Index { get; set; }
     public double Width { get; init; }
     public double Height { get; init; }
+    public double? Margin { get; init; }
+    public double? Spacing { get; init; }
     public string Material { get; init; } = "";
     public double Thickness { get; init; }
     public string StockName { get; init; } = "";
     public List<Placement> Placements { get; } = new();
+
+    public SheetDefinition ToDefinition(SheetDefinition fallback) =>
+        new(Width, Height, Margin ?? fallback.Margin, Spacing ?? fallback.Spacing);
 
     /// <summary>Tổng diện tích vật liệu thật; part hình chữ nhật dùng diện tích chữ nhật của chính part đó.</summary>
     public double UsedArea => Placements.Sum(p => p.NetArea);

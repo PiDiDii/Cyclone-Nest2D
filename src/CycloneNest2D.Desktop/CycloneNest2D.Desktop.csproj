@@ -9,8 +9,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>CycloneNest2D</AssemblyName>
     <Product>Cyclone Nest2D</Product>
-    <Version>1.0.12</Version>
-    <AssemblyInformationalVersion>1.0.12 - Cập nhật 05/11/2026</AssemblyInformationalVersion>
+    <Version>1.0.13</Version>
+    <AssemblyInformationalVersion>1.0.13 - Cập nhật 24/11/2026</AssemblyInformationalVersion>
     <Authors>Phạm Đức Duy</Authors>
     <RootNamespace>CycloneNest2D.Desktop</RootNamespace>
     <ApplicationIcon>Assets\CycloneNest.ico</ApplicationIcon>

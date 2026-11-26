@@ -23,7 +23,7 @@ public partial class App : Application
                 typeof(FrameworkElement),
                 new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag)));
 
-            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var settings = new NestSettings();
             try
             {
@@ -31,9 +31,8 @@ public partial class App : Application
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
             {
-                MessageBox.Show(
-                    $"Không thể nạp thiết lập đã lưu. Ứng dụng sẽ dùng thiết lập mặc định.\n\n{ex.Message}",
-                    "Không thể đọc thiết lập", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ConfirmationDialog.Warn(null, "Không thể đọc thiết lập",
+                    $"Không thể nạp thiết lập đã lưu. Ứng dụng sẽ dùng thiết lập mặc định.\n\n{ex.Message}");
                 settings.ResetDefaults();
             }
 
@@ -44,26 +43,23 @@ public partial class App : Application
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
             {
-                MessageBox.Show($"Không thể đọc lịch sử dự án.\n\n{ex.Message}",
-                    "Lịch sử dự án", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ConfirmationDialog.Warn(null, "Lịch sử dự án", $"Không thể đọc lịch sử dự án.\n\n{ex.Message}");
                 history = new ProjectHistory(ProjectHistory.DefaultFilePath);
             }
 
-            var window = new MainWindow(settings, history);
+            var window = new MainWindow(settings, history) { WindowState = WindowState.Maximized };
             MainWindow = window;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
             window.Show();
             window.Activate();
 
-            // Mở file .nest2d / .dxf truyền vào (nhấp đúp file hoặc kéo thả lên biểu tượng chương trình)
-            if (e.Args.Length > 0) window.OpenFromCommandLine(e.Args);
-            else window.ShowStartupChoices();
+            if (!window.OpenStartupProject(e.Args)) Shutdown();
         }
         catch (Exception ex)
         {
             string logPath = LogException(ex);
-            MessageBox.Show(
-                $"Cyclone Nest2D không thể khởi động.\n\n{ex.Message}\n\nChi tiết lỗi: {logPath}",
-                "Lỗi khởi động Cyclone Nest2D", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowFatalError("Lỗi khởi động Cyclone Nest2D",
+                $"Cyclone Nest2D không thể khởi động.\n\n{ex.Message}\n\nChi tiết lỗi: {logPath}");
             Shutdown(1);
         }
     }
@@ -75,10 +71,20 @@ public partial class App : Application
         _dispatcherExceptionReported = true;
 
         string logPath = LogException(e.Exception);
-        MessageBox.Show(
-            $"Đã xảy ra lỗi khi chạy Cyclone Nest2D.\n\n{e.Exception.Message}\n\nChi tiết lỗi: {logPath}",
-            "Lỗi Cyclone Nest2D", MessageBoxButton.OK, MessageBoxImage.Error);
+        ShowFatalError("Lỗi Cyclone Nest2D",
+            $"Đã xảy ra lỗi khi chạy Cyclone Nest2D.\n\n{e.Exception.Message}\n\nChi tiết lỗi: {logPath}");
         Shutdown(1);
+    }
+
+    private void ShowFatalError(string title, string message)
+    {
+        try { ConfirmationDialog.Error(MainWindow, title, message); }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            // The native alert can still report the original error if WPF resources fail to load.
+            MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private static string LogException(Exception ex)

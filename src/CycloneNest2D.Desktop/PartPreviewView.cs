@@ -116,7 +116,14 @@ public sealed class PartPreviewView : FrameworkElement
 
         DrawSegments(shape.Segments, pen);
         if (shape.MarkSegments.Count > 0)
-            DrawSegments(shape.MarkSegments, ThemePalette.Pen("PrimaryBrush", Colors.DarkCyan, 1));
+        {
+            Point origin = Map(0, 0);
+            var markPen = ThemePalette.Pen("MarkStrokeBrush", Colors.SaddleBrown, 1.2 / scale);
+            markPen.DashStyle = DashStyles.Dash;
+            dc.PushTransform(new MatrixTransform(scale, 0, 0, -scale, origin.X, origin.Y));
+            dc.DrawGeometry(null, markPen, MarkDrawing.Build(shape.MarkSegments));
+            dc.Pop();
+        }
         if (ActualWidth >= 140 && ActualHeight >= 80) DrawDimension(dc, part, ox, oy, drawW, drawH);
         foreach (var text in shape.Texts)
             DrawTextEntity(dc, text, Map, scale);

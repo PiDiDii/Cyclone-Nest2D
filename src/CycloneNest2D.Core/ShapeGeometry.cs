@@ -486,6 +486,7 @@ public static class ShapeOps
     {
         double g2 = minGap * minGap;
         double dx = bx - ax, dy = by - ay;
+        bool boundaryContact = false;
 
         for (int i = 0; i < a.Loops.Count; i++)
         {
@@ -513,13 +514,53 @@ public static class ShapeOps
                             sb.X1 + dx, sb.Y1 + dy, sb.X2 + dx, sb.Y2 + dy))
                             return true;
                         if (minGap > 1e-9 && SegDist2(sa, sb, dx, dy) <= g2) return true;
+                        if (minGap <= 1e-9 && !boundaryContact)
+                            boundaryContact = SegDist2(sa, sb, dx, dy) <= 1e-20;
                     }
                 }
             }
         }
 
         return HasMaterialOverlap(a, ax, ay, b, bx, by) ||
-               HasMaterialOverlap(b, bx, by, a, ax, ay);
+               HasMaterialOverlap(b, bx, by, a, ax, ay) ||
+               (boundaryContact && OverlappingSpans(a, b, dx, dy));
+    }
+
+    // Proper crossings have already been excluded. Between successive vertex heights
+    // the ordering of edges is then constant, even when corners or whole edges coincide.
+    // Pairing scanline crossings by parity preserves holes and disconnected islands.
+    private static bool OverlappingSpans(LoopSet a, LoopSet b, double dx, double dy)
+    {
+        double bottom = Math.Max(a.LMinY.Min(), b.LMinY.Min() + dy);
+        double top = Math.Min(a.LMaxY.Max(), b.LMaxY.Max() + dy);
+        if (bottom >= top) return false;
+        var levels = a.Loops.SelectMany(loop => loop.Y)
+            .Concat(b.Loops.SelectMany(loop => loop.Y).Select(y => y + dy))
+            .Where(y => y > bottom && y < top).Append(bottom).Append(top).Distinct().Order().ToArray();
+        List<double> left = new(), right = new();
+        for (int k = 1; k < levels.Length; k++)
+        {
+            double y = levels[k - 1] + (levels[k] - levels[k - 1]) / 2;
+            Crossings(a, y, 0, left);
+            Crossings(b, y - dy, dx, right);
+            for (int i = 0, j = 0; i + 1 < left.Count && j + 1 < right.Count;)
+            {
+                if (left[i + 1] <= right[j]) i += 2;
+                else if (right[j + 1] <= left[i]) j += 2;
+                else return true;
+            }
+        }
+        return false;
+
+        static void Crossings(LoopSet shape, double y, double shift, List<double> xs)
+        {
+            xs.Clear();
+            foreach (var loop in shape.LoopSegments)
+                foreach (var edge in loop)
+                    if (edge.MinY < y && edge.MaxY > y)
+                        xs.Add(shift + edge.X1 + (y - edge.Y1) * edge.Vx / edge.Vy);
+            xs.Sort();
+        }
     }
 
     private static bool HasMaterialOverlap(LoopSet source, double sx, double sy, LoopSet other, double ox, double oy)

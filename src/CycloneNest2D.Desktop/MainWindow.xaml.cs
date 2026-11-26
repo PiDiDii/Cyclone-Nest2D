@@ -14,6 +14,8 @@ namespace CycloneNest2D.Desktop;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private ProjectWelcomeWindow? _welcomeWindow;
+    private bool _startupProjectReady;
     private readonly DispatcherTimer _headerClock = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
     private readonly ObservableCollection<SheetPresetRow> _sheetPresetRows = new();
     private bool _updatingZoomPreset;
@@ -26,7 +28,6 @@ public partial class MainWindow : Window
     private string? _dropPreviewValidationError;
     private long _lastDropPreviewValidationTick;
     private bool _isDarkTheme;
-    private bool _isInitialized;
     private ResourceDictionary? _darkThemeDict;
     private PartGridAlignmentSettings _partGridAlignmentSettings = new();
     private sealed record PartGridAlignmentChoice(DataGridColumn Column, bool IsHeader, PartGridTextAlignment Alignment);
@@ -39,7 +40,7 @@ public partial class MainWindow : Window
         Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height));
         UpdateHeaderLayout(ActualWidth);
         LoadThemePreference();
-        _vm = new MainViewModel(new WpfDialogService(this), settings, projectHistory);
+        _vm = new MainViewModel(new WpfDialogService(() => (Window?)_welcomeWindow ?? this), settings, projectHistory);
         DataContext = _vm;
         _vm.PropertyChanged += (_, e) =>
         {
@@ -66,14 +67,13 @@ public partial class MainWindow : Window
         SheetCanvas.DeleteSelectedPlacementsRequested += SheetCanvas_DeleteSelectedPlacementsRequested;
         UpdatePartSelectionSummary();
         UpdateZoomReadout();
-        MainTabs.SelectionChanged += (s, e) => { if (ReferenceEquals(e.OriginalSource, MainTabs)) SyncRail(); };
+        MainTabs.SelectionChanged += MainTabs_SelectionChanged;
         SyncRail();
         UpdateWindowStateVisuals();
         UpdateHeaderClock();
         _headerClock.Tick += (_, _) => UpdateHeaderClock();
         Closed += (_, _) => _headerClock.Stop();
         _headerClock.Start();
-        _isInitialized = true;
     }
 
     private void UpdateHeaderClock()
@@ -88,6 +88,19 @@ public partial class MainWindow : Window
         var rail = new[] { NavFile, NavPart, NavSheets, NavNesting, NavExport, NavSetup, NavInfo };
         int i = MainTabs.SelectedIndex;
         if (i >= 0 && i < rail.Length && rail[i].IsChecked != true) rail[i].IsChecked = true;
+    }
+
+    private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, MainTabs)) return;
+        SyncRail();
+        if (IsLoaded && MainTabs.Template?.FindName("PART_SelectedContentHost", MainTabs) is UIElement content)
+            UiMotion.PageEntered(content);
+    }
+
+    private void Toast_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement toast) UiMotion.ToastLoaded(toast);
     }
 
     private void SheetCanvas_ZoomChanged(object? sender, EventArgs e) => UpdateZoomReadout();
@@ -125,16 +138,26 @@ public partial class MainWindow : Window
             MainTabs.SelectedIndex = index;
     }
 
-    internal void ShowStartupChoices()
+    internal bool OpenStartupProject(string[] paths)
     {
-        var welcome = new ProjectWelcomeWindow { Owner = this };
-        if (ShowWithDimmedBackground(welcome) == true) _vm.OpenProjectDialog();
-        else if (welcome.CreateRequested) _vm.NewProjectCommand.Execute(null);
+        var project = FindProjectPath(paths);
+        if (project != null && _vm.OpenProject(project))
+        {
+            _startupProjectReady = true;
+            return true;
+        }
+
+        var welcome = new ProjectWelcomeWindow(_vm.OpenProjectDialog, _vm.CreateNewProjectFromDialog) { Owner = this };
+        _welcomeWindow = welcome;
+        try
+        {
+            if (ShowWithDimmedBackground(RootLayout, welcome.ShowDialog) != true) return false;
+        }
+        finally { _welcomeWindow = null; }
+        _startupProjectReady = true;
+        if (project == null && paths.Length > 0) _vm.AddPaths(paths);
+        return true;
     }
-
-    internal bool? ShowWithDimmedBackground(Window dialog) => ShowWithDimmedBackground(dialog.ShowDialog);
-
-    internal bool? ShowWithDimmedBackground(Func<bool?> showDialog) => ShowWithDimmedBackground(RootLayout, showDialog);
 
     internal static bool? ShowWithDimmedBackground(UIElement background, Func<bool?> showDialog)
     {
@@ -222,11 +245,13 @@ public partial class MainWindow : Window
             ResizeMode = ResizeMode.NoResize,
             AllowsTransparency = true,
             Background = Brushes.Transparent,
+            FontFamily = ThemePalette.AppFontFamily,
             Foreground = (Brush)FindResource("TextPrimaryBrush"),
             ShowInTaskbar = false,
             SizeToContent = SizeToContent.Height,
             Width = 420
         };
+        UiMotion.AnimateDialog(dialog);
         var surface = new Border
         {
             CornerRadius = new CornerRadius(11),
@@ -337,6 +362,7 @@ public partial class MainWindow : Window
             FontFamily = FontFamily,
             FontSize = FontSize
         };
+        UiMotion.AnimateDialog(dialog);
         var panel = new Grid { Margin = new Thickness(18) };
         panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -469,8 +495,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            MessageBox.Show(this, $"Không thể đọc tùy chọn giao diện. Sẽ dùng giao diện sáng mặc định.\n\n{ex.Message}",
-                "Không thể đọc thiết lập giao diện", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Không thể đọc thiết lập giao diện",
+                $"Không thể đọc tùy chọn giao diện. Sẽ dùng giao diện sáng mặc định.\n\n{ex.Message}");
         }
         ApplyTheme(dark);
     }
@@ -518,8 +544,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, $"Không thể lưu tùy chọn giao diện. Giao diện hiện tại vẫn được áp dụng cho phiên này.\n\n{ex.Message}",
-                "Không thể lưu thiết lập giao diện", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Không thể lưu thiết lập giao diện",
+                $"Không thể lưu tùy chọn giao diện. Giao diện hiện tại vẫn được áp dụng cho phiên này.\n\n{ex.Message}");
         }
     }
 
@@ -588,8 +614,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể đọc tùy chọn căn chỉnh cột:\n\n{ex.Message}\n\nSẽ dùng căn giữa mặc định.",
-                "Lỗi thiết lập giao diện", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Lỗi thiết lập giao diện",
+                $"Không thể đọc tùy chọn căn chỉnh cột.\n\n{ex.Message}\n\nSẽ dùng căn giữa mặc định.");
             _partGridAlignmentSettings = new PartGridAlignmentSettings();
         }
     }
@@ -616,7 +642,12 @@ public partial class MainWindow : Window
 
             if (column is not DataGridTextColumn textColumn) continue;
 
-            string elementStyleKey = name == "Thông tin / ghi chú" ? "PartImportInfoText" : "CenteredText";
+            string elementStyleKey = textColumn switch
+            {
+                PartNameColumn => "PartNameText",
+                _ when name == "Thông tin / ghi chú" => "PartImportInfoText",
+                _ => "CenteredText"
+            };
             var elementStyle = new Style(typeof(TextBlock), (Style)FindResource(elementStyleKey));
             elementStyle.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,
                 PartGridAlignmentSettings.ToTextAlignment(alignment.Content)));
@@ -693,8 +724,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể lưu tùy chọn căn chỉnh cột:\n\n{ex.Message}",
-                "Lỗi lưu thiết lập giao diện", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Lỗi lưu thiết lập giao diện",
+                $"Không thể lưu tùy chọn căn chỉnh cột.\n\n{ex.Message}");
         }
     }
 
@@ -744,15 +775,13 @@ public partial class MainWindow : Window
         _vm.SelectedNestingPattern = patterns[next];
     }
 
-    public void OpenFromCommandLine(string[] args)
-    {
-        HandlePaths(args);
-    }
+    private static string? FindProjectPath(IEnumerable<string> paths) =>
+        paths.FirstOrDefault(path => path.EndsWith(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase));
 
     private void HandlePaths(IEnumerable<string> paths)
     {
         var list = paths.ToList();
-        var project = list.FirstOrDefault(p => p.EndsWith(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase));
+        var project = FindProjectPath(list);
         if (project != null) _vm.OpenProject(project);
         else _vm.AddPaths(list);
     }
@@ -922,8 +951,7 @@ public partial class MainWindow : Window
         string title = folder ? "Mở thư mục chứa DXF" : "Mở DXF gốc";
         if (path == null || !(folder ? Directory.Exists(path) : File.Exists(path)))
         {
-            MessageBox.Show(this, $"Không tìm thấy {(folder ? "thư mục" : "file DXF")}:\n{path ?? part.SourcePath}",
-                title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, title, $"Không tìm thấy {(folder ? "thư mục" : "file DXF")}:\n{path ?? part.SourcePath}");
             return;
         }
 
@@ -935,7 +963,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show(this, $"Không thể mở đường dẫn.\n\n{ex.Message}", title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, title, $"Không thể mở đường dẫn.\n\n{ex.Message}");
         }
     }
 
@@ -957,7 +985,7 @@ public partial class MainWindow : Window
             const int limit = 8;
             string details = string.Join("\n", errors.Take(limit).Select(part => $"{part.Name}: {part.Error}"));
             if (errors.Count > limit) details += $"\n\nCòn {errors.Count - limit} dòng lỗi được đánh dấu trong bảng.";
-            MessageBox.Show(this, details, $"Còn {errors.Count} dòng DXF lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, $"Còn {errors.Count} dòng DXF lỗi", details);
         }
         else
             _vm.Toasts.Show(ToastKind.Success, "Đã quét lại DXF", $"{parts.Count} dòng hợp lệ.");
@@ -976,7 +1004,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Lỗi khi nesting", MessageBoxButton.OK, MessageBoxImage.Error);
+            ConfirmationDialog.Error(this, "Lỗi khi nesting", ex.Message);
         }
     }
 
@@ -1020,14 +1048,17 @@ public partial class MainWindow : Window
             ResizeMode = ResizeMode.NoResize,
             SizeToContent = SizeToContent.WidthAndHeight,
             Width = 500,
-            Background = System.Windows.Media.Brushes.White
+            Background = ThemePalette.Brush("BgBrush", Colors.White),
+            Foreground = ThemePalette.Brush("TextPrimaryBrush", Colors.Black),
+            FontFamily = ThemePalette.AppFontFamily
         };
+        UiMotion.AnimateDialog(dialog);
         var panel = new StackPanel { Margin = new Thickness(20), MinWidth = 450 };
         panel.Children.Add(new TextBlock
         {
             Text = single ? "Chỉnh sửa thông tin chi tiết." : $"Đánh dấu thuộc tính muốn áp dụng cho cả {selected.Count} dòng đang chọn. Các thuộc tính không đánh dấu sẽ được giữ nguyên.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(82, 101, 122)),
+            Foreground = ThemePalette.Brush("TextSecondaryBrush", Colors.DimGray),
             Margin = new Thickness(0, 0, 0, 10)
         });
 
@@ -1082,7 +1113,7 @@ public partial class MainWindow : Window
             var presetToApply = presetBox.SelectedItem as SheetPreset;
             if (applyPreset.IsChecked == true && presetToApply == null)
             {
-                MessageBox.Show(dialog, "Hãy chọn vật liệu/độ dày từ danh sách khổ tấm.", "Chưa chọn cấu hình", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ConfirmationDialog.Warn(dialog, "Chưa chọn cấu hình", "Hãy chọn vật liệu và độ dày từ danh sách khổ tấm.");
                 return;
             }
             int? quantity = null;
@@ -1092,15 +1123,15 @@ public partial class MainWindow : Window
                 if (!int.TryParse(quantityBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int parsedQuantity) ||
                     parsedQuantity < minimum)
                 {
-                    MessageBox.Show(dialog, $"Số lượng phải là số nguyên lớn hơn hoặc bằng số đã xếp ({minimum}).",
-                        "Số lượng chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ConfirmationDialog.Warn(dialog, "Số lượng chưa hợp lệ",
+                        $"Số lượng phải là số nguyên lớn hơn hoặc bằng số đã xếp ({minimum}).");
                     return;
                 }
                 quantity = parsedQuantity;
             }
             if (single && string.IsNullOrWhiteSpace(nameBox?.Text))
             {
-                MessageBox.Show(dialog, "Tên chi tiết không được để trống.", "Tên chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ConfirmationDialog.Warn(dialog, "Tên chưa hợp lệ", "Hãy nhập tên chi tiết.");
                 return;
             }
             double width = 0, height = 0;
@@ -1108,14 +1139,14 @@ public partial class MainWindow : Window
                 (!double.TryParse(widthBox.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out width) ||
                  !double.IsFinite(width) || width <= 0))
             {
-                MessageBox.Show(dialog, "Kích thước phải là số dương hữu hạn.", "Kích thước chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ConfirmationDialog.Warn(dialog, "Kích thước chưa hợp lệ", "Kích thước phải là số dương hữu hạn.");
                 return;
             }
             if (heightBox != null &&
                 (!double.TryParse(heightBox.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out height) ||
                  !double.IsFinite(height) || height <= 0))
             {
-                MessageBox.Show(dialog, "Chiều cao phải là số dương hữu hạn.", "Kích thước chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ConfirmationDialog.Warn(dialog, "Kích thước chưa hợp lệ", "Chiều cao phải là số dương hữu hạn.");
                 return;
             }
             if (heightBox == null) height = width;
@@ -1284,7 +1315,8 @@ public partial class MainWindow : Window
             !(row.Height > 0) || !double.IsFinite(row.Height) ||
             !validThickness || !(thickness > 0) || !double.IsFinite(thickness))
         {
-            MessageBox.Show(this, "Nhập vật liệu cụ thể, chiều dài/rộng và độ dày lớn hơn 0 hợp lệ. Độ dày có thể dùng dấu phẩy hoặc dấu chấm thập phân.", "Thông tin tấm chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Thông tin tấm chưa hợp lệ",
+                "Nhập vật liệu và chiều dài, chiều rộng, độ dày lớn hơn 0. Có thể dùng dấu phẩy hoặc dấu chấm thập phân cho độ dày.");
             if (!row.IsNew) SyncSheetPresetRows();
             else FocusSheetPresetRow(row);
             return;
@@ -1311,7 +1343,7 @@ public partial class MainWindow : Window
             Math.Round(preset.Height, 3) == Math.Round(row.Height, 3));
         if (duplicate)
         {
-            MessageBox.Show(this, "Khổ tấm có cùng vật liệu, độ dày và kích thước đã tồn tại.", "Khổ tấm trùng", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Khổ tấm trùng", "Khổ tấm có cùng vật liệu, độ dày và kích thước đã tồn tại.");
             if (!row.IsNew) SyncSheetPresetRows();
             else FocusSheetPresetRow(row);
             return;
@@ -1356,16 +1388,15 @@ public partial class MainWindow : Window
     {
         if (_vm.Result == null || _vm.Result.Sheets.Count == 0)
         {
-            MessageBox.Show(this, "Hãy chạy nesting trước khi xem báo cáo.", "Chưa có kết quả", MessageBoxButton.OK, MessageBoxImage.Information);
+            ConfirmationDialog.Inform(this, "Chưa có kết quả", "Hãy chạy nesting trước khi xem báo cáo.");
             return;
         }
 
         var errors = _vm.GetExportValidationErrors();
         if (errors.Count > 0)
         {
-            MessageBox.Show(this,
-                $"Không thể xem hoặc xuất PDF. {errors[0]}",
-                "Kết quả nesting không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Kết quả nesting không hợp lệ",
+                $"Không thể xem hoặc xuất PDF. {errors[0]}");
             return;
         }
 
@@ -1379,7 +1410,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Không thể tạo bản xem trước: " + ex.Message, "Lỗi báo cáo", MessageBoxButton.OK, MessageBoxImage.Error);
+            ConfirmationDialog.Error(this, "Lỗi báo cáo", "Không thể tạo bản xem trước: " + ex.Message);
         }
     }
 
@@ -1430,7 +1461,7 @@ public partial class MainWindow : Window
 
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
-        if (!_isInitialized) return;
+        if (!_startupProjectReady) return;
         if (_vm.IsProjectDirty &&
             !ConfirmationDialog.Confirm(this, "Thoát Cyclone Nest2D", "Dự án có thay đổi chưa được lưu. Bạn có muốn thoát và bỏ các thay đổi này không?", "Thoát"))
         {
@@ -1444,10 +1475,10 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            var choice = MessageBox.Show(this,
+            if (!ConfirmationDialog.Confirm(this, "Không lưu được thiết lập",
                 $"Không thể lưu thiết lập ứng dụng:\n\n{ex.Message}\n\nBạn có muốn thoát mà không lưu thiết lập không?",
-                "Không lưu được thiết lập", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (choice != MessageBoxResult.Yes) e.Cancel = true;
+                "Thoát"))
+                e.Cancel = true;
         }
     }
 

@@ -148,8 +148,8 @@ public sealed partial class MainViewModel : ObservableObject
         DeleteSelectedSheetCommand = new RelayCommand(() => DeleteSelectedSheet(), () => !IsBusy && SelectedSheet != null);
         ClearNestingCommand = new RelayCommand(ClearNesting, () => !IsBusy && Result != null);
         AddManualSheetCommand = new RelayCommand(AddManualSheetFromDialog, () => !IsBusy);
-        NewProjectCommand = new RelayCommand(CreateNewProjectFromDialog, () => !IsBusy);
-        OpenProjectCommand = new RelayCommand(OpenProjectDialog, () => !IsBusy);
+        NewProjectCommand = new RelayCommand(() => CreateNewProjectFromDialog(), () => !IsBusy);
+        OpenProjectCommand = new RelayCommand(() => OpenProjectDialog(), () => !IsBusy);
         OpenRecentProjectCommand = new RelayCommand(OpenRecentProject, parameter => IsIdle && parameter is RecentProject);
         SaveProjectCommand = new RelayCommand(() => SaveProject(false), () => !IsBusy);
         SaveProjectAsCommand = new RelayCommand(() => SaveProject(true), () => !IsBusy);
@@ -1301,18 +1301,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var sheet = CurrentSheet;
         if (!IsIdle || sheet == null || (dx == 0 && dy == 0)) return false;
-        string? error = CheckMoveSelected(dx, dy);
-        if (error != null)
+        var history = CaptureNestingEdit();
+        if (!_manualPlacementService.TryMoveSelected(sheet, DefinitionFor(sheet), _selectedPlacementIndices, dx, dy, out var error))
         {
             Status = "Không thể di chuyển nhóm: " + error;
-            Toasts.Show(ToastKind.Warning, "Không thể di chuyển nhóm", error);
-            return false;
-        }
-
-        var history = CaptureNestingEdit();
-        if (!_manualPlacementService.TryMoveSelected(sheet, DefinitionFor(sheet), _selectedPlacementIndices, dx, dy))
-        {
-            Status = "Không thể di chuyển nhóm: phạm vi không hợp lệ.";
+            Toasts.Show(ToastKind.Warning, "Không thể di chuyển nhóm", error ?? "");
             return false;
         }
 
@@ -1355,6 +1348,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             RefreshPlacementErrors(sheet, _selectedPlacementIndices);
             AfterManualEdit(history, $"Đã di chuyển {_selectedPlacementIndices.Count} chi tiết theo vật cản.");
+        }
+        else if (CheckMoveSelected(0, 0) is { } error)
+        {
+            RefreshPlacementErrors(sheet, _selectedPlacementIndices);
+            RebuildScene();
+            Status = "Vị trí hiện tại không hợp lệ: " + error;
+            Toasts.Show(ToastKind.Warning, "Kiểm tra vị trí chi tiết", error);
         }
         return moved;
     }
@@ -1917,9 +1917,9 @@ public sealed partial class MainViewModel : ObservableObject
         Status = "Dự án mới.";
     }
 
-    private void CreateNewProjectFromDialog()
+    public bool CreateNewProjectFromDialog()
     {
-        if (_dialogs.PickNewProject() is not { } selection) return;
+        if (!IsIdle || _dialogs.PickNewProject() is not { } selection) return false;
         string name = selection.Name.Trim();
         if (name.EndsWith(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase))
             name = name[..^ProjectStore.Extension.Length].TrimEnd();
@@ -1927,7 +1927,7 @@ public sealed partial class MainViewModel : ObservableObject
             name.Contains('/') || name.Contains('\\'))
         {
             Fail("Tên dự án chưa hợp lệ. Hãy nhập tên file và chọn thư mục lưu riêng.");
-            return;
+            return false;
         }
 
         string fullPath;
@@ -1938,9 +1938,9 @@ public sealed partial class MainViewModel : ObservableObject
             if (File.Exists(fullPath) || Directory.Exists(fullPath))
             {
                 Fail("Tên dự án đã tồn tại trong thư mục được chọn. Hãy chọn tên hoặc thư mục khác.");
-                return;
+                return false;
             }
-            if (IsProjectDirty && !_dialogs.Confirm("Dự án hiện tại có thay đổi chưa lưu. Bỏ thay đổi và tạo dự án mới?")) return;
+            if (IsProjectDirty && !_dialogs.Confirm("Dự án hiện tại có thay đổi chưa lưu. Bỏ thay đổi và tạo dự án mới?")) return false;
 
             group = _projectLifecycleService.CreateGroupForProject(fullPath, "Nhóm vật liệu 1");
             _projectLifecycleService.SaveEmptyGroupWorkspace(group, Settings);
@@ -1957,13 +1957,14 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
             Fail($"Không tạo được dự án: {ex.Message}");
-            return;
+            return false;
         }
 
         ResetProject(group, fullPath);
         Status = $"Đã tạo dự án: {fullPath}";
         Toasts.Show(ToastKind.Success, "Đã tạo dự án", name);
         TrackRecentProject(fullPath);
+        return true;
     }
 
     private void ResetProject(ProjectGroupItem group, string? path)
@@ -2006,10 +2007,11 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateRemainingQuantities();
     }
 
-    public void OpenProjectDialog()
+    public bool OpenProjectDialog()
     {
+        if (!IsIdle) return false;
         var f = _dialogs.PickOpenFile("Mở dự án", "Cyclone Nest2D (*.nest2d)|*.nest2d");
-        if (f != null) OpenProject(f);
+        return f != null && OpenProject(f);
     }
 
     private void OpenRecentProject(object? parameter)
@@ -2342,6 +2344,6 @@ public sealed partial class MainViewModel : ObservableObject
         Status = msg;
         Messages.Add(msg);
         Toasts.Show(ToastKind.Error, "Có lỗi", msg);
-        _dialogs.ShowMessage(msg);
+        _dialogs.ShowError(msg);
     }
 }

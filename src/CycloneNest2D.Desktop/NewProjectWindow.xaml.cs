@@ -6,7 +6,11 @@ namespace CycloneNest2D.Desktop;
 
 public partial class NewProjectWindow : Window
 {
-    public NewProjectWindow() => InitializeComponent();
+    public NewProjectWindow()
+    {
+        InitializeComponent();
+        UiMotion.AnimateDialog(this);
+    }
 
     internal (string Name, string Folder)? Selection { get; private set; }
 

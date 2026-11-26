@@ -4,6 +4,7 @@
         Title="Tạo dự án mới" Width="560" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource CardBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{StaticResource AppFont}" FontSize="14" UseLayoutRounding="True"
         FocusManager.FocusedElement="{Binding ElementName=ProjectNameBox}">
     <StackPanel Margin="24">
         <TextBlock Text="Tạo dự án mới" Style="{StaticResource SectionTitle}" Margin="0,0,0,18"/>

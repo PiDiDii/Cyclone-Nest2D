@@ -2,28 +2,28 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!-- ========== COLOR TOKENS (Dark Theme) ========== -->
-  <Color x:Key="PrimaryColor">#35C3BC</Color>
-  <Color x:Key="PrimaryDarkColor">#63D8D0</Color>
-  <Color x:Key="PrimaryLightColor">#82E2DC</Color>
-  <Color x:Key="AccentColor">#76A9FA</Color>
-  <Color x:Key="BgColor">#0C131B</Color>
-  <Color x:Key="SurfaceColor">#131E29</Color>
-  <Color x:Key="BorderColor">#2A3B4D</Color>
-  <Color x:Key="BorderHoverColor">#3B5268</Color>
-  <Color x:Key="TextPrimaryColor">#E9F0F7</Color>
-  <Color x:Key="TextSecondaryColor">#B1BFCE</Color>
-  <Color x:Key="TextMutedColor">#BAC9D8</Color>
-  <Color x:Key="SidebarBgColor">#101923</Color>
-  <Color x:Key="SidebarActiveBgColor">#10333B</Color>
-  <Color x:Key="DangerColor">#F87171</Color>
-  <Color x:Key="SuccessColor">#4ADE9A</Color>
-  <Color x:Key="WarningColor">#FBBF24</Color>
+  <Color x:Key="PrimaryColor">#3858DE</Color>
+  <Color x:Key="PrimaryDarkColor">#A6B9FF</Color>
+  <Color x:Key="PrimaryLightColor">#748EEB</Color>
+  <Color x:Key="AccentColor">#A6B9FF</Color>
+  <Color x:Key="BgColor">#111928</Color>
+  <Color x:Key="SurfaceColor">#182235</Color>
+  <Color x:Key="BorderColor">#2B3A56</Color>
+  <Color x:Key="BorderHoverColor">#52688F</Color>
+  <Color x:Key="TextPrimaryColor">#F0F4FF</Color>
+  <Color x:Key="TextSecondaryColor">#CBD7F2</Color>
+  <Color x:Key="TextMutedColor">#AFC0DF</Color>
+  <Color x:Key="SidebarBgColor">#172134</Color>
+  <Color x:Key="SidebarActiveBgColor">#253A68</Color>
+  <Color x:Key="DangerColor">#FF9AB1</Color>
+  <Color x:Key="SuccessColor">#73E2C2</Color>
+  <Color x:Key="WarningColor">#FFC782</Color>
 
   <!-- Core semantic brushes -->
   <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
   <SolidColorBrush x:Key="PrimaryDarkBrush" Color="{StaticResource PrimaryDarkColor}"/>
   <SolidColorBrush x:Key="PrimaryLightBrush" Color="{StaticResource PrimaryLightColor}"/>
-  <SolidColorBrush x:Key="OnPrimaryBrush" Color="#062B30"/>
+  <SolidColorBrush x:Key="OnPrimaryBrush" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
   <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}"/>
   <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
@@ -38,48 +38,60 @@
   <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
   <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
 
+  <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#2848CA"/>
+  <SolidColorBrush x:Key="SuccessTintBrush" Color="#194741"/>
+  <SolidColorBrush x:Key="SuccessTextBrush" Color="#9DF3D9"/>
+  <SolidColorBrush x:Key="VioletTintBrush" Color="#382D58"/>
+  <SolidColorBrush x:Key="VioletTextBrush" Color="#D9CBFF"/>
+  <SolidColorBrush x:Key="OnSuccessBrush" Color="#112A26"/>
+  <SolidColorBrush x:Key="MarkStrokeBrush" Color="#F5C477"/>
+
   <!-- Extended UI state brushes (Dark overrides) -->
-  <SolidColorBrush x:Key="IconStrokeBrush" Color="#B8C7D6"/>
-  <SolidColorBrush x:Key="IconFillBrush" Color="#B8C7D6"/>
-  <SolidColorBrush x:Key="CardBgBrush" Color="#131E29"/>
-  <SolidColorBrush x:Key="CardBgAltBrush" Color="#101A24"/>
-  <SolidColorBrush x:Key="CardBgHoverBrush" Color="#1B2B3A"/>
-  <SolidColorBrush x:Key="PartListBorderBrush" Color="#3D5267"/>
-  <SolidColorBrush x:Key="PartSelectionBgBrush" Color="#205653"/>
+  <SolidColorBrush x:Key="IconStrokeBrush" Color="#AFBFDD"/>
+  <SolidColorBrush x:Key="IconFillBrush" Color="#AFBFDD"/>
+  <SolidColorBrush x:Key="CardBgBrush" Color="#182235"/>
+  <SolidColorBrush x:Key="CardBgAltBrush" Color="#1B283D"/>
+  <SolidColorBrush x:Key="CardBgHoverBrush" Color="#22324E"/>
+  <SolidColorBrush x:Key="PartListBorderBrush" Color="#344662"/>
+  <SolidColorBrush x:Key="PartSelectionBgBrush" Color="#2A3E6A"/>
   <SolidColorBrush x:Key="PartSelectionTextBrush" Color="#FFFFFF"/>
-  <SolidColorBrush x:Key="PartSelectionBorderBrush" Color="#35C3BC"/>
-  <SolidColorBrush x:Key="AccentTintBrush" Color="#163B39"/>
-  <SolidColorBrush x:Key="AccentTintAltBrush" Color="#122E2D"/>
-  <SolidColorBrush x:Key="WindowBtnHoverBrush" Color="#1E3042"/>
-  <SolidColorBrush x:Key="WindowBtnPressedBrush" Color="#2D4A5E"/>
-  <SolidColorBrush x:Key="OverlayBgBrush" Color="#D90A121A"/>
-  <SolidColorBrush x:Key="OverlayCardBrush" Color="#192735"/>
-  <SolidColorBrush x:Key="FieldBgBrush" Color="#0D1721"/>
-  <SolidColorBrush x:Key="ProgressTrackBrush" Color="#24364A"/>
-  <SolidColorBrush x:Key="WarningBadgeBgBrush" Color="#422D08"/>
-  <SolidColorBrush x:Key="WarningBadgeBorderBrush" Color="#75520E"/>
-  <SolidColorBrush x:Key="WarningBadgeTextBrush" Color="#FFD66B"/>
-  <SolidColorBrush x:Key="StaleBadgeBgBrush" Color="#422D08"/>
-  <SolidColorBrush x:Key="StaleBadgeTextBrush" Color="#FFD66B"/>
-  <SolidColorBrush x:Key="DangerBtnBgBrush" Color="#3C1517"/>
-  <SolidColorBrush x:Key="DangerBtnBorderBrush" Color="#743033"/>
-  <SolidColorBrush x:Key="DangerTextBrush" Color="#FFAAAA"/>
-  <SolidColorBrush x:Key="CanvasGridMinorBrush" Color="#08FFFFFF"/>
-  <SolidColorBrush x:Key="CanvasGridMajorBrush" Color="#12FFFFFF"/>
+  <SolidColorBrush x:Key="PartSelectionBorderBrush" Color="#809BFF"/>
+  <SolidColorBrush x:Key="AccentTintBrush" Color="#263A65"/>
+  <SolidColorBrush x:Key="AccentTintAltBrush" Color="#202F4F"/>
+  <SolidColorBrush x:Key="WindowBtnHoverBrush" Color="#233452"/>
+  <SolidColorBrush x:Key="WindowBtnPressedBrush" Color="#2D4266"/>
+  <SolidColorBrush x:Key="OverlayBgBrush" Color="#C90A1220"/>
+  <SolidColorBrush x:Key="OverlayCardBrush" Color="#1C2A42"/>
+  <SolidColorBrush x:Key="FieldBgBrush" Color="#141F32"/>
+  <SolidColorBrush x:Key="ProgressTrackBrush" Color="#2A3853"/>
+  <SolidColorBrush x:Key="WarningBadgeBgBrush" Color="#422C1C"/>
+  <SolidColorBrush x:Key="WarningBadgeBorderBrush" Color="#765131"/>
+  <SolidColorBrush x:Key="WarningBadgeTextBrush" Color="#FFD39F"/>
+  <SolidColorBrush x:Key="StaleBadgeBgBrush" Color="#422C1C"/>
+  <SolidColorBrush x:Key="StaleBadgeTextBrush" Color="#FFD39F"/>
+  <SolidColorBrush x:Key="DangerBtnBgBrush" Color="#38243B"/>
+  <SolidColorBrush x:Key="DangerBtnBorderBrush" Color="#7D465F"/>
+  <SolidColorBrush x:Key="DangerTextBrush" Color="#FFB0C1"/>
+  <SolidColorBrush x:Key="CanvasGridMinorBrush" Color="#155C789C"/>
+  <SolidColorBrush x:Key="CanvasGridMajorBrush" Color="#385C789C"/>
 
 
   <!-- ===== Token bổ sung: thanh trên, thanh công cụ, canvas ===== -->
-  <SolidColorBrush x:Key="TopBarBgBrush" Color="#101923"/>
-  <SolidColorBrush x:Key="ToolbarBgBrush" Color="#111C26"/>
-  <SolidColorBrush x:Key="CanvasBgBrush" Color="#0C141D"/>
-  <SolidColorBrush x:Key="SheetFillBrush" Color="#131E29"/>
-  <SolidColorBrush x:Key="SheetBorderBrush" Color="#D8E5EF"/>
-  <SolidColorBrush x:Key="PartOutlineBrush" Color="#D1E6EA"/>
-  <SolidColorBrush x:Key="CanvasTextBrush" Color="#CFD8E3"/>
-  <SolidColorBrush x:Key="ThumbBgBrush" Color="#0D1721"/>
-  <SolidColorBrush x:Key="ProjectHeroBgBrush" Color="#172B3B"/>
+  <SolidColorBrush x:Key="TopBarBgBrush" Color="#172134"/>
+  <SolidColorBrush x:Key="ToolbarBgBrush" Color="#182235"/>
+  <SolidColorBrush x:Key="CanvasBgBrush" Color="#111C2D"/>
+  <SolidColorBrush x:Key="SheetFillBrush" Color="#1B2940"/>
+  <SolidColorBrush x:Key="SheetBorderBrush" Color="#849CC3"/>
+  <SolidColorBrush x:Key="PartOutlineBrush" Color="#C1D5F8"/>
+  <SolidColorBrush x:Key="CanvasTextBrush" Color="#B5C8EE"/>
+  <SolidColorBrush x:Key="ThumbBgBrush" Color="#142035"/>
+  <LinearGradientBrush x:Key="ProjectHeroBgBrush" StartPoint="0,0" EndPoint="1,0.35">
+    <GradientStop Color="#172848" Offset="0"/>
+    <GradientStop Color="#203F8A" Offset="0.72"/>
+    <GradientStop Color="#22407B" Offset="1"/>
+  </LinearGradientBrush>
   <SolidColorBrush x:Key="ProjectHeroTextBrush" Color="#F2F7FA"/>
-  <SolidColorBrush x:Key="ProjectHeroMutedBrush" Color="#B8C8D2"/>
-  <SolidColorBrush x:Key="ProjectHeroChipBrush" Color="#24495B"/>
+  <SolidColorBrush x:Key="ProjectHeroMutedBrush" Color="#DCE7FF"/>
+  <SolidColorBrush x:Key="ProjectHeroChipBrush" Color="#1D504C"/>
 
 </ResourceDictionary>

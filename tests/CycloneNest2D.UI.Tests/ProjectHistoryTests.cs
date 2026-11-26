@@ -55,7 +55,7 @@ public sealed class ProjectHistoryTests : IDisposable
     {
         var dialogs = new FakeDialogs { ProjectNameToCreate = "  Ca tháng 11  ", Folder = _folder };
         var vm = new MainViewModel(dialogs);
-        vm.NewProjectCommand.Execute(null);
+        Assert.True(vm.CreateNewProjectFromDialog());
 
         string project = Path.Combine(_folder, "Ca tháng 11.nest2d");
         Assert.Equal(project, vm.ProjectPath);
@@ -63,6 +63,31 @@ public sealed class ProjectHistoryTests : IDisposable
         Assert.False(vm.IsProjectDirty);
         Assert.True(File.Exists(Assert.Single(vm.ProjectGroups).Path));
         Assert.True(new MainViewModel(new FakeDialogs()).OpenProject(project));
+    }
+
+    [Fact]
+    public void StartupProjectDialogsRequireASuccessfulOpenOrCreate()
+    {
+        var dialogs = new FakeDialogs();
+        var vm = new MainViewModel(dialogs);
+        Assert.False(vm.OpenProjectDialog());
+        Assert.False(vm.CreateNewProjectFromDialog());
+        Assert.Null(vm.ProjectPath);
+
+        dialogs.OpenFile = Path.Combine(_folder, "invalid.nest2d");
+        File.WriteAllText(dialogs.OpenFile, "invalid project");
+        Assert.False(vm.OpenProjectDialog());
+        Assert.Null(vm.ProjectPath);
+        Assert.Contains("Không mở được dự án", Assert.Single(dialogs.Messages));
+
+        dialogs.Folder = _folder;
+        dialogs.ProjectNameToCreate = "Startup";
+        Assert.True(vm.CreateNewProjectFromDialog());
+        dialogs.OpenFile = vm.ProjectPath;
+
+        var reopened = new MainViewModel(dialogs);
+        Assert.True(reopened.OpenProjectDialog());
+        Assert.Equal(vm.ProjectPath, reopened.ProjectPath);
     }
 
     [Fact]

@@ -90,6 +90,7 @@ public interface IDialogService
     string? PickOpenFile(string title, string filter);
     void ShowMessage(string message);
     void ShowWarning(string message) => ShowMessage(message);
+    void ShowError(string message) => ShowMessage(message);
     bool Confirm(string message);
     bool ConfirmExport(string message) => Confirm(message);
 }

@@ -4,6 +4,7 @@
         Title="Thêm tấm thủ công" Width="475" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource CardBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{StaticResource AppFont}" FontSize="14" UseLayoutRounding="True"
         FocusManager.FocusedElement="{Binding ElementName=StockBox}">
     <StackPanel Margin="24">
         <TextBlock Text="Thêm tấm thủ công" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>

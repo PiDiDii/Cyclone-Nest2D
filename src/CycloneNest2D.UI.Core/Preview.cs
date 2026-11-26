@@ -17,6 +17,8 @@ public sealed class PreviewPart
     public string? InvalidReason { get; init; }
     /// <summary>Đa giác kín: tô theo quy tắc even-odd (lỗ tự trống).</summary>
     public IReadOnlyList<(double X, double Y)[]> Loops { get; init; } = Array.Empty<(double, double)[]>();
+    /// <summary>Đường khắc dấu đã chuyển sang tọa độ của tấm, chỉ dùng để hiển thị.</summary>
+    public IReadOnlyList<Seg> Marks { get; init; } = Array.Empty<Seg>();
     /// <summary>Có dùng hình thật không (false = chỉ hộp bao chữ nhật).</summary>
     public bool HasShape { get; init; }
 
@@ -38,6 +40,7 @@ public sealed class PreviewScene
     public double Spacing { get; init; }
     public IReadOnlyList<PreviewPart> Parts { get; init; } = Array.Empty<PreviewPart>();
     public string Title { get; init; } = "";
+    public bool HasMarks => Parts.Any(part => part.Marks.Count > 0);
 
     /// <summary>Chi tiết ở trên cùng tại điểm (mm), hoặc -1.</summary>
     public int HitTest(double x, double y)
@@ -108,6 +111,9 @@ public static class PreviewBuilder
                 IsRotated = p.IsRotated,
                 InvalidReason = invalidPlacements?.GetValueOrDefault(i),
                 Loops = loops,
+                Marks = p.Shape is { MarkSegments.Count: > 0 } shape
+                    ? shape.PlaceMarks(p.X, p.Y, p.Rotated).ToArray()
+                    : Array.Empty<Seg>(),
                 HasShape = shaped,
                 MaterialTest = ls,
             });

@@ -24,13 +24,14 @@ public sealed class StandardShapeLibraryWindow : Window
 
     public StandardShapeLibraryWindow(Window owner)
     {
+        UiMotion.AnimateDialog(this);
+        FontFamily = ThemePalette.AppFontFamily;
         Owner = owner;
         Title = "Thư viện mẫu";
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
         MinWidth = 430;
-        FontFamily = owner.FontFamily;
         FontSize = owner.FontSize;
         SetResourceReference(BackgroundProperty, "BgBrush");
 

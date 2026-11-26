@@ -1093,10 +1093,10 @@ public sealed class UiCoreRegressionTests
                   !x.Contains("DataGridCheckBoxColumn Header=\"Xoay\"") &&
                   !x.Contains("DataGridCheckBoxColumn Header=\"Lật\""),
                 "nút xem nhanh Part dùng icon, cột xoay/lật bị gỡ");
-            Check(x.Contains("Grid.Column=\"2\"") && x.Contains("Text=\"LAYER DXF\"") &&
-                  x.Contains("Text=\"Hình xem trước\"") && x.Contains("x:Name=\"PartPreview\"") &&
+            Check(x.Contains("Grid.Column=\"2\"") && x.Contains("Text=\"Layer DXF\"") &&
+                  x.Contains("Text=\"Xem chi tiết\"") && x.Contains("x:Name=\"PartPreview\"") &&
                   x.Contains("Click=\"OpenPartPreview_Click\""),
-                "vùng Part chia đôi: layer phía trên, preview phía dưới, có nút mở xem lớn");
+                "vùng bên phải có bản xem trước, nút mở xem lớn và danh sách layer");
             Check(theme.Contains("x:Key=\"CenteredEditor\"") &&
                   theme.Contains("<Setter Property=\"VerticalContentAlignment\" Value=\"Center\"/>") &&
                   x.Contains("EditingElementStyle=\"{StaticResource CenteredEditor}\""),
@@ -1135,25 +1135,24 @@ public sealed class UiCoreRegressionTests
             Check(!nestingTab.Descendants(wpf + "ComboBox").Any(combo =>
                       ((string?)combo.Attribute("SelectedItem"))?.Contains("SelectedProjectGroup", StringComparison.Ordinal) == true),
                 "bỏ bộ chọn nhóm vật liệu trùng trong tab Nesting");
-            Check(nestingTab.Descendants(wpf + "UniformGrid").All(grid => (string?)grid.Attribute("Grid.Row") != "1") &&
-                  nestingTab.Descendants(wpf + "TextBlock").Any(text => (string?)text.Attribute("Text") == "ĐÃ XẾP") &&
-                  nestingTab.Descendants(wpf + "TextBlock").Any(text => (string?)text.Attribute("Text") == "TẤM NHÓM"),
-                "đưa chỉ số nesting lên cùng hàng tiêu đề");
+            Check(nestingTab.Descendants(wpf + "UniformGrid").Any(grid =>
+                      (string?)grid.Attribute("Grid.Row") == "1" && (string?)grid.Attribute("Columns") == "4" &&
+                      grid.Descendants(wpf + "TextBlock").Any(text => (string?)text.Attribute("Text") == "Chi tiết đã xếp") &&
+                      grid.Descendants(wpf + "TextBlock").Any(text => (string?)text.Attribute("Text") == "Tấm trong nhóm")),
+                "chỉ số nesting nằm cùng nhau ngay dưới tiêu đề");
             Check(!nestingTab.Descendants(wpf + "Button").Any(button =>
                       ((string?)button.Attribute("Command"))?.Contains("RunCommand", StringComparison.Ordinal) == true) &&
                   doc.Descendants(wpf + "Button").Any(button =>
-                      (string?)button.Attribute("Content") == "Chạy Nesting" &&
+                      (string?)button.Attribute("AutomationProperties.Name") == "Chạy Nesting" &&
                       (string?)button.Attribute("Click") == "NestSelectedParts_Click"),
                 "nút Chạy Nesting nằm ở thanh đầu trang Chi tiết");
-            Check(nestingTab.Descendants(wpf + "UniformGrid").Any(grid =>
-                      (string?)grid.Attribute("Grid.Column") == "1" && (string?)grid.Attribute("Columns") == "4") &&
-                  nestingTab.Descendants(wpf + "ComboBox").Any(combo =>
+            Check(nestingTab.Descendants(wpf + "ComboBox").Any(combo =>
                       (string?)combo.Attribute("ItemsSource") == "{Binding SheetGroups}" &&
                       (string?)combo.Attribute("SelectedItem") == "{Binding SelectedSheetGroup, Mode=TwoWay}") &&
                   nestingTab.Descendants(wpf + "ListBox").Any(list =>
                       (string?)list.Attribute("ItemsSource") == "{Binding SelectedSheetGroup.Patterns}" &&
                       (string?)list.Attribute("SelectedItem") == "{Binding SelectedNestingPattern, Mode=TwoWay}"),
-                "chỉ số nằm trên một hàng và kết quả nesting gộp mẫu theo nhóm vật liệu/độ dày");
+                "kết quả nesting gộp mẫu theo nhóm vật liệu/độ dày");
             Check(doc.Descendants(wpf + "ProgressBar").Any(bar =>
                       ((string?)bar.Attribute("Value"))?.Contains("ProgressPercent", StringComparison.Ordinal) == true) &&
                   doc.Descendants(wpf + "TextBlock").Any(text =>
@@ -1174,14 +1173,16 @@ public sealed class UiCoreRegressionTests
             System.Xml.Linq.XNamespace xamlNs = "http://schemas.microsoft.com/winfx/2006/xaml";
             var partHeaderStyle = doc.Descendants(wpf + "Style").Single(style =>
                 (string?)style.Attribute(xamlNs + "Key") == "PartTableHeader");
-            Check(xaml.Contains("Width=\"3.5*\"") &&
+            Check(partsGrid.Ancestors(wpf + "Grid").Any(grid =>
+                      grid.Element(wpf + "Grid.ColumnDefinitions")?.Elements(wpf + "ColumnDefinition").Any(column =>
+                          (string?)column.Attribute("Width") == "*" && column.Attribute("MinWidth") != null) == true) &&
                   partHeaderStyle.Descendants(wpf + "Setter").Any(setter =>
                       (string?)setter.Attribute("Property") == "HorizontalContentAlignment" &&
                       (string?)setter.Attribute("Value") == "Center"),
                 "vùng bảng chi tiết rộng, layer/preview bên phải; tiêu đề cột căn giữa");
-            Check(partsGrid.Descendants(wpf + "DataGridColumn").Count() == 0 &&
-                  partsGrid.Descendants().Count(element =>
-                      element.Name.LocalName is "DataGridTextColumn" or "DataGridTemplateColumn" or "DataGridCheckBoxColumn") == 8,
+            var partColumns = partsGrid.Element(wpf + "DataGrid.Columns")!.Elements().ToArray();
+            Check(partColumns.Length == 8 &&
+                  partColumns.Any(column => (string?)column.Attribute("Header") == "Lật hình"),
                 "danh sách chi tiết có tám cột, gồm cột Lật hình");
             Check((string?)partsGrid.Attribute("GridLinesVisibility") == "All" &&
                   (string?)partsGrid.Attribute("HorizontalGridLinesBrush") == "{DynamicResource PartListBorderBrush}" &&
@@ -1193,22 +1194,24 @@ public sealed class UiCoreRegressionTests
                 panel.Descendants(wpf + "Button").Any(button => (string?)button.Attribute("Content") == "Chọn tất cả"));
             Check(selectionToolbar?.Descendants(wpf + "Button").Any(button => (string?)button.Attribute("Content") == "Bỏ chọn") == true,
                 "bộ đếm lựa chọn nằm trong hàng nút thao tác");
-            Check(!xaml.Contains("Chuột phải: thuộc tính · Delete: xóa dòng đã chọn", StringComparison.Ordinal) &&
-                  !partsGrid.Parent!.Parent!.Elements(wpf + "Grid").Any(grid =>
-                      (string?)grid.Attribute("Grid.Row") == "2"),
-                "đã bỏ toàn bộ dòng trạng thái/hướng dẫn dưới bảng");
-            Check(new[] { "48", "280", "280", "100", "100", "100", "*" }.SequenceEqual(
-                      partsGrid.Descendants().Where(element =>
-                          element.Name.LocalName is "DataGridTextColumn" or "DataGridTemplateColumn")
-                          .Select(column => (string?)column.Attribute("Width"))) &&
-                  (string?)partsGrid.Attribute("FontSize") == "12.5" &&
+            var partFooter = partsGrid.Parent!.Parent!.Elements(wpf + "Border").Single(border =>
+                (string?)border.Attribute(xamlNs + "Name") == "PartListFooter");
+            Check((string?)partFooter.Attribute("Grid.Row") == "2" &&
+                  partFooter.Descendants(wpf + "Run").Any(run =>
+                      (string?)run.Attribute("Text") == "{Binding Parts.Count, Mode=OneWay}") &&
+                  partFooter.Descendants(wpf + "Run").Any(run =>
+                      (string?)run.Attribute("Text") == "{Binding PlacedCount, Mode=OneWay}"),
+                "chân bảng hiển thị số dòng và số chi tiết đã xếp");
+            Check(partColumns.Count(column =>
+                      ((string?)column.Attribute("Width"))?.EndsWith('*') == true && column.Attribute("MinWidth") != null) >= 2 &&
                   (string?)partsGrid.Attribute("BorderThickness") == "1.5" &&
                   partsGrid.Descendants(wpf + "Setter").Any(setter =>
                       (string?)setter.Attribute("Property") == "HorizontalContentAlignment" &&
                       (string?)setter.Attribute("Value") == "Center") &&
-                  (double?)partHeaderStyle.Descendants(wpf + "Setter").First(setter =>
-                      (string?)setter.Attribute("Property") == "FontSize").Attribute("Value") > 12.5,
-                "cột Part cố định theo bố cục, nội dung căn giữa, viền rõ và tiêu đề lớn hơn chữ trong dòng");
+                  partHeaderStyle.Descendants(wpf + "Setter").Any(setter =>
+                      (string?)setter.Attribute("Property") == "FontWeight" &&
+                      (string?)setter.Attribute("Value") == "SemiBold"),
+                "cột tên và ghi chú co giãn, ô căn giữa, tiêu đề phân biệt bằng độ đậm");
             string mainWindowCode = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "MainWindow.xaml.cs"));
             string partAlignmentCode = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "PartGridAlignmentSettings.cs"));
             Check(mainWindowCode.Contains("row.ThicknessText.Trim().Replace(',', '.')", StringComparison.Ordinal) &&

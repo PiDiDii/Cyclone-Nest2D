@@ -4,15 +4,24 @@ namespace CycloneNest2D.Desktop;
 
 public partial class ProjectWelcomeWindow : Window
 {
-    public ProjectWelcomeWindow() => InitializeComponent();
+    private readonly Func<bool> _openProject;
+    private readonly Func<bool> _createProject;
 
-    internal bool CreateRequested { get; private set; }
+    internal ProjectWelcomeWindow(Func<bool> openProject, Func<bool> createProject)
+    {
+        _openProject = openProject;
+        _createProject = createProject;
+        InitializeComponent();
+        UiMotion.AnimateDialog(this);
+    }
 
-    private void OpenProject_Click(object sender, RoutedEventArgs e) => DialogResult = true;
+    private void OpenProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (_openProject()) DialogResult = true;
+    }
 
     private void NewProject_Click(object sender, RoutedEventArgs e)
     {
-        CreateRequested = true;
-        DialogResult = false;
+        if (_createProject()) DialogResult = true;
     }
 }

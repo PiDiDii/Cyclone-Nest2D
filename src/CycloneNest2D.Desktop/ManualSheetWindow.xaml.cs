@@ -8,6 +8,7 @@ public partial class ManualSheetWindow : Window
     public ManualSheetWindow(IReadOnlyList<SheetPreset> presets)
     {
         InitializeComponent();
+        UiMotion.AnimateDialog(this);
         StockBox.ItemsSource = presets;
         StockBox.SelectedIndex = 0;
     }

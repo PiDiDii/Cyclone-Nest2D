@@ -18,6 +18,8 @@ Cyclone Nest2D dùng .NET 10. Desktop nhắm `net10.0-windows` và dùng WPF. Co
 
 Phụ thuộc chính đi theo chiều `Desktop → UI.Core → Core`. UI Core nhận `IDialogService` để workflow có thể được kiểm tra với hộp thoại giả lập. `Preview UI.cmd` và `Package Project.cmd` chạy từ thư mục gốc. `artifacts` chứa đầu ra biên dịch, gói cài và kết quả đo.
 
+Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `DesignSystem.Dark.xaml` thay các màu khi người dùng chuyển sang chế độ tối. `ThemePalette` cung cấp cọ cho các bản xem trước tự vẽ. `UiMotion` dùng hiệu ứng ngắn khi chuyển tab, mở hộp thoại hoặc hiện thông báo và đọc tùy chọn hiệu ứng của Windows. `SheetView` lấy nét Mark đã chuyển sang tọa độ tấm từ `PreviewPart.Marks` để vẽ nét đứt trong bản xem trước.
+
 ## Nhập DXF và trạng thái layer
 
 `PartManagementService` điều phối nhập file, thư mục và metadata tên. Các trường `T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN` và `_norot` được tách trong `DxfReader`. Catalog trong `NestSettings.SheetPresets` là nguồn đối chiếu vật liệu, độ dày và khổ.
@@ -47,7 +49,7 @@ DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được n
 
 ### Chỉnh bản xếp và lịch sử
 
-`SheetView` chuyển chuột/phím thành tọa độ và thao tác. `ManualPlacementService` xác minh di chuyển theo bước hoặc tới vật cản. Khi kéo, xoay hay lật, vị trí chưa hợp lệ có thể được giữ để chỉnh tiếp và được đánh dấu trong scene. `Validator` chạy lại trước xuất. Chỉnh sửa đánh dấu tấm tương ứng qua `SheetResult.IsModified`.
+`SheetView` chuyển chuột/phím thành tọa độ và thao tác. Với phím mũi tên, `ManualPlacementService` dùng `PlacementSweep` kiểm tra vùng các đường biên đi qua khi tịnh tiến. Khi một chi tiết trong nhóm gặp vật cản, cả nhóm dừng cùng lúc. `Validator.CheckPlacement` kiểm tra lại vị trí cuối trước khi ghi. Khi kéo, xoay hay lật, vị trí chưa hợp lệ có thể được giữ để chỉnh tiếp và được đánh dấu trong scene. `Validator` chạy lại trước xuất. Chỉnh sửa đánh dấu tấm tương ứng qua `SheetResult.IsModified`.
 
 `MainViewModel.NestingHistory.cs` lưu tối đa 30 bước undo/redo bằng snapshot của bản xếp, vị trí, tấm và placement được chọn, cờ chỉnh sửa và lỗi vị trí. Lịch sử chỉ ở trong phiên của nhóm đang làm việc. Việc đổi nhóm/dự án, đổi dữ liệu chi tiết hay thêm kết quả nesting tự động bắt đầu lịch sử mới. Lưu dự án giữ bố trí hiện tại.
 

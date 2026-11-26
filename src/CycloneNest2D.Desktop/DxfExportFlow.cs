@@ -10,13 +10,13 @@ internal static class DxfExportFlow
         if (!model.IsIdle) return;
         if (model.GetDxfExportBlockReason() is { } reason)
         {
-            MessageBox.Show(owner, reason, "Không thể xuất DXF", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(owner, "Không thể xuất DXF", reason);
             return;
         }
         if (model.SelectedSheetGroup is not { } group)
         {
-            MessageBox.Show(owner, "Hãy chọn nhóm vật liệu và độ dày trước khi xuất DXF.",
-                "Chưa chọn nhóm", MessageBoxButton.OK, MessageBoxImage.Information);
+            ConfirmationDialog.Inform(owner, "Chưa chọn nhóm",
+                "Hãy chọn nhóm vật liệu và độ dày trước khi xuất DXF.");
             return;
         }
         var dialog = new DxfExportDialog(model.SheetGroups.ToList(), group)

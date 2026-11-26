@@ -35,6 +35,8 @@ internal sealed class DxfExportDialog : Window
 
     public DxfExportDialog(IReadOnlyList<NestingSheetGroup> groups, NestingSheetGroup? selectedGroup)
     {
+        UiMotion.AnimateDialog(this);
+        FontFamily = ThemePalette.AppFontFamily;
         Title = "Xuất Nest — DXF";
         Width = 1400; Height = 900; MinWidth = 1180; MinHeight = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -151,7 +153,7 @@ internal sealed class DxfExportDialog : Window
         previewFooter.Children.Add(_showPreview);
         var navigation = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var prev = Button("‹", false); prev.Width = 34; prev.ToolTip = "Tấm trước"; prev.Click += (_, _) => SetSheet(_sheetIndex - 1);
-        _pageCount = new TextBlock { Text = "1 / 1", Width = 190, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("#33445B") };
+        _pageCount = new TextBlock { Text = "1 / 1", Width = 190, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Foreground = ThemePalette.Brush("TextSecondaryBrush", Colors.DimGray) };
         var next = Button("›", false); next.Width = 34; next.ToolTip = "Tấm tiếp theo"; next.Click += (_, _) => SetSheet(_sheetIndex + 1);
         navigation.Children.Add(prev); navigation.Children.Add(_pageCount); navigation.Children.Add(next);
         Grid.SetColumn(navigation, 2); previewFooter.Children.Add(navigation);
@@ -190,9 +192,8 @@ internal sealed class DxfExportDialog : Window
                 largeMinWidth >= smallMaxWidth;
             if (!valid)
             {
-                MessageBox.Show(this,
-                    "Độ rộng cầu và ngưỡng kích thước phải lớn hơn 0; tổng số cầu từ 1 đến 1000. Ngưỡng contour lớn phải lớn hơn hoặc bằng ngưỡng contour nhỏ.",
-                    "Thông số micro-joint không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ConfirmationDialog.Warn(this, "Thông số micro-joint không hợp lệ",
+                    "Độ rộng cầu và ngưỡng kích thước phải lớn hơn 0. Tổng số cầu từ 1 đến 1000. Ngưỡng contour lớn phải lớn hơn hoặc bằng ngưỡng contour nhỏ.");
                 return;
             }
         }
@@ -200,8 +201,8 @@ internal sealed class DxfExportDialog : Window
         string markLayer = _markLayer.Text.Trim();
         if (!DxfExportOptions.AreProductionLayerNamesValid(cutLayer, markLayer))
         {
-            MessageBox.Show(this, "Nhập hai tên layer khác nhau, từ 1 đến 31 ký tự. Tránh ký tự dành riêng của DXF và tên 0.",
-                "Tên layer không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Tên layer không hợp lệ",
+                "Nhập hai tên layer khác nhau, từ 1 đến 31 ký tự. Tránh ký tự dành riêng của DXF và tên 0.");
             return;
         }
         Options = new DxfExportOptions

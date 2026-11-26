@@ -67,9 +67,12 @@ public sealed class SheetView : FrameworkElement
     private Point _selectionBoxStart, _selectionBoxEnd;
     private double _lastW = -1, _lastH = -1;
     private readonly Dictionary<int, Geometry> _geo = new();
+    private readonly Dictionary<int, Geometry> _marks = new();
     private readonly HashSet<int> _selectedIndices = new();
     private static readonly Brush[] Fills = BuildFills();
     private static readonly Brush[] SelectedFills = BuildFills(0.85);
+    private static readonly Brush[] DarkFills = BuildFills(0.62);
+    private static readonly Brush[] DarkSelectedFills = BuildFills(0.72);
 
     private int _hover = -1;
     private Point _mouse;
@@ -86,6 +89,7 @@ public sealed class SheetView : FrameworkElement
     private PartItem? _dropPreviewSource;
     private PreviewPart? _dropPreviewPart;
     private Geometry? _dropPreviewGeometry;
+    private Geometry? _dropPreviewMarks;
     private Point _dropPreviewCenter;
     private string? _dropPreviewError;
 
@@ -121,9 +125,17 @@ public sealed class SheetView : FrameworkElement
     private void SceneChanged()
     {
         _geo.Clear();
+        _marks.Clear();
         var s = Scene;
         if (s != null)
-            foreach (var p in s.Parts) _geo[p.Index] = BuildGeometry(p);
+        {
+            foreach (var p in s.Parts)
+            {
+                _geo[p.Index] = BuildGeometry(p);
+                if (p.Marks.Count > 0)
+                    _marks[p.Index] = MarkDrawing.Build(p.Marks);
+            }
+        }
         _hover = -1;
         CancelDrag();
         SyncSelectionFromModel();
@@ -201,6 +213,7 @@ public sealed class SheetView : FrameworkElement
             _dropPreviewSource = null;
             _dropPreviewPart = null;
             _dropPreviewGeometry = null;
+            _dropPreviewMarks = null;
             _dropPreviewError = null;
             InvalidateVisual();
             return;
@@ -211,6 +224,7 @@ public sealed class SheetView : FrameworkElement
             _dropPreviewSource = part;
             _dropPreviewPart = null;
             _dropPreviewGeometry = null;
+            _dropPreviewMarks = null;
             if (part.IsValid)
             {
                 var definition = part.ToDefinition();
@@ -221,6 +235,8 @@ public sealed class SheetView : FrameworkElement
                     new SheetDefinition(definition.Width, definition.Height, 0, 0)).Parts.Single();
                 _dropPreviewPart = preview;
                 _dropPreviewGeometry = BuildGeometry(preview);
+                if (preview.Marks.Count > 0)
+                    _dropPreviewMarks = MarkDrawing.Build(preview.Marks);
             }
         }
 
@@ -360,11 +376,16 @@ public sealed class SheetView : FrameworkElement
         }
 
         var outline = ThemePalette.Brush("PartOutlineBrush", Color.FromRgb(0x20, 0x20, 0x20));
+        bool dark = ThemePalette.IsDark;
+        var normalFills = dark ? DarkFills : Fills;
+        var selectedFills = dark ? DarkSelectedFills : SelectedFills;
         double thin = 1.2 / _zoom, thick = 2.6 / _zoom;
         var invalid = new SolidColorBrush(Color.FromArgb(0xC0, 0xE0, 0x30, 0x30));
-        var selPen = new Pen(new SolidColorBrush(Color.FromRgb(0xFF, 0x6A, 0x00)), thick);
-        var hoverPen = new Pen(new SolidColorBrush(Color.FromRgb(0x00, 0x66, 0xCC)), thick);
+        var selPen = ThemePalette.Pen("WarningBrush", Colors.DarkOrange, thick);
+        var hoverPen = ThemePalette.Pen("PartSelectionBorderBrush", Colors.RoyalBlue, thick);
         var normalPen = new Pen(outline, thin);
+        var markPen = ThemePalette.Pen("MarkStrokeBrush", Colors.SaddleBrown, thin);
+        markPen.DashStyle = DashStyles.Dash;
 
         dc.PushTransform(new MatrixTransform(_zoom, 0, 0, -_zoom, _ox, _oy + H * _zoom));
         foreach (var p in s.Parts)
@@ -375,8 +396,10 @@ public sealed class SheetView : FrameworkElement
             var pen = p.InvalidReason != null
                 ? new Pen(Brushes.Red, thick)
                 : selected ? selPen : p.Index == _hover ? hoverPen : normalPen;
-            var fills = selected ? SelectedFills : Fills;
+            var fills = selected ? selectedFills : normalFills;
             dc.DrawGeometry(p.InvalidReason == null ? fills[p.ColorIndex % fills.Length] : invalid, pen, g);
+            if (_marks.TryGetValue(p.Index, out var marks))
+                dc.DrawGeometry(null, markPen, marks);
         }
         if (_dragMoved)
         {
@@ -384,8 +407,10 @@ public sealed class SheetView : FrameworkElement
             foreach (var dragged in s.Parts.Where(p => _selectedIndices.Contains(p.Index)))
             {
                 if (!_geo.TryGetValue(dragged.Index, out var geometry)) continue;
-                dc.DrawGeometry(_dragError == null ? SelectedFills[dragged.ColorIndex % SelectedFills.Length] : invalid,
+                dc.DrawGeometry(_dragError == null ? selectedFills[dragged.ColorIndex % selectedFills.Length] : invalid,
                                 _dragError == null ? selPen : new Pen(Brushes.Red, thick), geometry);
+                if (_marks.TryGetValue(dragged.Index, out var marks))
+                    dc.DrawGeometry(null, markPen, marks);
             }
             dc.Pop();
         }
@@ -395,9 +420,11 @@ public sealed class SheetView : FrameworkElement
                 _dropPreviewCenter.X - _dropPreviewPart.Width / 2,
                 _dropPreviewCenter.Y - _dropPreviewPart.Height / 2));
             dc.DrawGeometry(
-                _dropPreviewError == null ? Fills[_dropPreviewPart.ColorIndex % Fills.Length] : invalid,
+                _dropPreviewError == null ? normalFills[_dropPreviewPart.ColorIndex % normalFills.Length] : invalid,
                 _dropPreviewError == null ? selPen : new Pen(Brushes.Red, thick),
                 _dropPreviewGeometry);
+            if (_dropPreviewMarks != null)
+                dc.DrawGeometry(null, markPen, _dropPreviewMarks);
             dc.Pop();
         }
         dc.Pop();
@@ -510,7 +537,7 @@ public sealed class SheetView : FrameworkElement
                 return;
             }
             if (!_selectedIndices.Contains(idx)) SetSelection(new[] { idx }, idx);
-            else if (SelectedIndex != idx) SetSelection(_selectedIndices, idx);
+            else if (SelectedIndex != idx) SetSelection(_selectedIndices.ToArray(), idx);
             if (e.ClickCount == 2) { Model?.RotateSelectedAt(w.X, w.Y); return; }
             var part = s.Parts.FirstOrDefault(q => q.Index == idx);
             if (part == null || Model == null || !Model.IsIdle) return;

@@ -117,7 +117,7 @@ public static class Validator
     }
 
     /// <summary>Đường biên thật của chi tiết đã đặt; nếu contour không tin cậy, caller phải từ chối phép kiểm tra.</summary>
-    private static LoopSet LoopsOf(Placement p, Dictionary<Placement, LoopSet> cache)
+    internal static LoopSet LoopsOf(Placement p, Dictionary<Placement, LoopSet> cache)
     {
         if (cache.TryGetValue(p, out var ls)) return ls;
 

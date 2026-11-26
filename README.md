@@ -13,12 +13,20 @@ Cyclone Nest2D là ứng dụng desktop Windows để bố trí chi tiết tấm
 
 MSI 1.0.13 hiện chưa ký số.
 
+### Phát hành bộ cài trên GitHub
+
+1. Trước mỗi bản phát hành mới, cập nhật `Version` và `AssemblyInformationalVersion` trong `src/CycloneNest2D.Desktop/CycloneNest2D.Desktop.csproj`, cùng số phiên bản và ngày kỳ vọng trong `UiCoreRegressionTests.cs`. Dùng cùng số cho MSI và tag Git, ví dụ MSI `1.0.14` đi với tag `v1.0.14`.
+2. Build Release, chạy các kiểm thử và thử bộ cài trên Windows x64. Kiểm tra cả cài mới, nâng cấp từ phiên bản nội bộ đang dùng và gỡ cài đặt.
+3. Commit và đẩy đúng mã nguồn đã kiểm tra lên GitHub. Từ bản mã nguồn đó, chạy `Package Project.cmd` để tạo MSI.
+4. Trong repository, vào **Releases → Draft a new release**, chọn tag trỏ tới commit đã kiểm tra, điền phần thay đổi và đính kèm file MSI từ `artifacts/installer`. Chọn **Save draft** để lưu nháp hoặc **Publish release** khi sẵn sàng phân phối. [Hướng dẫn của GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
+
 ## Dự án và cấu hình
 
-- Ứng dụng bắt đầu ở **Tổng quan**. Khi mở từ biểu tượng, chọn **Mở dự án cũ** hoặc **Tạo dự án mới** ở cửa sổ chào. Các dự án từng mở hoặc lưu xuất hiện trong **Dự án gần đây** trên máy đó.
+- Ứng dụng mở ở chế độ phóng to. Để vào **Tổng quan**, hãy **Mở dự án cũ** hoặc **Tạo dự án mới** thành công. Nếu hủy chọn tệp hoặc hủy tạo dự án, ứng dụng trở về cửa sổ chào. Đóng cửa sổ chào sẽ thoát ứng dụng. Các dự án từng mở hoặc lưu xuất hiện trong **Dự án gần đây** trên máy đó.
 - Khi tạo dự án, nhập tên và đường dẫn lưu. Nút **Chọn…** mở thư mục, còn **Xác nhận** tạo dự án. Màn hình phía sau được làm mờ trong khi chọn file mở hoặc thư mục lưu.
 - Nút **+** bên trái chữ **Nhóm** tạo nhóm vật liệu. Mỗi nhóm có danh sách chi tiết, thiết lập và kết quả nesting riêng. **Ctrl+S** mở hộp xác nhận trước khi lưu.
 - Thanh tiêu đề hiển thị giờ, phút, giây và ngày theo máy Windows, ngay bên trái nút đổi giao diện.
+- Giao diện Cobalt & Mint có chế độ sáng và tối. Khi Windows bật hiệu ứng động, ứng dụng dùng chuyển cảnh ngắn khi đổi tab, mở hộp thoại và hiển thị thông báo.
 - Sao chép cả file `.nest2d`, thư mục `<tên dự án>.data` và các DXF nguồn khi chuyển dự án. Các tham chiếu tương đối đến DXF phải tiếp tục trỏ đến đúng file.
 - Vào **Thiết lập → Chia sẻ cấu hình** để xuất hoặc nhập file JSON chứa thông số nesting, danh mục khổ tấm, giao diện sáng/tối, căn cột và tùy chọn xem PDF. Dự án, bản vẽ nguồn và danh sách dự án gần đây được lưu riêng.
 
@@ -45,7 +53,7 @@ Số thứ tự nằm bên trái tên layer. Chọn trạng thái bằng danh s�
 1. Trong **Chi tiết**, chọn các dòng cần xếp rồi bấm **Chạy Nesting** hoặc **F5**. Để xếp toàn bộ danh sách, dùng **Chọn tất cả** trước. Mỗi lượt lấy số bản còn thiếu của các dòng đã chọn và thêm tấm mới vào kết quả.
 2. Cột **Số lượng** hiện số bản đã xếp trên tổng cần xếp, ví dụ `3/8`. Có thể đổi tổng nếu tổng mới ít nhất bằng số đã xếp. **Lật hình** áp dụng cho từng dòng trước khi xếp.
 3. Khi xóa dòng hoặc sửa thuộc tính của chi tiết đã xếp, hộp xác nhận liệt kê các bản xếp bị ảnh hưởng. Sau khi xác nhận, tất cả bản sao của chi tiết đó được gỡ khỏi các tấm liên quan và vị trí các chi tiết khác được giữ nguyên.
-4. Trong **Nesting**, kéo chi tiết để đặt hoặc dời. Dùng **R** để xoay, **M** để lật, **Delete** để xóa vị trí đã chọn, phím mũi tên để đẩy đến vật cản và **Shift + mũi tên** để dịch 1 mm. **Ctrl+Z** hoàn tác và **Ctrl+Y** làm lại chỉnh sửa bản xếp trong phiên hiện tại, tối đa 30 bước.
+4. Trong **Nesting**, kéo chi tiết để đặt hoặc dời. Dùng **R** để xoay, **M** để lật và **Delete** để xóa vị trí đã chọn. Phím mũi tên đẩy cả vùng chọn đến vật cản đầu tiên hoặc lề tấm. **Shift + mũi tên** dịch đúng 1 mm khi cả quãng đường đủ trống. **Ctrl+Z** hoàn tác và **Ctrl+Y** làm lại chỉnh sửa bản xếp trong phiên hiện tại, tối đa 30 bước.
 5. Nhấp chuột phải trong **Kết quả Nesting** và chọn **Thêm tấm thủ công**. Hộp chọn hiển thị các khổ trong danh mục phù hợp với vật liệu, độ dày và kích thước của chi tiết còn cần xếp.
 
 Tấm đã xếp giữ lề và khe hở tại thời điểm tạo. Thay đổi trong **Thiết lập** áp dụng cho các tấm được tạo sau đó.

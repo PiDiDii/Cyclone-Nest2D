@@ -52,7 +52,13 @@ public sealed class ApplicationWorkflowTests : IDisposable
         var placed = Assert.Single(sheet.Placements);
         var transformedMark = Assert.IsType<LineSeg>(Assert.Single(placed.Shape!.MarkSegments));
         Assert.Equal((26d, 52d, 21d, 43d), (transformedMark.X1, transformedMark.Y1, transformedMark.X2, transformedMark.Y2));
-        Assert.Single(Assert.Single(PreviewBuilder.Build(sheet, reopened.ResultSheet!).Parts).Loops);
+        var scene = PreviewBuilder.Build(sheet, reopened.ResultSheet!);
+        Assert.True(scene.HasMarks);
+        var preview = Assert.Single(scene.Parts);
+        Assert.Single(preview.Loops);
+        var previewMark = Assert.IsType<LineSeg>(Assert.Single(preview.Marks));
+        Assert.Equal((placed.X + 26, placed.Y + 52, placed.X + 21, placed.Y + 43),
+            (previewMark.X1, previewMark.Y1, previewMark.X2, previewMark.Y2));
 
         reopened.ExportDxf(new DxfExportOptions
         {

@@ -4,15 +4,13 @@
         Title="Bắt đầu với Cyclone Nest2D"
         Width="680" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{DynamicResource CardBgBrush}">
+        Background="{DynamicResource CardBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{StaticResource AppFont}" FontSize="14" UseLayoutRounding="True">
     <StackPanel Margin="30">
         <Border Background="{DynamicResource ProjectHeroBgBrush}" CornerRadius="14" Padding="26" Margin="0,0,0,22">
             <StackPanel>
-                <Border Width="44" Height="44" CornerRadius="10" Background="{DynamicResource PrimaryBrush}"
-                        HorizontalAlignment="Left" Margin="0,0,0,18">
-                    <Path Data="{StaticResource IcNesting}" Style="{StaticResource Ico}" Stroke="{DynamicResource OnPrimaryBrush}"
-                          Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
+                <Image Width="44" Height="44" HorizontalAlignment="Left" Margin="0,0,0,18"
+                       Source="pack://application:,,,/CycloneNest2D;component/Assets/CycloneNest.ico"/>
                 <TextBlock Text="Chào mừng đến với Cyclone Nest2D" FontSize="27" FontWeight="Bold"
                            Foreground="{DynamicResource ProjectHeroTextBrush}" TextWrapping="Wrap"/>
                 <TextBlock Text="Mở một dự án đã lưu hoặc tạo dự án mới."

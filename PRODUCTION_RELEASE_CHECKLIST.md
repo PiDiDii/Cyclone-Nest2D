@@ -6,7 +6,9 @@ Dùng checklist này cho từng ứng viên phát hành Windows x64. Gắn kết
 
 Bản Desktop dùng .NET 10 và lưu lề, khe hở riêng cho từng tấm ở schema 7. Bộ cài Windows x64 tự chứa runtime nằm ở `artifacts/installer/CycloneNest2D-1.0.13-win-x64.msi`.
 
-Đã publish Windows x64 và chạy đạt 179 kiểm thử hồi quy ngoài giao diện, gồm 71 Core và 108 UI Core. Bảng MSI đã được kiểm tra về phạm vi nâng cấp, lối mở Start, đăng ký ứng dụng và các thao tác gỡ. WiX báo cảnh báo ICE61 do MSI cho phép thay bản cũ cùng số phiên bản. Cài, nâng cấp và gỡ thực tế trên Windows thử nghiệm vẫn cần nghiệm thu.
+Ngày 26/11/2026, bản làm việc chứa sửa lỗi di chuyển bằng phím mũi tên đã build Release và đạt 188 kiểm thử ngoài giao diện, gồm 71 Core và 117 UI Core. Các ca mới bao gồm DXF T01, khe hở 0 và 2 mm, di chuyển nhóm qua vật cản mỏng và dịch chi tiết trong lỗ.
+
+Đã tạo MSI Windows x64 tại máy phát triển và đọc lại phiên bản 1.0.13 cùng bảng nâng cấp. SHA-256 của bộ cài lần này là `71444020D12038052D3EC9EB49DEAAFACE111C375F4273C62BD641E2B695AAB7`. Cần nghiệm thu giao diện, cài mới, nâng cấp và gỡ trên Windows thử nghiệm, cùng đầu ra trên CAM đích trước khi phát hành chính thức.
 
 ## 1. Chọn phiên bản và kiểm tra mã
 

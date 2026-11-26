@@ -26,6 +26,8 @@ internal sealed class PdfExportOptionsWindow : Window
     public PdfExportOptionsWindow(NestingReportDocument report, NestingPageOrientation orientation, NestingPageLayout layout,
         ReportPreviewPreferences preferences)
     {
+        UiMotion.AnimateDialog(this);
+        FontFamily = ThemePalette.AppFontFamily;
         _report = report;
         _orientation = orientation;
         _layout = layout;
@@ -122,8 +124,8 @@ internal sealed class PdfExportOptionsWindow : Window
              !int.TryParse(_toBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out to) ||
              from < 1 || to < from || to > _pageCount))
         {
-            MessageBox.Show(this, $"Nhập khoảng trang hợp lệ từ 1 đến {_pageCount}; trang bắt đầu phải nhỏ hơn hoặc bằng trang kết thúc.",
-                "Khoảng trang không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConfirmationDialog.Warn(this, "Khoảng trang không hợp lệ",
+                $"Chọn trang từ 1 đến {_pageCount}. Trang bắt đầu phải nhỏ hơn hoặc bằng trang kết thúc.");
             return;
         }
 

@@ -41,6 +41,8 @@ internal sealed class ReportPreviewWindow : Window
 
     public ReportPreviewWindow(NestingReportDocument report, Func<string?> getExportBlockReason)
     {
+        UiMotion.AnimateDialog(this);
+        FontFamily = ThemePalette.AppFontFamily;
         _getExportBlockReason = getExportBlockReason;
         _allReports = report;
         _materialGroupBox = ComboBox(report.MaterialGroups.Select(group => (group.Label, group)), 205);
@@ -383,23 +385,22 @@ internal sealed class ReportPreviewWindow : Window
             Filter = "PDF (*.pdf)|*.pdf",
             DefaultExt = ".pdf",
             AddExtension = true,
-            FileName = BuildDefaultPdfFileName(),
-            OverwritePrompt = true
+            FileName = BuildDefaultPdfFileName()
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (WpfDialogService.PickSavePath(this, dialog) is not { } path) return;
         try
         {
             var pages = NestingReportPagePlan.SelectPages(_pages, selection.PageSelection, selection.FromPage, selection.ToPage);
             if (!ConfirmOutput(pages, "Xuất PDF", "Xuất tiếp")) return;
-            PdfReportWriter.Write(_report, dialog.FileName, _orientation, _layout, _partLabel,
+            PdfReportWriter.Write(_report, path, _orientation, _layout, _partLabel,
                 selection.PageSelection, selection.FromPage, selection.ToPage);
-            ExportedPath = dialog.FileName;
-            MessageBox.Show(this, $"Đã tạo PDF hợp lệ:\n{dialog.FileName}", "Xuất PDF thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+            ExportedPath = path;
+            ConfirmationDialog.Inform(this, "Xuất PDF thành công", $"Đã tạo PDF tại:\n{path}");
             DialogResult = true;
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Không tạo được PDF: " + ex.Message, "Lỗi xuất PDF", MessageBoxButton.OK, MessageBoxImage.Error);
+            ConfirmationDialog.Error(this, "Lỗi xuất PDF", "Không tạo được PDF: " + ex.Message);
         }
     }
 
@@ -414,7 +415,7 @@ internal sealed class ReportPreviewWindow : Window
                 confirmButton))
             return false;
         if (_getExportBlockReason() is not { } reason) return true;
-        MessageBox.Show(this, reason, $"Không thể {action.ToLowerInvariant()}", MessageBoxButton.OK, MessageBoxImage.Warning);
+        ConfirmationDialog.Warn(this, $"Không thể {action.ToLowerInvariant()}", reason);
         return false;
     }
 
@@ -468,7 +469,7 @@ internal sealed class ReportPreviewWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Không thể in báo cáo: " + ex.Message, "Lỗi in", MessageBoxButton.OK, MessageBoxImage.Error);
+            ConfirmationDialog.Error(this, "Lỗi in", "Không thể in báo cáo: " + ex.Message);
         }
     }
 

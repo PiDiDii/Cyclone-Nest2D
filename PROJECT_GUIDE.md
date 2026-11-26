@@ -24,6 +24,8 @@ Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `Desi
 
 `PartManagementService` điều phối nhập file, thư mục và metadata tên. Các trường `T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN` và `_norot` được tách trong `DxfReader`. Catalog trong `NestSettings.SheetPresets` là nguồn đối chiếu vật liệu, độ dày và khổ.
 
+`CombinedDrawing` gom các cụm chữ và hình theo tọa độ của bản vẽ tổng. `CombinedDrawingWindow` cho người dùng sửa nhãn và liên kết. Sau khi xác nhận, `PartManagementService.ExtractDrawing` dùng netDxf (MIT) ghi tài liệu CAD chỉnh sửa được cho từng hình theo đơn vị mm, giữ layer nguồn rồi nạp thành `PartItem` và dò khổ tấm.
+
 `DxfReader` đọc LINE, CIRCLE, ARC, LWPOLYLINE (gồm bulge), POLYLINE, ELLIPSE, SPLINE, INSERT, TEXT và MTEXT. Ellipse và spline được xấp xỉ thành đoạn thẳng. INSERT mở rộng block với phép biến đổi và kế thừa layer. Hình học được đưa về mm và dời gốc theo hộp bao Cut. Với file Inventor có layer `OUTER_PROFILE`, lớp đó quyết định khung kích thước nếu ở trạng thái Cut.
 
 `PartItem` giữ trạng thái riêng cho mỗi layer và tải lại từ cùng DXF khi trạng thái đổi. `DxfShape.Segments` chứa đường Cut. `MarkSegments` và `MarkTexts` giữ Attach theo cùng gốc tọa độ. `ShapeOps.Rotate`, `ShapeOps.MirrorHorizontal` và phép đặt theo `Placement` biến đổi đường khắc đồng bộ với đường cắt. Nesting, va chạm, hit-test, diện tích và preview dùng để dựng PDF chỉ lấy biên Cut. Văn bản nguồn có anchor trong biên bao và layer Attach được xuất cùng dấu khắc DXF.

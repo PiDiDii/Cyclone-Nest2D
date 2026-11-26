@@ -32,6 +32,33 @@ public partial class MainWindow : Window
     private PartGridAlignmentSettings _partGridAlignmentSettings = new();
     private sealed record PartGridAlignmentChoice(DataGridColumn Column, bool IsHeader, PartGridTextAlignment Alignment);
 
+    private async void ImportCombinedDxf(object sender, RoutedEventArgs e)
+    {
+        var picker = new Microsoft.Win32.OpenFileDialog { Title = "Chọn bản vẽ DXF tổng", Filter = "DXF (*.dxf)|*.dxf" };
+        if (ShowWithDimmedBackground(RootLayout, () => picker.ShowDialog(this)) != true) return;
+        try
+        {
+            string path = picker.FileName;
+            Core.CombinedDrawing drawing;
+            var previousCursor = Cursor;
+            RootLayout.IsEnabled = false;
+            Cursor = System.Windows.Input.Cursors.Wait;
+            try { drawing = await Task.Run(() => Core.CombinedDrawing.Read(path)); }
+            finally
+            {
+                Cursor = previousCursor;
+                RootLayout.IsEnabled = true;
+            }
+            if (!IsVisible) return;
+            var review = new CombinedDrawingWindow(drawing) { Owner = this };
+            if (ShowWithDimmedBackground(RootLayout, review.ShowDialog) == true) _vm.ImportCombinedDrawing(drawing);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or ArgumentException)
+        {
+            new WpfDialogService(this).ShowMessage($"Không thể nhập DXF tổng.\n\n{ex.Message}");
+        }
+    }
+
     public MainWindow(NestSettings settings, ProjectHistory? projectHistory = null)
     {
         InitializeComponent();
@@ -604,7 +631,34 @@ public partial class MainWindow : Window
         }
     }
 
-    private void PartsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePartSelectionSummary();
+    private PartItem[] _layerParts = [];
+    private bool _refreshLayersPending;
+    private void PartsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource != PartsGrid) return;
+        UpdatePartSelectionSummary();
+        foreach (var part in _layerParts) part.Layers.CollectionChanged -= LayerListChanged;
+        _layerParts = PartsGrid.SelectedItems.OfType<PartItem>().Where(p => p.IsDxf).ToArray();
+        foreach (var part in _layerParts) part.Layers.CollectionChanged += LayerListChanged;
+        RefreshLayerList();
+    }
+
+    private void LayerListChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (_refreshLayersPending) return;
+        _refreshLayersPending = true;
+        Dispatcher.BeginInvoke(new Action(() => { _refreshLayersPending = false; RefreshLayerList(); }));
+    }
+
+    private void RefreshLayerList()
+    {
+        if (LayerList == null) return;
+        LayerHeading.Text = _layerParts.Length > 1 ? $"Layer DXF · {_layerParts.Length} chi tiết" : "Layer DXF";
+        LayerList.ItemsSource = _layerParts.Length == 1 ? _layerParts[0].Layers :
+            _layerParts.SelectMany(p => p.Layers).GroupBy(l => l.Name, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .Select((g, i) => new SelectedLayer(i + 1, g.Key, g.ToArray())).ToArray();
+    }
 
     private void LoadPartGridAlignmentSettings()
     {
@@ -629,6 +683,10 @@ public partial class MainWindow : Window
             var horizontal = PartGridAlignmentSettings.ToHorizontalAlignment(alignment.Content);
 
             var cellStyle = new Style(typeof(DataGridCell), (Style)FindResource("ModernTableCell"));
+            var invalid = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(PartItem.HasDxfError)), Value = true };
+            invalid.Setters.Add(new Setter(BackgroundProperty, new DynamicResourceExtension("DangerBtnBgBrush")));
+            invalid.Setters.Add(new Setter(ForegroundProperty, new DynamicResourceExtension("DangerTextBrush")));
+            cellStyle.Triggers.Add(invalid);
             cellStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, horizontal));
             cellStyle.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
             cellStyle.Setters.Add(new Setter(Control.BorderBrushProperty, FindResource("PartListBorderBrush")));
@@ -955,13 +1013,24 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!folder && !ConfirmationDialog.Confirm(this, title,
-                $"Mở file DXF bằng ứng dụng mặc định của Windows?\n\n{path}", "Mở")) return;
         try
         {
+            if (!folder)
+            {
+                var batch = Directory.GetParent(path);
+                var data = _vm.ProjectPath is { } project ? Path.Combine(ProjectStore.DataDirectory(project), "DXF") : null;
+                bool repair = batch != null && Guid.TryParseExact(batch.Name, "N", out _) &&
+                    string.Equals(batch.Parent?.FullName, data, StringComparison.OrdinalIgnoreCase) &&
+                    Core.EditablePartDxf.IsLegacySplitFile(path);
+                string prompt = repair
+                    ? "Chi tiết này được tách bằng phiên bản cũ. Lưu bản sao .bak và cập nhật cấu trúc file trước khi mở trong CAD?"
+                    : "Mở file DXF bằng ứng dụng mặc định của Windows?";
+                if (!ConfirmationDialog.Confirm(this, title, $"{prompt}\n\n{path}", "Mở")) return;
+                if (repair) Core.EditablePartDxf.RepairLegacySplitFile(path);
+            }
             using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidDataException or ArgumentException or NotSupportedException)
         {
             ConfirmationDialog.Warn(this, title, $"Không thể mở đường dẫn.\n\n{ex.Message}");
         }

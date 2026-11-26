@@ -235,7 +235,7 @@ public static class DxfReader
         };
     }
 
-    private static void AppendSegments(Shape s, List<Seg> dst)
+    internal static void AppendSegments(Shape s, List<Seg> dst)
     {
         const double deg = Math.PI / 180.0;
         switch (s)

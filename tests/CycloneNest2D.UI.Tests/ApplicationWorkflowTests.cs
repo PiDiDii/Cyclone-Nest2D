@@ -12,6 +12,77 @@ public sealed class ApplicationWorkflowTests : IDisposable
 
     public ApplicationWorkflowTests() => Directory.CreateDirectory(_directory);
 
+    [Fact]
+    public void SelectedLayerShowsMixedModesAndUpdatesOnlyItsMembers()
+    {
+        var first = new LayerItem("Cut", true, "");
+        var second = new LayerItem("CUT", false, "");
+        var other = new LayerItem("Mark", false, "");
+        var row = new SelectedLayer(1, first.Name, [first, second]);
+        Assert.Null(row.Mode);
+        row.Mode = LayerMode.Attach;
+        Assert.Equal(LayerMode.Attach, row.Mode);
+        Assert.Equal(LayerMode.Attach, first.Mode);
+        Assert.Equal(LayerMode.Attach, second.Mode);
+        Assert.Equal(LayerMode.NotCut, other.Mode);
+    }
+
+    [Fact]
+    public void LegacySplitRepairPreservesOriginalAndProducesEditableGeometry()
+    {
+        const string oldHeader = "9\n$ACADVER\n1\nAC1032\n9\n$DWGCODEPAGE\n3\nUTF-8\n9\n$INSUNITS\n70\n4\n9\n$MEASUREMENT\n70\n1\n";
+        string path = Path.Combine(_directory, "legacy.dxf");
+        File.WriteAllText(path, CreateDxfRectangle(60, 30).Replace("9\n$INSUNITS\n70\n4\n", oldHeader));
+        byte[] original = File.ReadAllBytes(path);
+        Assert.True(EditablePartDxf.IsLegacySplitFile(path));
+        string backup = EditablePartDxf.RepairLegacySplitFile(path);
+        Assert.Equal(original, File.ReadAllBytes(backup));
+        Assert.False(EditablePartDxf.IsLegacySplitFile(path));
+        Assert.Equal(4, netDxf.DxfDocument.Load(path).Entities.Lines.Count());
+        Assert.Equal(60, DxfReader.Read(path).Width);
+    }
+
+    [Fact]
+    public void CombinedDrawingKeepsHoleLabelsAndIndependentSourcesOnReopen()
+    {
+        const string end = "0\nENDSEC\n0\nEOF\n";
+        string input = CreateDxfRectangle(60, 30).Replace(end, "", StringComparison.Ordinal);
+        input += "0\nCIRCLE\n8\nCUT\n10\n12\n20\n12\n40\n3\n";
+        input += "0\nLINE\n8\nIV_MARK_THROUGH\n10\n4\n20\n5\n11\n8\n21\n5\n";
+        int y = -4;
+        foreach (var label in new[] { "VẬT LIỆU: SS400", "PART NUMBER: A-01", "SỐ LƯỢNG: 3", "ĐỘ DÀY: 1,5 mm" })
+        {
+            input += $"0\nTEXT\n8\nDXF_INFO\n10\n0\n20\n{y}\n40\n2\n1\n{label}\n";
+            y -= 3;
+        }
+        string file = Path.Combine(_directory, "combined.dxf");
+        File.WriteAllText(file, input + end);
+        var drawing = CombinedDrawing.Read(file);
+        var row = Assert.Single(drawing.Labels);
+        Assert.True(row.Include, row.Note);
+        Assert.Single(drawing.Groups);
+        string project = Path.Combine(_directory, "batch.nest2d");
+        var vm = new MainViewModel(new FakeDialogs { SaveFile = project });
+        Assert.True(vm.SaveProject(false));
+        vm.ImportCombinedDrawing(drawing);
+        var item = Assert.Single(vm.Parts);
+        Assert.Equal(("A-01", 3, 1.5, "SS400"), (item.Name, item.Quantity, item.Thickness, item.Material));
+        Assert.NotEqual(file, item.SourcePath);
+        var editable = netDxf.DxfDocument.Load(item.SourcePath);
+        var hole = Assert.Single(editable.Entities.Circles);
+        hole.Radius = 4;
+        Assert.True(editable.Save(item.SourcePath));
+        Assert.True(item.RescanDxf());
+        Assert.Equal(4, Assert.Single(item.Geometry!.Segments.OfType<CircleSeg>()).R);
+        Assert.Equal(2, ShapeOps.Build(item.Geometry!).Loops.Count);
+        Assert.Single(item.Geometry!.MarkSegments);
+        Assert.Empty(item.Geometry.Texts);
+        Assert.True(vm.SaveProject(false));
+        var restored = new MainViewModel(new FakeDialogs());
+        Assert.True(restored.OpenProject(project));
+        Assert.Equal(item.SourcePath, Assert.Single(restored.Parts).SourcePath);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

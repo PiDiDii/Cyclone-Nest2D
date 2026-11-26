@@ -7,4 +7,9 @@
     <RootNamespace>CycloneNest2D.Core</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Update="Licenses/netDxf.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="netDxf" Version="2023.11.10" />
+  </ItemGroup>
+
 </Project>

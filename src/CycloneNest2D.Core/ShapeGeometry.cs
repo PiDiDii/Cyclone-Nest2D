@@ -19,6 +19,7 @@ public sealed class LoopSet
 
     /// <summary>Số chuỗi đường hở (không tạo thành loop kín) bị bỏ qua.</summary>
     public int OpenChains { get; internal set; }
+    public int OuterContours { get; internal set; }
 
     public string? Problem { get; internal set; }
 
@@ -430,6 +431,7 @@ public static class ShapeOps
 
             if (depth == 0)
             {
+                result.OuterContours++;
                 foreach (double x in xs) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
                 foreach (double y in ys) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
             }

@@ -469,6 +469,7 @@
                             <Button Content="Thêm thư mục" Command="{Binding AddFolderCommand}"/>
                             <Button Content="Thư viện mẫu" Click="OpenStandardShapeLibrary_Click" IsEnabled="{Binding IsIdle}"/>
                             <Button Content="Thêm DXF" Command="{Binding AddDxfCommand}" ToolTip="Ctrl+D"/>
+                            <Button Content="Nhập DXF tổng" Click="ImportCombinedDxf" IsEnabled="{Binding IsIdle}"/>
                             <Button x:Name="RescanSelectedPartsButton" Content="Quét lại DXF" Click="RescanSelectedDxf_Click" Margin="0"
                                     ToolTip="Quét lại các dòng DXF đang chọn"/>
                         </WrapPanel>
@@ -628,11 +629,11 @@
                                 <Grid>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                     <StackPanel Grid.Row="0" Margin="2,0,2,8">
-                                        <TextBlock Text="Layer DXF" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="LayerHeading" Text="Layer DXF" FontSize="15" FontWeight="SemiBold"/>
                                         <TextBlock Text="Cut: cắt · Attach: khắc dấu · Not Cut: bỏ qua" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                                     </StackPanel>
                                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                        <ItemsControl ItemsSource="{Binding SelectedPart.Layers}" ItemTemplate="{StaticResource LayerTemplate}"/>
+                                        <ItemsControl x:Name="LayerList" ItemTemplate="{StaticResource LayerTemplate}"/>
                                     </ScrollViewer>
                                 </Grid>
                             </Border>

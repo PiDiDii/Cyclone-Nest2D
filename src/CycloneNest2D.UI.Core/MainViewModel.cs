@@ -797,6 +797,20 @@ public sealed partial class MainViewModel : ObservableObject
         return added;
     }
 
+    public void ImportCombinedDrawing(CombinedDrawing drawing)
+    {
+        if (ProjectPath == null || !IsIdle) throw new InvalidOperationException("Hãy mở dự án trước khi nhập.");
+        var items = _partManagementService.ExtractDrawing(drawing, ProjectPath, Settings);
+        foreach (var item in items)
+        {
+            item.Name = UniqueName(item.Name, null);
+            Parts.Add(item);
+        }
+        SelectedPart = items[0];
+        Status = $"Đã nhập {items.Count} chi tiết từ DXF tổng.";
+        Toasts.Show(ToastKind.Success, Status);
+    }
+
     public void AddRect()
     {
         var item = _partManagementService.AddRectangle(Parts, UniqueName);

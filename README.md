@@ -20,6 +20,14 @@ MSI 1.0.13 hiện chưa ký số.
 3. Commit và đẩy đúng mã nguồn đã kiểm tra lên GitHub. Từ bản mã nguồn đó, chạy `Package Project.cmd` để tạo MSI.
 4. Trong repository, vào **Releases → Draft a new release**, chọn tag trỏ tới commit đã kiểm tra, điền phần thay đổi và đính kèm file MSI từ `artifacts/installer`. Chọn **Save draft** để lưu nháp hoặc **Publish release** khi sẵn sàng phân phối. [Hướng dẫn của GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
+### Nhập bản vẽ DXF tổng
+
+Trong **Chi tiết → Nhập DXF tổng**, chọn bản vẽ có nhiều chi tiết tách rời và cụm chữ đặt dưới từng hình. Mỗi cụm cần bốn trường `PART NUMBER`, `SỐ LƯỢNG`, `ĐỘ DÀY` và `VẬT LIỆU`, ngăn tên trường với giá trị bằng dấu hai chấm. Có thể dùng chữ không dấu, đổi thứ tự dòng và dùng dấu phẩy hoặc dấu chấm cho độ dày.
+
+Chọn một dòng để xem riêng chi tiết vừa khung. Nút **Xem toàn cảnh** mở bản vẽ tổng trong cửa sổ phóng to; có thể thu nhỏ hoặc thay đổi kích thước cửa sổ. Có thể đổi số hình, sửa thông tin và đánh dấu các dòng muốn nhập. Các dòng thiếu nhãn, ghép chưa rõ hoặc có biên dạng cần kiểm tra sẽ cần chọn thủ công. Hình rời chưa có nhãn vẫn có số hình để đối chiếu. Lớp `GBV_Label` mặc định **Not Cut** và `IV_MARK_THROUGH` mặc định **Attach**; có thể sửa lại ở tab Chi tiết.
+
+Khi xác nhận, mỗi hình được ghi thành một DXF riêng trong thư mục `<tên dự án>.data/DXF`. Mở thư mục nguồn và quét lại sẽ làm việc với DXF đã tách. Tên dòng, số lượng, độ dày và vật liệu được lưu trong dự án. Lưu dự án sau khi nhập.
+
 ## Dự án và cấu hình
 
 - Ứng dụng mở ở chế độ phóng to. Để vào **Tổng quan**, hãy **Mở dự án cũ** hoặc **Tạo dự án mới** thành công. Nếu hủy chọn tệp hoặc hủy tạo dự án, ứng dụng trở về cửa sổ chào. Đóng cửa sổ chào sẽ thoát ứng dụng. Các dự án từng mở hoặc lưu xuất hiện trong **Dự án gần đây** trên máy đó.
@@ -46,7 +54,7 @@ MSI 1.0.13 hiện chưa ký số.
 | **Attach** | Đi theo chi tiết khi di chuyển, xoay hoặc lật. Biên xếp và PDF chỉ lấy đường Cut. | Xuất đường và chữ đánh dấu đủ điều kiện sang layer **Mark**. |
 | **Not Cut** | Bỏ qua trong biên xếp và PDF. | Bỏ qua khi xuất. |
 
-Số thứ tự nằm bên trái tên layer. Chọn trạng thái bằng danh sách bên phải. Mỗi chi tiết DXF cần ít nhất một biên cắt kín hợp lệ. Layer chứa `OUTER_PROFILE` được ưu tiên xác định kích thước. Các tên chứa `BEND`, `CENTER`, `TANGENT`, `DIM`, `TEXT`, `NOTE` và các tên kỹ thuật tương tự thường mặc định là **Not Cut**.
+Số thứ tự nằm bên trái tên layer. Chọn trạng thái bằng danh sách bên phải. Khi chọn nhiều dòng, bảng Layer DXF gộp các layer cùng tên và cho biết bao nhiêu chi tiết có layer đó. “Khác nhau” cho biết các chi tiết đang dùng trạng thái khác nhau. Đổi trạng thái sẽ áp dụng cho các dòng đã chọn có layer tương ứng. Dòng DXF lỗi có nền đỏ nhạt. Mỗi chi tiết DXF cần ít nhất một biên cắt kín hợp lệ. Layer chứa `OUTER_PROFILE` được ưu tiên xác định kích thước. Các tên chứa `BEND`, `CENTER`, `TANGENT`, `DIM`, `TEXT`, `NOTE` và các tên kỹ thuật tương tự thường mặc định là **Not Cut**.
 
 ## Xếp và chỉnh bản xếp
 

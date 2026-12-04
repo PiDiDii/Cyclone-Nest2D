@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Chỉ build được trên Windows (cần .NET 10 SDK + Windows Desktop Runtime). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>CycloneNest2D</AssemblyName>
+    <Product>Cyclone Nest2D</Product>
+    <Version>1.0.33</Version>
+    <ReleaseDate>04/12/2026</ReleaseDate>
+    <InformationalVersion>$(Version) - Cập nhật $(ReleaseDate)</InformationalVersion>
+    <Authors>Phạm Đức Duy</Authors>
+    <RootNamespace>CycloneNest2D.Desktop</RootNamespace>
+    <ApplicationIcon>Assets\CycloneNest.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="ReleaseDate" Value="$(ReleaseDate)" />
+    <None Include="../../LICENSE.txt" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Licenses/PDFsharp-WPF.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Resource Include="Assets\CycloneNest.ico" />
+    <Resource Include="Assets\CycloneNest.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CycloneNest2D.UI.Core\CycloneNest2D.UI.Core.csproj" />
+    <PackageReference Include="PDFsharp-WPF" Version="6.2.4" />
+  </ItemGroup>
+
+</Project>

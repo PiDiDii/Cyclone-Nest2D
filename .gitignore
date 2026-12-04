@@ -1,0 +1,33 @@
+# Build results
+bin/
+obj/
+out/
+/artifacts/
+*.wixpdb
+[Tt]est[Rr]esult*/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.userosv
+*.suo
+*.userprefs
+*.ide
+*.cache
+*.log
+
+# OS generated
+Thumbs.db
+[Ee]hthumbs.db
+Desktop.ini
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local production drawings
+/dxf test/

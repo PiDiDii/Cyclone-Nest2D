@@ -1,0 +1,12 @@
+Cyclone Nest2D
+© 2026. Bảo lưu mọi quyền đối với mã nguồn và tài liệu gốc của Cyclone Nest2D.
+Tác giả ghi nhận trong dự án: Phạm Đức Duy.
+
+Phần mềm dành cho người dùng nội bộ được chủ sở hữu quyền cho phép.
+Việc sao chép, sửa đổi, phân phối hoặc công bố phần mã nguồn và tài liệu
+gốc ngoài phạm vi được phép cần có sự đồng ý bằng văn bản của chủ sở hữu
+quyền, trừ các quyền do pháp luật hoặc điều khoản nền tảng áp dụng quy định.
+
+Các thư viện, công cụ và tài sản của bên thứ ba chịu điều khoản riêng
+của từng chủ sở hữu. Quyền đối với bản vẽ DXF và dữ liệu do người dùng
+cung cấp thuộc về chủ thể có quyền tương ứng.

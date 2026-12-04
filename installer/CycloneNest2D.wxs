@@ -1,0 +1,29 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Cyclone Nest2D" Manufacturer="Cyclone Nest2D" Version="$(var.ProductVersion)"
+           UpgradeCode="D44DF18C-CEDC-48AC-8800-29BC90C13018" Scope="perMachine">
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Cyclone Nest2D is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+    <Icon Id="CycloneNest2D.exe" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="CycloneNest2D.exe" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Cyclone Nest2D" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="DesktopApp" Title="Cyclone Nest2D">
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(var.Payload)\CycloneNest2D.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder"
+                    Name="Cyclone Nest2D" WorkingDirectory="INSTALLFOLDER"
+                    Advertise="yes" Icon="CycloneNest2D.exe" />
+        </File>
+      </Component>
+      <Files Directory="INSTALLFOLDER" Include="$(var.Payload)\**">
+        <Exclude Files="$(var.Payload)\CycloneNest2D.exe" />
+      </Files>
+    </Feature>
+  </Package>
+</Wix>

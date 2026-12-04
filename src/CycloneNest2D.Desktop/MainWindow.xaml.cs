@@ -728,8 +728,8 @@ public partial class MainWindow : Window
             selectedError.Conditions.Add(new Condition(new System.Windows.Data.Binding(nameof(DataGridCell.IsSelected))
                 { RelativeSource = System.Windows.Data.RelativeSource.Self }, true));
             selectedError.Setters.Add(new Setter(BackgroundProperty, new DynamicResourceExtension("SelectedErrorBgBrush")));
-            selectedError.Setters.Add(new Setter(BorderBrushProperty, new DynamicResourceExtension("DangerBrush")));
-            selectedError.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(0, 1, 0, 1)));
+            selectedError.Setters.Add(new Setter(BorderBrushProperty, new DynamicResourceExtension("PrimaryBrush")));
+            selectedError.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(name == "STT" ? 3 : 0, 0, 0, 0)));
             cellStyle.Triggers.Add(selectedError);
             cellStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, horizontal));
             cellStyle.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
@@ -831,12 +831,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OpenCommandMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { ContextMenu: { } menu } button) return;
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
     private void UpdatePartSelectionSummary()
     {
         if (PartSelectionSummary == null || PartsGrid == null) return;
         int total = _vm.Parts.Count;
         int selected = PartsGrid.SelectedItems.Count;
-        PartSelectionSummary.Text = $"Đã chọn {selected} / {total} dòng";
+        PartSelectionSummary.Text = selected == 0 ? $"{total} dòng" : $"Đã chọn {selected} dòng";
+        ClearSelectionButton.Visibility = DeleteSelectedPartsButton.Visibility = selected > 0 ? Visibility.Visible : Visibility.Collapsed;
         DeleteSelectedPartsButton.IsEnabled = selected > 0;
         RescanSelectedPartsButton.IsEnabled = PartsGrid.SelectedItems.OfType<PartItem>().Any(part => part.IsDxf);
     }

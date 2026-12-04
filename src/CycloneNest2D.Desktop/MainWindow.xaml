@@ -471,7 +471,7 @@
                 <Grid Margin="24">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="Chi tiết" Style="{StaticResource PageTitle}"/>
                             <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis">
@@ -480,19 +480,25 @@
                                 <Run Text="{Binding RequiredCount, Mode=OneWay}"/><Run Text=" chi tiết"/>
                             </TextBlock>
                         </StackPanel>
-                        <Button Grid.Column="1" Click="NestSelectedParts_Click" Style="{StaticResource PrimaryButton}"
+                        <Button Grid.Column="2" Click="NestSelectedParts_Click" Style="{StaticResource PrimaryButton}"
                                 IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="9,0"
-                                MinWidth="180" MinHeight="40" FontWeight="Bold" AutomationProperties.Name="AutoNest" ToolTip="Xếp số lượng còn thiếu của các dòng đã chọn (F5)">
+                                MinWidth="128" MinHeight="36" FontWeight="Bold" AutomationProperties.Name="AutoNest" ToolTip="Xếp số lượng còn thiếu của các dòng đã chọn (F5)">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IcPlay}" Style="{StaticResource Ico}" Stroke="{DynamicResource OnPrimaryBrush}" Width="14" Height="14" Margin="0,0,8,0"/>
                                 <TextBlock Text="AutoNest" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <WrapPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" IsEnabled="{Binding IsIdle}">
-                            <Button Content="Thêm thư mục" Command="{Binding AddFolderCommand}"/>
-                            <Button Content="Thư viện mẫu" Click="OpenStandardShapeLibrary_Click" IsEnabled="{Binding IsIdle}"/>
-                            <Button Content="Thêm DXF" Command="{Binding AddDxfCommand}" ToolTip="Ctrl+D"/>
-                            <Button Content="Nhập DXF tổng" Click="ImportCombinedDxf" IsEnabled="{Binding IsIdle}"/>
+                        <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" IsEnabled="{Binding IsIdle}">
+                            <Button Content="Thêm DXF" Command="{Binding AddDxfCommand}" Margin="0" ToolTip="Ctrl+D"/>
+                            <Button Content="▾" Click="OpenCommandMenu" Padding="6,4" ToolTip="Các cách thêm chi tiết" AutomationProperties.Name="Các cách thêm chi tiết">
+                                <Button.ContextMenu>
+                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                        <MenuItem Header="Thêm thư mục DXF…" Command="{Binding AddFolderCommand}"/>
+                                        <MenuItem Header="Nhập DXF tổng…" Click="ImportCombinedDxf"/>
+                                        <MenuItem Header="Thư viện mẫu…" Click="OpenStandardShapeLibrary_Click"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
                             <Button x:Name="RescanSelectedPartsButton" Content="Quét lại DXF" Click="RescanSelectedDxf_Click" Margin="0"
                                     ToolTip="Quét lại các dòng DXF đang chọn"/>
                         </WrapPanel>
@@ -512,7 +518,7 @@
                                             <TextBlock x:Name="PartSelectionSummary" Text="Đã chọn 0 / 0 dòng" Foreground="{DynamicResource PrimaryDarkBrush}" FontSize="12" VerticalAlignment="Center"/>
                                         </Border>
                                         <Button Content="Chọn tất cả" Click="SelectAllParts_Click"/>
-                                        <Button Content="Bỏ chọn" Click="ClearPartSelection_Click"/>
+                                        <Button x:Name="ClearSelectionButton" Content="Bỏ chọn" Click="ClearPartSelection_Click"/>
                                         <Button x:Name="DeleteSelectedPartsButton" Content="Xóa dòng" Click="DeleteSelectedParts_Click"/>
                                     </StackPanel>
                                 </Grid>

@@ -202,6 +202,14 @@
                      <TextBlock Text="{Binding At, StringFormat='{}{0:dd/MM HH:mm:ss}'}" Foreground="{DynamicResource TextMutedBrush}"/></DockPanel>
                  </StackPanel></Border>
              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+             <Expander Header="Chi tiết thao tác" Margin="0,8,0,0" Foreground="{DynamicResource TextPrimaryBrush}">
+                 <StackPanel Margin="4,6">
+                     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                     <ListBox ItemsSource="{Binding Messages}" MaxHeight="145" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                         <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"/></DataTemplate></ListBox.ItemTemplate>
+                     </ListBox>
+                 </StackPanel>
+             </Expander>
          </StackPanel>
      </Border>
  </Popup>
@@ -872,8 +880,8 @@
  <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
  </Trigger>
   <DataTrigger Binding="{Binding HasModifiedSheets}" Value="True">
-     <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
-     <Setter TargetName="Card" Property="Background" Value="{DynamicResource DangerBtnBgBrush}"/>
+     <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource WarningBadgeBorderBrush}"/>
+     <Setter TargetName="Card" Property="Background" Value="{DynamicResource WarningBadgeBgBrush}"/>
  </DataTrigger>
  </ControlTemplate.Triggers>
  </ControlTemplate>
@@ -894,7 +902,7 @@
  <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,5,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
  </DockPanel>
  <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" FontSize="12.5"><Run Text="{Binding Material, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Thickness, Mode=OneWay, StringFormat='{}{0:0.###}'}"/><Run Text=" mm"/></TextBlock>
-  <TextBlock Text="{Binding ModifiedLabel}" Foreground="{DynamicResource DangerTextBrush}" FontSize="11"
+  <TextBlock Text="{Binding ModifiedLabel}" Foreground="{DynamicResource WarningBadgeTextBrush}" FontSize="11"
             FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
             Visibility="{Binding HasModifiedSheets, Converter={StaticResource B2V}}"/>
  <ProgressBar Value="{Binding Sheet.Utilization, Mode=OneWay}" Maximum="1" Height="6" Margin="0,7,0,4" Foreground="{DynamicResource SuccessBrush}" Background="{DynamicResource ProgressTrackBrush}" BorderThickness="0"/>

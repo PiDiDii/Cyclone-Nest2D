@@ -1284,7 +1284,7 @@ public sealed class UiCoreRegressionTests
                   mainWindowCode.Contains("PartColumnAlignment_Click", StringComparison.Ordinal),
                 "không tự đo cột; menu căn tiêu đề/nội dung chỉ có trái/giữa và lưu thiết lập");
             Check(desktopProject.Contains("<Version>1.0.34</Version>", StringComparison.Ordinal) &&
-                  desktopProject.Contains("<ReleaseDate>04/12/2026</ReleaseDate>", StringComparison.Ordinal),
+                  desktopProject.Contains("<ReleaseDate>05/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
             Check((string?)presetsGrid.Attribute("SelectionMode") == "Extended" &&
                   (string?)presetsGrid.Attribute("CanUserResizeColumns") == "False" &&

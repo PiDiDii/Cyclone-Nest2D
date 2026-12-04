@@ -6,14 +6,14 @@
   <Color x:Key="PrimaryDarkColor">#A6B9FF</Color>
   <Color x:Key="PrimaryLightColor">#748EEB</Color>
   <Color x:Key="AccentColor">#A6B9FF</Color>
-  <Color x:Key="BgColor">#111928</Color>
-  <Color x:Key="SurfaceColor">#182235</Color>
+  <Color x:Key="BgColor">#121923</Color>
+  <Color x:Key="SurfaceColor">#202B39</Color>
   <Color x:Key="BorderColor">#2B3A56</Color>
   <Color x:Key="BorderHoverColor">#52688F</Color>
   <Color x:Key="TextPrimaryColor">#F0F4FF</Color>
-  <Color x:Key="TextSecondaryColor">#CBD7F2</Color>
+  <Color x:Key="TextSecondaryColor">#C1CFDE</Color>
   <Color x:Key="TextMutedColor">#AFC0DF</Color>
-  <Color x:Key="SidebarBgColor">#172134</Color>
+  <Color x:Key="SidebarBgColor">#19222E</Color>
   <Color x:Key="SidebarActiveBgColor">#253A68</Color>
   <Color x:Key="DangerColor">#FF9AB1</Color>
   <Color x:Key="SuccessColor">#73E2C2</Color>
@@ -49,11 +49,11 @@
   <!-- Extended UI state brushes (Dark overrides) -->
   <SolidColorBrush x:Key="IconStrokeBrush" Color="#AFBFDD"/>
   <SolidColorBrush x:Key="IconFillBrush" Color="#AFBFDD"/>
-  <SolidColorBrush x:Key="CardBgBrush" Color="#182235"/>
-  <SolidColorBrush x:Key="CardBgAltBrush" Color="#1B283D"/>
-  <SolidColorBrush x:Key="CardBgHoverBrush" Color="#22324E"/>
+  <SolidColorBrush x:Key="CardBgBrush" Color="#202B39"/>
+  <SolidColorBrush x:Key="CardBgAltBrush" Color="#25303F"/>
+  <SolidColorBrush x:Key="CardBgHoverBrush" Color="#2C3A4C"/>
   <SolidColorBrush x:Key="PartListBorderBrush" Color="#344662"/>
-  <SolidColorBrush x:Key="PartSelectionBgBrush" Color="#2A3E6A"/>
+  <SolidColorBrush x:Key="PartSelectionBgBrush" Color="#304572"/>
   <SolidColorBrush x:Key="PartSelectionTextBrush" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="PartSelectionBorderBrush" Color="#809BFF"/>
   <SolidColorBrush x:Key="AccentTintBrush" Color="#263A65"/>
@@ -79,7 +79,7 @@
 
   <!-- ===== Token bổ sung: thanh trên, thanh công cụ, canvas ===== -->
   <SolidColorBrush x:Key="TopBarBgBrush" Color="#172134"/>
-  <SolidColorBrush x:Key="ToolbarBgBrush" Color="#182235"/>
+  <SolidColorBrush x:Key="ToolbarBgBrush" Color="#202B39"/>
   <SolidColorBrush x:Key="CanvasBgBrush" Color="#111C2D"/>
   <SolidColorBrush x:Key="SheetFillBrush" Color="#1B2940"/>
   <SolidColorBrush x:Key="SheetBorderBrush" Color="#849CC3"/>

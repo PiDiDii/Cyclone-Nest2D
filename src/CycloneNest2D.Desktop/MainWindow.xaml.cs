@@ -728,7 +728,7 @@ public partial class MainWindow : Window
             selectedError.Conditions.Add(new Condition(new System.Windows.Data.Binding(nameof(DataGridCell.IsSelected))
                 { RelativeSource = System.Windows.Data.RelativeSource.Self }, true));
             selectedError.Setters.Add(new Setter(BackgroundProperty, new DynamicResourceExtension("SelectedErrorBgBrush")));
-            selectedError.Setters.Add(new Setter(BorderBrushProperty, new DynamicResourceExtension("PrimaryBrush")));
+            selectedError.Setters.Add(new Setter(BorderBrushProperty, new DynamicResourceExtension("PartSelectionBorderBrush")));
             selectedError.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(name == "STT" ? 3 : 0, 0, 0, 0)));
             cellStyle.Triggers.Add(selectedError);
             cellStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, horizontal));

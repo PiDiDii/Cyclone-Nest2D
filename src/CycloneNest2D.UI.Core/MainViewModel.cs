@@ -778,12 +778,49 @@ public sealed partial class MainViewModel : ObservableObject
 
     public Task<int> AddPathsAsync(IEnumerable<string> paths) => AddPathsCore(paths, background: true);
 
+    private string? _fileActivity;
+    public string? FileActivity
+    {
+        get => _fileActivity;
+        private set
+        {
+            if (Set(ref _fileActivity, value))
+            {
+                OnPropertyChanged(nameof(IsFileActivity));
+                OnPropertyChanged(nameof(ShowNestProgress));
+            }
+        }
+    }
+    public bool IsFileActivity => FileActivity != null;
+    public bool ShowNestProgress => !IsFileActivity;
     public bool IsImportingFiles { get; private set; }
+
+    public async Task<List<PartItem>> RescanFilesAsync(List<PartItem> parts)
+    {
+        var scanned = new List<PartItem>();
+        if (!IsIdle) return scanned;
+        IsImportingFiles = true;
+        FileActivity = "Đang quét lại DXF";
+        IsBusy = true;
+        try
+        {
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var part = parts[i];
+                FileActivity = $"Đang quét lại DXF · {i + 1}/{parts.Count}";
+                await Task.Delay(1);
+                if (RescanPartCore(part)) scanned.Add(part);
+            }
+            return scanned;
+        }
+        finally { IsBusy = false; FileActivity = null; IsImportingFiles = false; }
+    }
 
     private async Task<int> AddPathsCore(IEnumerable<string> paths, bool background)
     {
         if (!IsIdle) return 0;
         IsImportingFiles = true;
+        FileActivity = "Đang đọc file DXF";
         IsBusy = true;
         try
         {
@@ -820,7 +857,7 @@ public sealed partial class MainViewModel : ObservableObject
             Fail("Không thể nhập DXF: " + ex.Message);
             return 0;
         }
-        finally { IsImportingFiles = false; IsBusy = false; }
+        finally { IsBusy = false; FileActivity = null; IsImportingFiles = false; }
     }
 
     private static List<PartItem> ReadFiles(string[] paths, HashSet<string> known, List<string> problems)
@@ -910,9 +947,11 @@ public sealed partial class MainViewModel : ObservableObject
         Status = "Đã thêm hình chữ nhật 200 x 100: sửa Rộng/Cao/Số lượng ngay trong bảng.";
     }
 
-    public bool RescanPartSource(PartItem part)
+    public bool RescanPartSource(PartItem part) => IsIdle && RescanPartCore(part);
+
+    private bool RescanPartCore(PartItem part)
     {
-        if (!IsIdle || !Parts.Contains(part) || !part.RescanDxf()) return false;
+        if ( !Parts.Contains(part) || !part.RescanDxf()) return false;
         if (part.IsValid && string.IsNullOrWhiteSpace(part.Material))
             _partManagementService.AssignDxfPreset(part, Settings);
         return true;

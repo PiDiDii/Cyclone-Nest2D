@@ -1081,7 +1081,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RescanSelectedDxf_Click(object sender, RoutedEventArgs e)
+    private async void RescanSelectedDxf_Click(object sender, RoutedEventArgs e)
     {
         if (!_vm.IsIdle) return;
         var parts = PartsGrid.SelectedItems.OfType<PartItem>().Where(part => part.IsDxf).ToList();
@@ -1089,7 +1089,7 @@ public partial class MainWindow : Window
         if (!ConfirmationDialog.Confirm(this, "Quét lại DXF",
                 $"Đọc lại biên dạng của {parts.Count} dòng DXF đã chọn?", "Quét lại"))
             return;
-        parts = parts.Where(_vm.RescanPartSource).ToList();
+        parts = await _vm.RescanFilesAsync(parts);
         if (parts.Count == 0) return;
         PartPreview.ZoomToFit();
         PartPreview.InvalidateVisual();

@@ -243,7 +243,7 @@ public partial class MainWindow : Window
     {
         if (sender is not FrameworkElement { Tag: ProjectGroupItem group }) return;
         _vm.SelectedProjectGroup = group;
-        MainTabs.SelectedIndex = 3;
+        MainTabs.SelectedIndex = group.Metrics is { } metrics && metrics.Placed >= metrics.Requested && metrics.Requested > 0 ? 3 : 1;
     }
 
     private void ProjectGroupsList_PreviewMouseRightButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1323,6 +1323,17 @@ public partial class MainWindow : Window
         return box;
     }
 
+    private void PresetFilter_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (SheetPresetsGrid?.ItemsSource == null) return;
+        if (!SheetPresetsGrid.CommitEdit(DataGridEditingUnit.Cell, true) ||
+            !SheetPresetsGrid.CommitEdit(DataGridEditingUnit.Row, true)) return;
+        string query = PresetFilter.Text.Trim().Replace(',', '.');
+        SheetPresetsGrid.Items.Filter = value => value is SheetPresetRow row &&
+            (row.IsNew || row.Material.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             row.ThicknessText.Replace(',', '.').Contains(query, StringComparison.Ordinal));
+    }
+
     private void ScheduleSheetPresetRowsSync()
     {
         if (_sheetPresetRowsSyncQueued) return;
@@ -1350,7 +1361,7 @@ public partial class MainWindow : Window
         }
 
         var selected = selectedPendingRow ?? _sheetPresetRows.FirstOrDefault(row => ReferenceEquals(row.Preset, _vm.SelectedPreset));
-        if (selected != null) SheetPresetsGrid.SelectedItems.Add(selected);
+        if (selected != null && SheetPresetsGrid.Items.Contains(selected)) SheetPresetsGrid.SelectedItems.Add(selected);
         _syncingSheetPresetRows = false;
     }
 

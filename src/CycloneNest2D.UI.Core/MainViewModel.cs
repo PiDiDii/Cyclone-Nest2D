@@ -188,6 +188,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ToastService Toasts { get; } = new();
     public ObservableCollection<SheetPreset> Presets => Settings.SheetPresets;
     public IReadOnlyList<PartMaterialGroup> PartGroups => Parts
+        .Where(p => p.RemainingQuantity > 0)
         .GroupBy(p => (Material: MaterialKey(p.Material), p.Thickness))
         .OrderBy(g => g.First().Material, StringComparer.OrdinalIgnoreCase)
         .ThenBy(g => g.Key.Thickness)
@@ -829,8 +830,10 @@ public sealed partial class MainViewModel : ObservableObject
             var inputs = paths.ToArray();
             var known = Parts.Where(p => p.IsDxf).Select(p => p.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var problems = new List<string>();
+            IProgress<string>? progress = background && SynchronizationContext.Current != null
+                ? new Progress<string>(message => { if (IsImportingFiles) FileActivity = message; }) : null;
             var items = background
-                ? await Task.Run(() => ReadFiles(inputs, known, problems))
+                ? await Task.Run(() => ReadFiles(inputs, known, problems, progress))
                 : ReadFiles(inputs, known, problems);
             if (group != _activeProjectGroup || path != ProjectPath) return 0;
             var names = Parts.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -860,7 +863,7 @@ public sealed partial class MainViewModel : ObservableObject
         finally { IsBusy = false; FileActivity = null; IsImportingFiles = false; }
     }
 
-    private static List<PartItem> ReadFiles(string[] paths, HashSet<string> known, List<string> problems)
+    private static List<PartItem> ReadFiles(string[] paths, HashSet<string> known, List<string> problems, IProgress<string>? progress = null)
     {
         var files = new List<string>();
         foreach (var p in paths)
@@ -872,8 +875,15 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var items = new List<PartItem>();
-        foreach (var f in files)
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < files.Count; i++)
         {
+            if (i == 0 || i == files.Count - 1 || timer.ElapsedMilliseconds >= 100)
+            {
+                progress?.Report($"Đang đọc DXF · {i + 1}/{files.Count}");
+                timer.Restart();
+            }
+            var f = files[i];
             var full = Path.GetFullPath(f);
             if (!known.Add(full))
             {
@@ -951,7 +961,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool RescanPartCore(PartItem part)
     {
-        if ( !Parts.Contains(part) || !part.RescanDxf()) return false;
+        if (!Parts.Contains(part) || !part.RescanDxf()) return false;
         if (part.IsValid && string.IsNullOrWhiteSpace(part.Material))
             _partManagementService.AssignDxfPreset(part, Settings);
         return true;

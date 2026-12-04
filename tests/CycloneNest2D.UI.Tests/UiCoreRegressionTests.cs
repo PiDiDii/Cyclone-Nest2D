@@ -1079,15 +1079,12 @@ public sealed class UiCoreRegressionTests
             Check(System.Text.RegularExpressions.Regex.Matches(x, "<GridSplitter").Count >= 2, "đủ thanh kéo cho các vùng có thể đổi kích thước trong bố cục hiện tại");
             Check(x.Contains("Toasts.Items"), "toast host");
             Check(x.Contains("VerticalAlignment=\"Top\"") && x.Contains("HorizontalAlignment=\"Right\""), "toast ở góc trên bên phải");
-            Check(x.Contains("Header=\"Thông tin\"") && x.Contains("NavInfo\" Tag=\"6\""), "trang Thông tin sau Thiết lập");
+            Check(x.Contains("Header=\"Thông tin\"") && x.Contains("NavInfo\" Tag=\"5\""), "trang Thông tin sau Thiết lập");
             Check(x.Contains("DeleteSelectedSheet_Click") && x.Contains("IsProjectDirty"), "xóa nesting theo tấm có xác nhận và trạng thái dự án chưa lưu");
             Check(x.Contains("SelectedItem=\"{Binding SelectedProjectGroup, Mode=TwoWay}\"") &&
                   x.Contains("Header=\"Tạo nhóm vật liệu…\"") && x.Contains("Click=\"RenameProjectGroup_Click\""),
                 "chọn nhóm trên thanh trên cùng và tạo/đổi tên từ menu chuột phải");
-            Check(x.Contains("Border Grid.Column=\"1\" Background=\"{DynamicResource AccentTintBrush}\"") &&
-                  !x.Contains("ProjectMenu_Click", StringComparison.Ordinal) &&
-                  !x.Contains("x:Name=\"ProjectMenu\"", StringComparison.Ordinal),
-                "tên dự án chỉ hiển thị, có icon tương phản và không mở menu chức năng");
+            Check(x.Contains("AutomationProperties.Name=\"Menu dự án\""), "tên dự án mở menu tạo và mở");
             Check(x.Contains("Command=\"{Binding NewProjectCommand}\"") &&
                   x.Contains("Command=\"{Binding OpenProjectCommand}\"") &&
                   x.Contains("Command=\"{Binding SaveProjectCommand}\"") &&
@@ -1286,7 +1283,7 @@ public sealed class UiCoreRegressionTests
                   partAlignmentCode.Contains("Normalize(alignment)", StringComparison.Ordinal) &&
                   mainWindowCode.Contains("PartColumnAlignment_Click", StringComparison.Ordinal),
                 "không tự đo cột; menu căn tiêu đề/nội dung chỉ có trái/giữa và lưu thiết lập");
-            Check(desktopProject.Contains("<Version>1.0.33</Version>", StringComparison.Ordinal) &&
+            Check(desktopProject.Contains("<Version>1.0.34</Version>", StringComparison.Ordinal) &&
                   desktopProject.Contains("<ReleaseDate>04/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
             Check((string?)presetsGrid.Attribute("SelectionMode") == "Extended" &&
@@ -1302,13 +1299,10 @@ public sealed class UiCoreRegressionTests
                   xaml.Contains("SelectedPart.TextInfo", StringComparison.Ordinal),
                 "nội dung vật liệu căn giữa và thông tin phát hiện TEXT/MTEXT hiển thị trong preview chi tiết");
             var partTab = doc.Descendants(wpf + "TabItem").Single(element => (string?)element.Attribute("Header") == "Part");
-            var actionButtons = partTab.Descendants(wpf + "WrapPanel").Single(panel =>
-                panel.Descendants(wpf + "Button").Any(button => (string?)button.Attribute("Content") == "Thư viện mẫu"));
-            Check((string?)actionButtons.Attribute("Grid.Column") == "2" &&
-                  partTab.Descendants(wpf + "Run").Any(run => ((string?)run.Attribute("Text"))?.Contains("Parts.Count") == true) &&
-                  new[] { "Thêm thư mục", "Thư viện mẫu", "Thêm DXF", "Nhập DXF tổng", "Quét lại DXF" }.SequenceEqual(
-                      actionButtons.Descendants(wpf + "Button").Select(button => (string?)button.Attribute("Content"))),
-                "nút quét lại nằm ngay sau nút thêm DXF trong tab Part");
+            var actions = partTab.Descendants(wpf + "WrapPanel").Single(panel =>
+                panel.Descendants(wpf + "Button").Any(button => (string?)button.Attribute("Content") == "Thêm DXF"));
+            Check(actions.Descendants(wpf + "Button").Last().Attribute("Content")?.Value == "Quét lại DXF" &&
+                  actions.Descendants(wpf + "MenuItem").Count() == 3, "các lệnh nhập phụ nằm trong menu cạnh Thêm DXF");
             string previewSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "PartPreviewView.cs"));
             string shapeDialog = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "StandardShapeLibraryWindow.cs"));
             Check(previewSource.Contains("DrawTextEntity", StringComparison.Ordinal) &&

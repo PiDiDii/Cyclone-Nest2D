@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>CycloneNest2D</AssemblyName>
     <Product>Cyclone Nest2D</Product>
-    <Version>1.0.33</Version>
+    <Version>1.0.34</Version>
     <ReleaseDate>04/12/2026</ReleaseDate>
     <InformationalVersion>$(Version) - Cập nhật $(ReleaseDate)</InformationalVersion>
     <Authors>Phạm Đức Duy</Authors>

@@ -4,6 +4,8 @@ Cyclone Nest2D là ứng dụng desktop Windows để bố trí chi tiết tấm
 
 Phần mềm nội bộ. Xem [thông báo bản quyền và phạm vi sử dụng](LICENSE.txt).
 
+Trong tab Chi tiết, bấm **Thêm DXF** để chọn file hoặc mở mũi tên bên cạnh để nhập thư mục, bản vẽ tổng và mẫu chuẩn. Trong tab Nesting, nút **Xuất…** mở DXF gia công hoặc PDF báo cáo.
+
 Khi xuất lẻ nhiều mẫu tấm, ứng dụng tạo một thư mục `Nest-…` cho từng lô hoàn tất. Dùng đường dẫn trong thông báo xuất để chọn đúng lô gia công. Thư mục `dxf test/` dành cho bản vẽ nội bộ trên máy; các kiểm thử tự động tạo dữ liệu hình học riêng.
 
 ## Xem trước và cài đặt

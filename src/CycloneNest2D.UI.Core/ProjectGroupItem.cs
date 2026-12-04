@@ -28,7 +28,13 @@ public sealed class ProjectGroupItem : ObservableObject
         _path = path;
     }
 
-    public GroupMetrics? Metrics { get; set; }
+    private GroupMetrics? _metrics;
+    public GroupMetrics? Metrics
+    {
+        get => _metrics;
+        set { if (Set(ref _metrics, value)) OnPropertyChanged(nameof(RemainingLabel)); }
+    }
+    public string RemainingLabel => Metrics is { } m ? $"Còn {Math.Max(0, m.Requested - m.Placed)} chi tiết" : "Chưa có thống kê";
     public string Id { get; }
     public string Name { get => _name; set => Set(ref _name, value); }
     public string Path { get => _path; set => Set(ref _path, value); }

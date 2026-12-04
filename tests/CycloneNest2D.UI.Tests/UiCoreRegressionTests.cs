@@ -1139,11 +1139,12 @@ public sealed class UiCoreRegressionTests
             Check(!nestingTab.Descendants(wpf + "ComboBox").Any(combo =>
                       ((string?)combo.Attribute("SelectedItem"))?.Contains("SelectedProjectGroup", StringComparison.Ordinal) == true),
                 "bỏ bộ chọn nhóm vật liệu trùng trong tab Nesting");
-            Check(nestingTab.Descendants(wpf + "UniformGrid").Any(grid =>
-                      (string?)grid.Attribute("Grid.Row") == "1" && (string?)grid.Attribute("Columns") == "4" &&
-                      grid.Descendants(wpf + "TextBlock").Any(text => (string?)text.Attribute("Text") == "Chi tiết đã xếp") &&
-                      grid.Descendants(wpf + "TextBlock").Any(text => (string?)text.Attribute("Text") == "Tấm trong nhóm")),
-                "chỉ số nesting nằm cùng nhau ngay dưới tiêu đề");
+            Check(nestingTab.Descendants(wpf + "WrapPanel").Any(panel =>
+                      panel.Descendants(wpf + "TextBlock").Any(text =>
+                          ((string?)text.Attribute("Text"))?.Contains("SelectedSheetGroup.Utilization") == true)) &&
+                  nestingTab.Descendants(wpf + "MenuItem").Count(item =>
+                      (string?)item.Attribute("Click") is "ExportDxf_Click" or "PreviewReport_Click") == 2,
+                "hiệu suất nhóm nằm trên thanh gọn và cả hai lệnh xuất còn truy cập được");
             Check(!nestingTab.Descendants(wpf + "Button").Any(button =>
                       ((string?)button.Attribute("Command"))?.Contains("RunCommand", StringComparison.Ordinal) == true) &&
                   doc.Descendants(wpf + "Button").Any(button =>

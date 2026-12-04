@@ -150,7 +150,7 @@ public partial class MainWindow : Window
 
     private void SyncRail()
     {
-        var rail = new[] { NavFile, NavPart, NavSheets, NavNesting, NavExport, NavSetup, NavInfo };
+        var rail = new[] { NavFile, NavPart, NavSheets, NavNesting, NavSetup, NavInfo };
         int i = MainTabs.SelectedIndex;
         if (i >= 0 && i < rail.Length && rail[i].IsChecked != true) rail[i].IsChecked = true;
     }
@@ -872,6 +872,16 @@ public partial class MainWindow : Window
     private void ZoomIn_Click(object sender, RoutedEventArgs e) => SheetCanvas.ZoomIn();
 
     private void ZoomOut_Click(object sender, RoutedEventArgs e) => SheetCanvas.ZoomOut();
+
+    private double _partsDockWidth = 195;
+
+    private void TogglePartsDock_Click(object sender, RoutedEventArgs e)
+    {
+        bool hide = NestingPartsPane.IsVisible;
+        if (hide) _partsDockWidth = Math.Max(160, PartsDockColumn.ActualWidth);
+        PartsDockColumn.Width = new GridLength(hide ? 0 : _partsDockWidth);
+        NestingPartsPane.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     private void PreviousSheet_Click(object sender, RoutedEventArgs e) => SelectAdjacentSheet(-1);
 

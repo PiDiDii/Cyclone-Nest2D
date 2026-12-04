@@ -257,22 +257,16 @@
  <TextBlock Text="Nesting" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
- <RadioButton x:Name="NavExport" Tag="4" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Xuất file">
- <StackPanel Orientation="Horizontal">
- <Path Data="{StaticResource IcExport}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
- <TextBlock Text="Xuất file" VerticalAlignment="Center"/>
  </StackPanel>
- </RadioButton>
- <RadioButton x:Name="NavSetup" Tag="5" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Thiết lập">
+ <StackPanel DockPanel.Dock="Bottom">
+ <RadioButton x:Name="NavSetup" Tag="4" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Thiết lập">
  <StackPanel Orientation="Horizontal">
  <Path Data="{StaticResource IcSettings}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
  <TextBlock Text="Thiết lập" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
- </StackPanel>
- <StackPanel DockPanel.Dock="Bottom">
  <Border Height="1" Background="{DynamicResource AppBorderBrush}" Margin="12,0,12,7"/>
- <RadioButton x:Name="NavInfo" Tag="6" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Thông tin">
+ <RadioButton x:Name="NavInfo" Tag="5" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Thông tin">
  <StackPanel Orientation="Horizontal">
  <Path Data="{StaticResource IcInfo}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
  <TextBlock Text="Thông tin" VerticalAlignment="Center"/>
@@ -755,51 +749,22 @@
  <TextBlock Text="{Binding SelectedSheetGroup.Label, FallbackValue='Chưa chọn nhóm tấm'}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis"/>
  </StackPanel>
  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
- <Button Content="Xuất PDF…" Click="PreviewReport_Click" IsEnabled="{Binding IsIdle}"/>
- <Button Content="Xuất DXF…" Click="ExportDxf_Click" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding IsIdle}" Margin="0"/>
+ <Button Content="Xuất…" AutomationProperties.Name="Xuất bản xếp" Click="OpenCommandMenu" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding IsIdle}">
+     <Button.ContextMenu><ContextMenu>
+         <MenuItem Header="DXF gia công…" Click="ExportDxf_Click"/>
+         <MenuItem Header="PDF báo cáo…" Click="PreviewReport_Click"/>
+     </ContextMenu></Button.ContextMenu>
+ </Button>
  </StackPanel>
- <UniformGrid Grid.Row="1" Grid.ColumnSpan="2" Columns="4" Margin="0,12,0,6">
-     <Border Style="{StaticResource CardFlat}" Padding="10,8" Margin="0,0,6,0">
-         <DockPanel>
-             <Border Style="{StaticResource MetricIcon}" Background="{DynamicResource SuccessTintBrush}"><Path Data="{StaticResource IcCheck}" Style="{StaticResource Ico}" Stroke="{DynamicResource SuccessTextBrush}"/></Border>
-             <StackPanel>
-                 <TextBlock Style="{StaticResource MetricValue}"><Run Text="{Binding PlacedCount, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding RequiredCount, Mode=OneWay}"/></TextBlock>
-                 <TextBlock Text="Chi tiết đã xếp" Style="{StaticResource MetricLabel}"/>
-             </StackPanel>
-         </DockPanel>
-     </Border>
-     <Border Style="{StaticResource CardFlat}" Padding="10,8" Margin="4,0,4,0">
-         <DockPanel>
-             <Border Style="{StaticResource MetricIcon}"><Path Data="{StaticResource IcSheets}" Style="{StaticResource Ico}" Stroke="{DynamicResource PrimaryDarkBrush}"/></Border>
-             <StackPanel>
-                 <TextBlock Text="{Binding SelectedSheetGroupPhysicalCount}" Style="{StaticResource MetricValue}"/>
-                 <TextBlock Text="Tấm trong nhóm" Style="{StaticResource MetricLabel}"/>
-             </StackPanel>
-         </DockPanel>
-     </Border>
-     <Border Style="{StaticResource CardFlat}" Padding="10,8" Margin="4,0,4,0">
-         <DockPanel>
-             <Border Style="{StaticResource MetricIcon}" Background="{DynamicResource VioletTintBrush}"><Path Data="{StaticResource IcWorkbench}" Style="{StaticResource Ico}" Stroke="{DynamicResource VioletTextBrush}"/></Border>
-             <StackPanel>
-                 <TextBlock Text="{Binding SelectedSheetGroup.Utilization, Mode=OneWay, StringFormat='{}{0:P1}', FallbackValue='—'}" Style="{StaticResource MetricValue}"/>
-                 <TextBlock Text="Hiệu suất nhóm" Style="{StaticResource MetricLabel}"/>
-             </StackPanel>
-         </DockPanel>
-     </Border>
-     <Border Style="{StaticResource CardFlat}" Padding="10,8" Margin="6,0,0,0">
-         <DockPanel>
-             <Border Style="{StaticResource MetricIcon}"><Path Data="{StaticResource IcClock}" Style="{StaticResource Ico}" Stroke="{DynamicResource PrimaryDarkBrush}"/></Border>
-             <StackPanel>
-                 <TextBlock Text="{Binding LastNestDuration.TotalSeconds, StringFormat='{}{0:0.0} giây'}" Style="{StaticResource MetricValue}"/>
-                 <TextBlock Text="Thời gian tính" Style="{StaticResource MetricLabel}"/>
-             </StackPanel>
-         </DockPanel>
-     </Border>
- </UniformGrid>
+ <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,5,0,4" TextElement.Foreground="{DynamicResource TextSecondaryBrush}">
+     <TextBlock Margin="0,0,16,0"><Run Text="Đã xếp "/><Run Text="{Binding PlacedCount, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding RequiredCount, Mode=OneWay}"/></TextBlock>
+     <TextBlock Text="{Binding SelectedSheetGroup.Utilization, Mode=OneWay, StringFormat='Hiệu suất nhóm · {0:P1}', FallbackValue='Hiệu suất nhóm · —'}" FontWeight="SemiBold" Margin="0,0,16,0"/>
+     <TextBlock Text="{Binding LastNestDuration.TotalSeconds, StringFormat='Thời gian · {0:0.0} giây'}"/>
+ </WrapPanel>
  </Grid>
  <Grid Grid.Row="1">
  <Grid.ColumnDefinitions>
- <ColumnDefinition Width="212" MinWidth="182"/>
+ <ColumnDefinition x:Name="PartsDockColumn" Width="195" MinWidth="0"/>
  <ColumnDefinition Width="8"/>
  <ColumnDefinition Width="*" MinWidth="340"/>
  <ColumnDefinition Width="8"/>
@@ -810,7 +775,7 @@
 
  <!-- ===== TRÁI: THIẾT LẬP NESTING + BỘ LỌC CHI TIẾT ===== -->
  <!-- ===== TRÁI: BỘ LỌC CHI TIẾT (kéo part vào sheet để xếp thủ công) ===== -->
- <Border Grid.Column="0" Style="{StaticResource CardFlat}" Padding="0">
+ <Border x:Name="NestingPartsPane" Grid.Column="0" Style="{StaticResource CardFlat}" Padding="0">
  <Grid>
  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
  <StackPanel Grid.Row="0" Margin="16,12,12,8">
@@ -903,6 +868,7 @@
  <Border Grid.Row="0" Style="{StaticResource CardFlat}" Padding="8,6" Margin="0,0,0,6">
  <WrapPanel Orientation="Horizontal">
  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+ <Button Content="☰" Click="TogglePartsDock_Click" ToolTip="Ẩn hoặc hiện danh sách chi tiết" AutomationProperties.Name="Ẩn hoặc hiện danh sách chi tiết"/>
  <Button Click="PreviousSheet_Click" Padding="9,6" Margin="0" ToolTip="Tấm trước"><Path Data="{StaticResource IcPrev}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
  <Border Background="{DynamicResource CardBgHoverBrush}" CornerRadius="7" Padding="14,6" Margin="4,0">
  <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"><Run Text="Mẫu "/><Run Text="{Binding SelectedSheetGroupPosition, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding SelectedSheetGroupCount, Mode=OneWay}"/></TextBlock>
@@ -1017,7 +983,7 @@
  </ListBox>
  </Border>
 
- <Border Grid.Row="3" Style="{StaticResource CardFlat}" Padding="16,12">
+ <Expander Grid.Row="3" Header="Thuộc tính mẫu đang chọn" Foreground="{DynamicResource TextPrimaryBrush}" Margin="6">
      <Grid TextElement.FontSize="13">
          <Grid.Resources>
              <Style x:Key="SheetPropertyDivider" TargetType="Border">
@@ -1059,21 +1025,11 @@
          <TextBlock Grid.Row="6" Style="{StaticResource SheetPropertyValue}"
                     Text="{Binding SelectedSheet.Sheet.Utilization, Mode=OneWay, StringFormat='{}{0:P1}', TargetNullValue='—', FallbackValue='—'}"/>
      </Grid>
- </Border>
+ </Expander>
  </Grid>
  </Grid>
  </Grid>
  </TabItem>
-            <TabItem Header="Export">
-                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24"><TextBlock Text="Xuất file" Style="{StaticResource PageTitle}"/><TextBlock Text="Bản vẽ gia công DXF và báo cáo PDF." Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,18"/>
-                    <UniformGrid Columns="2">
-                        
-                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,12,0"><StackPanel><TextBlock Text="BẢN VẼ" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}"/><TextBlock Text="DXF" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,7,0,5"/><TextBlock Text="Xuất từng mẫu hoặc gộp các mẫu của nhóm vào một DXF." TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" MinHeight="52"/><Button Content="Thiết lập / Xuất DXF..." Click="ExportDxf_Click" Margin="0,12,0,0" HorizontalAlignment="Left" IsEnabled="{Binding IsIdle}"/></StackPanel></Border>
-                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="18"><StackPanel><TextBlock Text="BÁO CÁO IN" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}"/><TextBlock Text="PDF" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,7,0,5"/><TextBlock Text="Xem trước từng trang báo cáo, duyệt bảng/ID rồi lưu PDF trực tiếp (không cần máy in PDF)." TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" MinHeight="52"/><Button Content="Xem trước / Xuất PDF..." Click="PreviewReport_Click" Margin="0,12,0,0" HorizontalAlignment="Left" IsEnabled="{Binding IsIdle}"/></StackPanel></Border>
-                    </UniformGrid>
-                    <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,16,0,0"><DockPanel><StackPanel DockPanel.Dock="Top"><TextBlock Text="Tóm tắt kết quả hiện tại" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{Binding Summary, TargetNullValue=Chưa chạy nesting}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0"/><TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,5,0,0"/></StackPanel><ListBox ItemsSource="{Binding Messages}" BorderThickness="0" Background="Transparent" MaxHeight="180" Margin="0,12,0,0"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2"/></DataTemplate></ListBox.ItemTemplate></ListBox></DockPanel></Border>
-                </StackPanel></ScrollViewer>
-            </TabItem>
             <TabItem Header="Thiết lập">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="24" MaxWidth="920" HorizontalAlignment="Left">

@@ -579,7 +579,7 @@ internal static class RasterNester
         long rasterizationStart = diagnostics == null ? 0 : Stopwatch.GetTimestamp();
         try
         {
-            return BuildVariantMask(shape, loops, angle, c, s, opt, sw);
+            return BuildVariantMask(shape, opt.AllowPartInHole ? loops : loops.WithFilledHoles(), angle, c, s, opt, sw);
         }
         finally
         {

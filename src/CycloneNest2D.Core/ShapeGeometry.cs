@@ -35,6 +35,7 @@ public sealed class LoopSet
                       LMaxX = Array.Empty<double>(), LMaxY = Array.Empty<double>();
     internal LoopSegment[][] LoopSegments = Array.Empty<LoopSegment[]>();
     internal (double X, double Y)[] MaterialSamples = Array.Empty<(double X, double Y)>();
+    internal List<int>? OuterLoopIndices;
 
     /// <summary>Tạo contour chữ nhật thực sự cho part chữ nhật đơn giản.</summary>
     public static LoopSet FromRect(double w, double h, string? problem = null)
@@ -43,6 +44,15 @@ public sealed class LoopSet
         ls.Loops.Add((new[] { 0.0, w, w, 0.0 }, new[] { 0.0, 0.0, h, h }));
         ls.Finish();
         return ls;
+    }
+
+    internal LoopSet WithFilledHoles()
+    {
+        if (OuterLoopIndices is not { Count: > 0 } roots || roots.Count == Loops.Count) return this;
+        var filled = new LoopSet { Reliable = Reliable, Area = Area, OuterContours = OuterContours };
+        foreach (int root in roots) filled.Loops.Add(Loops[root]);
+        filled.Finish();
+        return filled;
     }
 
     internal void Finish()
@@ -485,6 +495,7 @@ public static class ShapeOps
             if (depth == 0)
             {
                 result.OuterContours++;
+                if (nl > 1) (result.OuterLoopIndices ??= []).Add(i);
                 foreach (double x in xs) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
                 foreach (double y in ys) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
             }

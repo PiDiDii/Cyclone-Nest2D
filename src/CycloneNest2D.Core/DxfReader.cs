@@ -52,7 +52,7 @@ public sealed class DxfPart
 /// <summary>Kết quả đọc thô: hình học theo đơn vị gốc của bản vẽ, chưa lọc layer.</summary>
 public sealed record DxfRaw(List<Shape> Shapes, double? UnitScale, string UnitText, List<string> Warnings, int Approximated)
 {
-    internal string SourceHash { get; init; } = "";
+    public string SourceHash { get; internal init; } = "";
     public List<DxfTextEntity> Texts { get; init; } = new();
     public IReadOnlyDictionary<string, DxfLayerColor> LayerColors { get; init; } =
         new Dictionary<string, DxfLayerColor>(StringComparer.OrdinalIgnoreCase);

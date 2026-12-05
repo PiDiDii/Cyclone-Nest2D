@@ -21,9 +21,10 @@ public sealed class ConvexContactTests
     }
 
     [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, 2)]
-    public void OffGridHoleAcceptsInsertOnlyIfItsCentreIsClear(bool island, int sheets)
+    [InlineData(false, true, 1)]
+    [InlineData(true, true, 2)]
+    [InlineData(false, false, 2)]
+    public void OffGridHoleAcceptsInsertOnlyIfAllowedAndClear(bool island, bool allowHole, int sheets)
     {
         var lines = new List<Seg>();
         void Rectangle(double lo, double hi)
@@ -38,9 +39,11 @@ public sealed class ConvexContactTests
         var sheet = new SheetDefinition(50, 50, 0, 1.25);
         var result = NestEngine.Run([new PartDefinition("frame", 50, 50, 1, false, frame),
             new PartDefinition("insert", 20, 20, 1, false)], sheet,
-            new NestOptions { SearchMode = NestSearchMode.Quality, TargetUtilizationPercent = 0 });
+            new NestOptions { SearchMode = NestSearchMode.Quality, TargetUtilizationPercent = 0, AllowPartInHole = allowHole });
         Assert.Empty(result.Unplaced);
         Assert.Equal(sheets, result.Sheets.Count);
+        Assert.Equal(4 * (island ? 3 : 2), result.Sheets.SelectMany(item => item.Placements)
+            .Single(placement => placement.PartName == "frame").Shape!.Segments.Count);
         Assert.Empty(Validator.Check(result, sheet));
     }
 

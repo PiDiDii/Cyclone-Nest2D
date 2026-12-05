@@ -226,6 +226,7 @@ public sealed class PartItem : ObservableObject
     }
     public bool HasDxfError => IsDxf && Error != null;
     internal string? SourceHash => _dxf?.SourceHash;
+    internal string? PendingSourceHash { get; set; }
     public string Info { get => _info; private set => Set(ref _info, value); }
     public bool IsValid => Error == null && Width > 0 && Height > 0;
     public DxfShape? Geometry => _dxf?.Geometry ?? _templateGeometry;
@@ -389,7 +390,7 @@ public sealed class PartItem : ObservableObject
         }
     }
 
-    private static bool IsDxfReadError(Exception ex) =>
+    internal static bool IsDxfReadError(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException;
 
     private static IReadOnlyDictionary<string, LayerMode>? SavedLayerModes(IEnumerable<string>? checkedLayers,
@@ -456,22 +457,40 @@ public sealed class PartItem : ObservableObject
         try
         {
             var raw = DxfReader.ReadRaw(SourcePath);
-            var source = DxfReader.FromRaw(SourcePath, raw);
-            if (!string.Equals(SourceHash, source.SourceHash, StringComparison.Ordinal) && !CanChangePlacement())
-                return false;
-            var currentLayers = source.OutputLayers.Concat(source.ExcludedLayers);
-            var chosen = currentLayers.ToDictionary(name => name, name => previous.GetValueOrDefault(name,
-                source.OutputLayers.Contains(name, StringComparer.OrdinalIgnoreCase) ? LayerMode.Cut : LayerMode.NotCut),
-                StringComparer.OrdinalIgnoreCase);
-            LoadSourceGeometry(source, chosen, raw);
+            var prepared = PrepareDxfRescan(SourcePath, raw, previous);
+            if (!string.Equals(PendingSourceHash ?? SourceHash, raw.SourceHash, StringComparison.Ordinal) &&
+                !CanChangePlacement()) return false;
+            ApplyDxfRescan(prepared);
         }
         catch (Exception ex) when (IsDxfReadError(ex))
         {
             if (!CanChangePlacement()) return false;
             RecoverLayerList(ex.Message, previous);
+            Changed?.Invoke(this);
         }
-        Changed?.Invoke(this);
         return true;
+    }
+
+    internal static PartItem PrepareDxfRescan(string path, DxfRaw raw, IReadOnlyDictionary<string, LayerMode> previous)
+    {
+        var source = DxfReader.FromRaw(path, raw);
+        var defaults = source.OutputLayers.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var chosen = source.OutputLayers.Concat(source.ExcludedLayers).ToDictionary(name => name,
+            name => previous.GetValueOrDefault(name, defaults.Contains(name) ? LayerMode.Cut : LayerMode.NotCut),
+            StringComparer.OrdinalIgnoreCase);
+        var item = new PartItem { Kind = PartKind.Dxf, SourcePath = path };
+        item.LoadSourceGeometry(source, chosen, raw);
+        return item;
+    }
+
+    internal void ApplyDxfRescan(PartItem prepared)
+    {
+        InstallLayers(prepared.Layers.Select(layer => new LayerItem(layer.Name, layer.IsChecked, layer.Note)),
+            prepared.Layers.ToDictionary(layer => layer.Name, layer => layer.Mode, StringComparer.OrdinalIgnoreCase));
+        if (prepared._dxf is { } source) Apply(source);
+        else SetDxfReadError(prepared.Error ?? "Không đọc được biên dạng DXF.");
+        PendingSourceHash = null;
+        Changed?.Invoke(this);
     }
 
     public IEnumerable<string> CheckedLayerNames => Layers.Where(l => l.IsChecked).Select(l => l.Name);
@@ -535,11 +554,17 @@ public sealed class PartItem : ObservableObject
         if (!IsDxf || SourceHash is not { Length: > 0 } hash) return false;
         try
         {
-            using var source = File.OpenRead(SourcePath);
-            return source.Length > DxfReader.MaxFileSizeBytes ||
-                   !string.Equals(hash, Convert.ToHexString(SHA256.HashData(source)), StringComparison.Ordinal);
+            return !string.Equals(hash, ReadSourceHash(SourcePath), StringComparison.Ordinal);
         }
         catch (Exception ex) when (IsDxfReadError(ex)) { return true; }
+    }
+
+    internal static string ReadSourceHash(string path)
+    {
+        using var source = File.OpenRead(path);
+        if (source.Length > DxfReader.MaxFileSizeBytes)
+            throw new InvalidDataException("Tệp DXF vượt giới hạn kích thước.");
+        return Convert.ToHexString(SHA256.HashData(source));
     }
 
 

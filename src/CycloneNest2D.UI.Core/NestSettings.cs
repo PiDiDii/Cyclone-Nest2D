@@ -25,7 +25,8 @@ public sealed class NestSettings : ObservableObject
 {
     private double _sheetWidth = 2500, _sheetHeight = 1250, _margin = 5, _spacing = 3;
     private NestDirection _direction = NestDirection.FillWidth;
-    private bool _allowRotation = true;
+    private bool _allowRotation = true, _allowPartInHole = true;
+    private int _maxSheetsPerMaterial;
     private double _maxSeconds = 30, _targetUtilizationPercent = 85, _rotationStep = 90;
     private NestSearchMode _searchMode = NestSearchMode.Balanced;
 
@@ -71,6 +72,8 @@ public sealed class NestSettings : ObservableObject
     public double Spacing { get => _spacing; set => Upd(ref _spacing, value); }
     public NestDirection Direction { get => _direction; set => Upd(ref _direction, value); }
     public bool AllowRotation { get => _allowRotation; set => Upd(ref _allowRotation, value); }
+    public bool AllowPartInHole { get => _allowPartInHole; set => Upd(ref _allowPartInHole, value); }
+    public int MaxSheetsPerMaterial { get => _maxSheetsPerMaterial; set => Upd(ref _maxSheetsPerMaterial, value); }
     public double MaxSeconds
     {
         get => _maxSeconds;
@@ -109,6 +112,7 @@ public sealed class NestSettings : ObservableObject
         if (2 * Margin >= Math.Min(SheetWidth, SheetHeight)) return "Khoảng cách với lề mép khổ quá lớn so với kích thước tấm.";
         if (!(MaxSeconds >= 0.5 && MaxSeconds <= 3600) || !double.IsFinite(MaxSeconds)) return "Giới hạn thời gian nesting phải từ 0,5 đến 3600 giây.";
         if (!(TargetUtilizationPercent >= 0 && TargetUtilizationPercent <= 100) || !double.IsFinite(TargetUtilizationPercent)) return "Mục tiêu hiệu suất phải từ 0 đến 100%. Nhập 0 để tắt dừng sớm theo mục tiêu.";
+        if (MaxSheetsPerMaterial < 0) return "Giới hạn số tấm phải là số nguyên không âm.";
         if (!Enum.IsDefined(Direction)) return "Hướng lấp đầy không hợp lệ.";
         if (!Enum.IsDefined(SearchMode)) return "Chế độ tìm kiếm nesting không hợp lệ.";
         if (!(RotationStep >= 5 && RotationStep <= 180) || !double.IsFinite(RotationStep)) return "Bước xoay phải nằm trong 5 đến 180 độ.";
@@ -121,6 +125,7 @@ public sealed class NestSettings : ObservableObject
     {
         Direction = Direction,
         AllowRotation = AllowRotation,
+        AllowPartInHole = AllowPartInHole,
         MaxSeconds = EffectiveMaxSeconds,
         TargetUtilizationPercent = TargetUtilizationPercent,
         RotationStep = RotationStep,
@@ -139,6 +144,8 @@ public sealed class NestSettings : ObservableObject
         public double Spacing { get; set; } = 3;
         public string Direction { get; set; } = nameof(NestDirection.FillWidth);
         public bool AllowRotation { get; set; } = true;
+        public bool AllowPartInHole { get; set; } = true;
+        public int MaxSheetsPerMaterial { get; set; }
         public double MaxSeconds { get; set; } = 30;
         public double TargetUtilizationPercent { get; set; } = 85;
         public double RotationStep { get; set; } = 90;
@@ -154,6 +161,8 @@ public sealed class NestSettings : ObservableObject
         Spacing = Spacing,
         Direction = Direction.ToString(),
         AllowRotation = AllowRotation,
+        AllowPartInHole = AllowPartInHole,
+        MaxSheetsPerMaterial = MaxSheetsPerMaterial,
         MaxSeconds = MaxSeconds,
         TargetUtilizationPercent = TargetUtilizationPercent,
         RotationStep = RotationStep,
@@ -179,6 +188,8 @@ public sealed class NestSettings : ObservableObject
             Spacing = dto.Spacing,
             Direction = direction,
             AllowRotation = dto.AllowRotation,
+            AllowPartInHole = dto.AllowPartInHole,
+            MaxSheetsPerMaterial = dto.MaxSheetsPerMaterial,
             MaxSeconds = dto.MaxSeconds,
             TargetUtilizationPercent = dto.TargetUtilizationPercent,
             RotationStep = dto.RotationStep,
@@ -227,6 +238,8 @@ public sealed class NestSettings : ObservableObject
         Spacing = dto.Spacing;
         Direction = direction;
         AllowRotation = dto.AllowRotation;
+        AllowPartInHole = dto.AllowPartInHole;
+        MaxSheetsPerMaterial = dto.MaxSheetsPerMaterial;
         MaxSeconds = dto.MaxSeconds;
         TargetUtilizationPercent = dto.TargetUtilizationPercent;
         RotationStep = dto.RotationStep;

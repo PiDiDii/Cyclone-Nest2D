@@ -39,7 +39,7 @@ Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `Desi
 | Điểm điều khiển spline / bậc / knot | 4.096 / 16 / 4.097 |
 | Đoạn xấp xỉ ellipse | 100.000 |
 
-DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được nhưng bộ lọc mặc định loại hết lớp hình học, ứng dụng vẫn liệt kê lớp để người dùng chỉ định Cut. **Quét lại DXF** giữ lựa chọn theo tên layer còn tồn tại. Dấu kiểm tra SHA-256 giúp phát hiện DXF nguồn đã thay đổi kể từ lần đọc hoặc lần lưu.
+DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được nhưng bộ lọc mặc định loại hết lớp hình học, ứng dụng vẫn liệt kê lớp để người dùng chỉ định Cut. **Quét lại DXF** đối chiếu SHA-256 trên mọi nhóm trong dự án, chỉ dựng lại hình học cho nguồn đã đổi hoặc thiếu dấu kiểm tra và giữ lựa chọn theo tên layer còn tồn tại.
 
 ## Từ danh sách chi tiết đến bản xếp
 
@@ -64,7 +64,7 @@ Mỗi tấm giữ lề và khe hở lúc tạo. Preview, chỉnh vị trí, xác
 - File `.nest2d` cấp dự án là chỉ mục JSON giữ ID, tên, đường dẫn tương đối và số liệu tóm tắt của các nhóm. Thư mục `<tên dự án>.data` giữ workspace độc lập. DXF nguồn vẫn là file ngoài.
 - Workspace giữ danh sách chi tiết, thiết lập, kết quả, thông tin lần nesting và cờ theo tấm. Schema hiện tại là **7**, lưu riêng lề và khe hở cho từng tấm. `ProjectFormatMigrator` đọc schema 1–7. Khi đọc file cũ, các tấm dùng lề và khe hở của bản xếp đã lưu và trạng thái cũ được xác định lại từ dữ liệu chi tiết. Danh sách layer bật ở file đời cũ được hiểu là Cut. Cờ chỉnh sửa cấp workspace ở các phiên bản cũ được áp dụng cho tất cả tấm hiện có khi di chuyển dữ liệu.
 - `ProjectStore` ghi JSON qua file tạm rồi thay file đích. Khi nguồn DXF thiếu hoặc lỗi, thông tin lỗi được đưa vào báo cáo mở dự án. Các workspace và dòng đọc được tiếp tục được nạp.
-- `AppSettingsProfile` giao nhận cấu hình JSON có phiên bản, gồm thiết lập nesting, khổ tấm, theme, căn cột và tùy chọn báo cáo. Dữ liệu cá nhân của ứng dụng nằm trong `%APPDATA%\Nesting2D`, gồm `settings.json`, `project-history.json` và `startup-error.log` khi có lỗi khởi động hoặc lỗi WPF chưa được xử lý.
+- Dữ liệu cá nhân của ứng dụng nằm trong `%APPDATA%\Nesting2D`, gồm `settings.json`, `project-history.json` và `startup-error.log` khi có lỗi khởi động hoặc lỗi WPF chưa được xử lý.
 
 ## Đường đi xuất
 

@@ -44,13 +44,13 @@ Khi xác nhận, mỗi hình được ghi thành một DXF riêng trong thư m�
 - Thanh tiêu đề hiển thị giờ, phút, giây và ngày theo máy Windows, ngay bên trái nút đổi giao diện.
 - Giao diện Cobalt & Mint có chế độ sáng và tối. Khi Windows bật hiệu ứng động, ứng dụng dùng chuyển cảnh ngắn khi đổi tab, mở hộp thoại và hiển thị thông báo.
 - Sao chép cả file `.nest2d`, thư mục `<tên dự án>.data` và các DXF nguồn khi chuyển dự án. Các tham chiếu tương đối đến DXF phải tiếp tục trỏ đến đúng file.
-- Vào **Thiết lập → Chia sẻ cấu hình** để xuất hoặc nhập file JSON chứa thông số nesting, danh mục khổ tấm, giao diện sáng/tối, căn cột và tùy chọn xem PDF. Dự án, bản vẽ nguồn và danh sách dự án gần đây được lưu riêng.
+- Trong **Chi tiết → AutoNest → Nâng cao**, chỉnh bước xoay, ngân sách thời gian, mục tiêu hiệu suất, giới hạn số tấm theo vật liệu và độ dày, hoặc cho phép xếp vào lỗ. Nhập 0 ở giới hạn số tấm để bỏ giới hạn.
 
 ## Chuẩn bị và nhập DXF
 
 - Chuẩn bị một file DXF ASCII cho mỗi mã chi tiết. Ví dụ `T2.5_Q8_SS400_CAP.dxf` khai báo độ dày 2,5 mm, số lượng 8 và vật liệu SS400. Có thể dùng dấu chấm hoặc phẩy cho độ dày. Hậu tố `_x8` đặt số lượng khi tên thiếu trường `Q`, còn `_norot` khóa xoay.
 - Vật liệu được đối chiếu với danh mục **Sheets** theo tên, bỏ qua khác biệt hoa thường. Ứng dụng ưu tiên khổ có diện tích nhỏ nhất đáp ứng vật liệu, độ dày, kích thước và lề. Chọn khổ thủ công nếu danh mục chưa có khổ phù hợp.
-- Trong **Chi tiết**, bấm **Thêm DXF**, **Thêm thư mục** hoặc kéo file vào cửa sổ. Hàng có biên hở hoặc file lỗi được đánh dấu. Từ menu chuột phải có thể mở file gốc hoặc thư mục chứa file. Sau khi sửa, chọn hàng và bấm **Quét lại DXF**.
+- Trong **Chi tiết**, bấm **Thêm DXF**, **Thêm thư mục** hoặc kéo file vào cửa sổ. Hàng có biên hở hoặc file lỗi được đánh dấu. Từ menu chuột phải có thể mở file gốc hoặc thư mục chứa file. **Quét lại DXF** kiểm tra nguồn đã nhập ở mọi nhóm của dự án và chỉ đọc lại biên dạng của file đã đổi hoặc chưa có dấu kiểm tra.
 - Tên DXF hiển thị được rút gọn từ đoạn `_Default_…`. Rê chuột lên tên để xem tên đầy đủ và tên file gốc.
 - Đơn vị được đọc từ `$INSUNITS`. Khi thiếu, ứng dụng giả định mm và hiện cảnh báo. Một file tối đa 32 MiB. Các giới hạn chi tiết về DXF và nesting nằm trong [hướng dẫn kiến trúc](PROJECT_GUIDE.md).
 

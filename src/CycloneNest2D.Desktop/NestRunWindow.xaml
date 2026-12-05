@@ -12,9 +12,24 @@
             <StackPanel Grid.Column="2"><Label Target="{Binding ElementName=GapInput}" Content="Khe hở chi tiết (mm)"/><TextBox x:Name="GapInput"/></StackPanel>
         </Grid>
         <Label Target="{Binding ElementName=ModeInput}" Content="Chế độ tìm kiếm" Margin="0,10,0,0"/>
-        <ComboBox x:Name="ModeInput" DisplayMemberPath="Text" SelectedValuePath="Mode"/>
+        <ComboBox x:Name="ModeInput" DisplayMemberPath="Text" SelectedValuePath="Mode" SelectionChanged="UpdateBudget"/>
         <Label Target="{Binding ElementName=DirectionInput}" Content="Hướng lấp đầy" Margin="0,10,0,0"/>
         <ComboBox x:Name="DirectionInput" DisplayMemberPath="Text" SelectedValuePath="Direction"/>
+        <Expander x:Name="AdvancedOptions" Header="Nâng cao" Margin="0,12,0,0">
+            <StackPanel Margin="0,8,0,0">
+                <CheckBox x:Name="AllowRotationInput" Content="Cho phép tự động xoay chi tiết"/>
+                <Label Target="{Binding ElementName=RotationInput}" Content="Bước xoay (độ)"/>
+                <ComboBox x:Name="RotationInput" IsEnabled="{Binding IsChecked, ElementName=AllowRotationInput}"/>
+                <Label Target="{Binding ElementName=SecondsInput}" Content="Giới hạn thời gian cấu hình (giây)"/>
+                <TextBox x:Name="SecondsInput" TextChanged="UpdateBudget"/>
+                <Label Target="{Binding ElementName=TargetInput}" Content="Mục tiêu hiệu suất (%)"/>
+                <TextBox x:Name="TargetInput" ToolTip="Nhập 0 để tắt dừng sớm theo hiệu suất."/>
+                <Label Target="{Binding ElementName=SheetLimitInput}" Content="Tối đa số tấm theo vật liệu và độ dày"/>
+                <TextBox x:Name="SheetLimitInput" ToolTip="Bao gồm tấm đã xếp khi chạy nối tiếp. Nhập 0 để không giới hạn."/>
+                <CheckBox x:Name="AllowHolesInput" Content="Cho phép xếp chi tiết vào lỗ" Margin="0,8,0,0"/>
+            </StackPanel>
+        </Expander>
+        <TextBlock x:Name="BudgetText" Margin="0,7,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
         <TextBlock x:Name="ErrorMessage" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Hủy" IsCancel="True" MinWidth="78" Margin="0,0,8,0"/>

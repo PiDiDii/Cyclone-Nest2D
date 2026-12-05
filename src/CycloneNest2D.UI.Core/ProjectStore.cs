@@ -151,7 +151,7 @@ public static class ProjectStore
             else
             {
                 item.Path = Path.GetRelativePath(dir, part.SourcePath);
-                item.SourceHash = part.SourceHash;
+                item.SourceHash = part.PendingSourceHash ?? part.SourceHash;
                 item.LayerModes = part.Layers.ToDictionary(layer => layer.Name, layer => layer.Mode, StringComparer.OrdinalIgnoreCase);
             }
             dto.Parts.Add(item);
@@ -194,6 +194,24 @@ public static class ProjectStore
         WriteAtomically(destinationPath, JsonSerializer.Serialize(dto, Json));
     }
 
+    internal static (ProjectDto Workspace, string Original) ReadWorkspaceForRescan(string path)
+    {
+        string original = File.ReadAllText(path);
+        var workspace = JsonSerializer.Deserialize<ProjectDto>(original, Json)
+                        ?? throw new InvalidDataException("File nhóm rỗng.");
+        if (workspace.Kind == ProjectKind)
+            throw new InvalidDataException("Đây là file dự án tổng.");
+        ProjectFormatMigrator.Upgrade(workspace);
+        return (workspace, original);
+    }
+
+    internal static void SaveRescannedWorkspace(string path, ProjectDto workspace, string original)
+    {
+        if (!string.Equals(File.ReadAllText(path), original, StringComparison.Ordinal))
+            throw new IOException("File nhóm đã thay đổi trong khi quét. Hãy quét lại.");
+        WriteAtomically(path, JsonSerializer.Serialize(workspace, Json));
+    }
+
     /// <summary>Loads current group files and legacy single-workspace project files.</summary>
     public static WorkspaceSnapshot LoadWorkspace(string path, NestSettings settings, List<string> problems)
     {
@@ -231,7 +249,6 @@ public static class ProjectStore
             }
 
             string full = Path.GetFullPath(Path.Combine(dir, part.Path ?? ""));
-            if (!File.Exists(full)) { problems.Add($"Không tìm thấy file: {full}"); hasDamagedDxf = true; continue; }
             try
             {
                 var item = PartItem.ReadDxfForList(full, part.Layers,
@@ -242,6 +259,8 @@ public static class ProjectStore
                 item.CanRotate = part.CanRotate;
                 item.RestoreMaterialThickness(part.Material, part.Thickness);
                 item.Flip = part.Flip;
+                if (dto.Result != null && !string.Equals(part.SourceHash, item.SourceHash, StringComparison.Ordinal))
+                    item.PendingSourceHash = part.SourceHash;
                 items.Add(item);
                 if (item.Error is { } error)
                 {

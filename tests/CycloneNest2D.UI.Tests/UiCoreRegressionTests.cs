@@ -958,7 +958,8 @@ public sealed class UiCoreRegressionTests
             File.Delete(Path.Combine(d2, "Plate_x4.dxf"));
             var vm2 = NewVm();
             Check(vm2.OpenProject(proj), "mở được");
-            Check(vm2.Parts.Count == 1 && vm2.Messages.Count == 1, "còn chữ nhật, 1 vấn đề");
+            Check(vm2.Parts.Count == 2 && vm2.Parts.Single(part => part.IsDxf).HasDxfError &&
+                vm2.Messages.Count == 1, "giữ chữ nhật và dòng DXF lỗi để có thể quét lại khi khôi phục file");
         });
         Test("Mở file dự án hỏng: báo lỗi chứ không sập", () =>
         {
@@ -1079,7 +1080,8 @@ public sealed class UiCoreRegressionTests
             Check(System.Text.RegularExpressions.Regex.Matches(x, "<GridSplitter").Count >= 2, "đủ thanh kéo cho các vùng có thể đổi kích thước trong bố cục hiện tại");
             Check(x.Contains("Toasts.Items"), "toast host");
             Check(x.Contains("VerticalAlignment=\"Top\"") && x.Contains("HorizontalAlignment=\"Right\""), "toast ở góc trên bên phải");
-            Check(x.Contains("Header=\"Thông tin\"") && x.Contains("NavInfo\" Tag=\"5\""), "trang Thông tin sau Thiết lập");
+            Check(x.Contains("Header=\"Thông tin\"") && x.Contains("NavInfo\" Tag=\"4\"") &&
+                !x.Contains("NavSetup"), "trang Thông tin nối tiếp Nesting");
             Check(x.Contains("DeleteSelectedSheet_Click") && x.Contains("IsProjectDirty"), "xóa nesting theo tấm có xác nhận và trạng thái dự án chưa lưu");
             Check(x.Contains("SelectedItem=\"{Binding SelectedProjectGroup, Mode=TwoWay}\"") &&
                   x.Contains("Header=\"Tạo nhóm vật liệu…\"") && x.Contains("Click=\"RenameProjectGroup_Click\""),

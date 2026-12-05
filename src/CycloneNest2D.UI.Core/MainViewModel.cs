@@ -312,21 +312,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void AssignPresetToPart(PartItem part, SheetPreset preset) => part.AssignPreset(preset);
 
-    public void ApplyImportedSettings(NestSettings imported)
-    {
-        var assignments = Parts.Select(part => (Part: part, part.AssignedPreset)).ToArray();
-        Settings.FromJson(imported.ToJson());
-        foreach (var (part, oldPreset) in assignments)
-        {
-            var match = oldPreset == null ? null : Presets.FirstOrDefault(preset => SamePresetProfile(preset, oldPreset));
-            part.RelinkPreset(match ?? Presets.FirstOrDefault(preset => MatchesPartProfile(part, preset)));
-        }
-        _preset = Presets.FirstOrDefault(preset =>
-            Math.Abs(preset.Width - Settings.SheetWidth) < 1e-6 && Math.Abs(preset.Height - Settings.SheetHeight) < 1e-6);
-        OnPropertyChanged(nameof(SelectedPreset));
-        if (Result == null) RebuildScene();
-    }
-
     public NestResult? Result
     {
         get => _result;
@@ -681,6 +666,11 @@ public sealed partial class MainViewModel : ObservableObject
     public bool TryPreparePartChanges(IEnumerable<PartItem> parts, Func<string, bool>? confirm = null)
     {
         if (!IsIdle) return false;
+        return PreparePartChanges(parts, confirm);
+    }
+
+    private bool PreparePartChanges(IEnumerable<PartItem> parts, Func<string, bool>? confirm = null)
+    {
         var affected = FindPartPlacements(parts);
         if (affected.Length == 0) return true;
         int count = affected.Sum(item => item.Indices.Length);
@@ -796,23 +786,77 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShowNestProgress => !IsFileActivity;
     public bool IsImportingFiles { get; private set; }
 
-    public async Task<List<PartItem>> RescanFilesAsync(List<PartItem> parts)
+    public async Task<DxfRescanResult> RescanProjectDxfAsync()
     {
-        var scanned = new List<PartItem>();
-        if (!IsIdle) return scanned;
+        if (!IsIdle) return new DxfRescanResult(0, 0, 0, 0, []);
+        var activeRows = Parts.Where(part => part.IsDxf)
+            .Select(part => new DxfRescanService.SourceRow(part.Name, Path.GetFullPath(part.SourcePath), part.PendingSourceHash ?? part.SourceHash,
+                part.Layers.ToDictionary(layer => layer.Name, layer => layer.Mode, StringComparer.OrdinalIgnoreCase),
+                ActivePart: part)).ToArray();
+        var otherGroups = ProjectGroups.Where(group => group != _activeProjectGroup && !string.IsNullOrWhiteSpace(group.Path))
+            .Select(group => (Group: group, group.Name, group.Path)).ToArray();
+        var progress = new Progress<string>(message => { if (IsImportingFiles) FileActivity = message; });
         IsImportingFiles = true;
         FileActivity = "Đang quét lại DXF";
         IsBusy = true;
         try
         {
-            for (int i = 0; i < parts.Count; i++)
+            var scan = await Task.Run(() => DxfRescanService.Prepare(activeRows, otherGroups, progress));
+            var active = scan.Updates.Where(update => update.Row.ActivePart != null).ToArray();
+            int updated = 0, skipped = 0;
+            if (PreparePartChanges(active.Select(update => update.Row.ActivePart!)))
             {
-                var part = parts[i];
-                FileActivity = $"Đang quét lại DXF · {i + 1}/{parts.Count}";
-                await Task.Delay(1);
-                if (RescanPartCore(part)) scanned.Add(part);
+                foreach (var (row, prepared) in active)
+                {
+                    row.ActivePart!.ApplyDxfRescan(prepared);
+                    updated++;
+                }
             }
-            return scanned;
+            else skipped += active.Length;
+
+            var savedUpdates = scan.Updates.Where(update => update.Row.SavedPart != null).ToDictionary(update => update.Row);
+            foreach (var group in scan.Groups)
+            {
+                var changes = group.Rows.Where(savedUpdates.ContainsKey).Select(row => savedUpdates[row]).ToArray();
+                if (changes.Length == 0) continue;
+                var names = changes.Select(change => change.Row.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var affected = group.Workspace.Result?.Sheets
+                    .Select(sheet => (sheet.Index, Count: sheet.Placements.Count(p => names.Contains(p.PartName))))
+                    .Where(sheet => sheet.Count > 0).ToArray() ?? [];
+                if (affected.Length > 0)
+                {
+                    string details = string.Join("\n", affected.Select(sheet => $"• Tấm #{sheet.Index}: {sheet.Count} bản"));
+                    if (!_dialogs.Confirm($"DXF trong nhóm {group.Group.Name} đã thay đổi. Gỡ các bản bị ảnh hưởng rồi cập nhật?\n\n{details}"))
+                    {
+                        skipped += changes.Length;
+                        continue;
+                    }
+                }
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        DxfRescanService.ApplySavedRows(group.Workspace, changes);
+                        ProjectStore.SaveRescannedWorkspace(group.Path, group.Workspace, group.Original);
+                    });
+                    updated += changes.Length;
+                    if (affected.Length > 0 && group.Group.Metrics is { } metrics)
+                        group.Group.Metrics = metrics with
+                        {
+                            Placed = group.Workspace.Result!.Sheets.Sum(sheet => (long)sheet.Placements.Count),
+                            UsedArea = group.Workspace.Result.Sheets.Sum(sheet => sheet.Placements.Sum(part => part.Area))
+                        };
+                    IsProjectDirty = true;
+                }
+                catch (Exception ex) when (DxfRescanService.IsWorkspaceError(ex))
+                {
+                    scan.Problems.Add($"Nhóm {group.Group.Name}: {ex.Message}");
+                }
+            }
+            PostMessages(scan.Problems);
+            NotifyProjectSummary();
+            Status = $"Đã kiểm tra {scan.Checked} file DXF · {scan.Unchanged} không đổi · {updated} dòng cập nhật.";
+            return new DxfRescanResult(scan.Checked, scan.Unchanged, updated, skipped, scan.Problems);
         }
         finally { IsBusy = false; FileActivity = null; IsImportingFiles = false; }
     }
@@ -955,16 +999,6 @@ public sealed partial class MainViewModel : ObservableObject
         var item = _partManagementService.AddRectangle(Parts, UniqueName);
         SelectedPart = item;
         Status = "Đã thêm hình chữ nhật 200 x 100: sửa Rộng/Cao/Số lượng ngay trong bảng.";
-    }
-
-    public bool RescanPartSource(PartItem part) => IsIdle && RescanPartCore(part);
-
-    private bool RescanPartCore(PartItem part)
-    {
-        if (!Parts.Contains(part) || !part.RescanDxf()) return false;
-        if (part.IsValid && string.IsNullOrWhiteSpace(part.Material))
-            _partManagementService.AssignDxfPreset(part, Settings);
-        return true;
     }
 
     public PartItem AddTemplate(StandardPartShape shape, double width, double height, int sides = 6)
@@ -1147,8 +1181,13 @@ public sealed partial class MainViewModel : ObservableObject
                 var remaining = group.ToDictionary(p => p.Name, p => quantities[p], StringComparer.OrdinalIgnoreCase);
                 var nextInstance = group.ToDictionary(p => p.Name, p => previousInstances.GetValueOrDefault(p.Name), StringComparer.OrdinalIgnoreCase);
                 int usedForGroup = 0;
+                int sheetAllowance = Settings.MaxSheetsPerMaterial == 0
+                    ? int.MaxValue
+                    : Math.Max(0, Settings.MaxSheetsPerMaterial - combined.Sheets.Count(sheet =>
+                        MaterialKey(sheet.Material) == group.Key.Material && Math.Round(sheet.Thickness, 4) == thickness));
 
-                while (remaining.Values.Any(q => q > 0) && !_cts.Token.IsCancellationRequested && !timeLimitReached)
+                while (usedForGroup < sheetAllowance && remaining.Values.Any(q => q > 0) &&
+                       !_cts.Token.IsCancellationRequested && !timeLimitReached)
                 {
                     var defs = group.Where(p => remaining[p.Name] > 0)
                         .Select(p => p.ToDefinition() with { Quantity = remaining[p.Name] }).ToList();
@@ -1182,6 +1221,12 @@ public sealed partial class MainViewModel : ObservableObject
                         });
                         var trial = await NestingService.RunAsync(defs, trialSettings, progress, _cts.Token, percentProgress);
                         cancelled |= trial.Cancelled;
+                        if (trial.Errors.Count > 0)
+                        {
+                            errors.AddRange(trial.Errors.Select(error =>
+                                $"{materialLabel} · {thickness:0.###} mm · {preset.Name}: {error}"));
+                            continue;
+                        }
                         var first = trial.Result.Sheets.FirstOrDefault(sh => sh.Placements.Count > 0);
                         if (first == null) continue;
                         int count = first.Placements.Count;
@@ -1196,10 +1241,8 @@ public sealed partial class MainViewModel : ObservableObject
                     }
 
                     if (bestRun == null || bestPreset == null || bestFirst == null) break;
-                    errors.AddRange(bestRun.Errors.Select(e => $"{materialLabel} · {thickness:0.###} mm · {bestPreset.Name}: {e}"));
-
                     var sheetsToApply = groupSheets.Count == 1
-                        ? bestRun.Result.Sheets.Where(sh => sh.Placements.Count > 0).ToList()
+                        ? bestRun.Result.Sheets.Where(sh => sh.Placements.Count > 0).Take(sheetAllowance - usedForGroup).ToList()
                         : new List<SheetResult> { bestFirst };
 
                     int addedInBatch = 0;
@@ -1235,27 +1278,33 @@ public sealed partial class MainViewModel : ObservableObject
                     if (timeLimitReached || wallClock.Elapsed.TotalSeconds >= Settings.EffectiveMaxSeconds) { timeLimitReached = true; break; }
                 }
 
+                string unplacedReason = timeLimitReached ? "hết giới hạn thời gian"
+                    : _cts.Token.IsCancellationRequested ? "đã dừng theo yêu cầu"
+                    : usedForGroup >= sheetAllowance ? "đã đạt giới hạn số tấm"
+                    : "không vừa khổ phù hợp";
                 if (remaining.Values.Any(q => q > 0))
                     foreach (var part in group.Where(p => remaining[p.Name] > 0))
-                        combined.Unplaced.Add($"{part.Name}: còn {remaining[part.Name]} / {quantities[part]} chi tiết chưa xếp trong lượt này ({(timeLimitReached ? "hết giới hạn thời gian" : "không vừa khổ phù hợp hoặc đã dừng")}).");
+                        combined.Unplaced.Add($"{part.Name}: còn {remaining[part.Name]} / {quantities[part]} chi tiết chưa xếp trong lượt này ({unplacedReason}).");
                 combined.Notes.Add($"Nhóm {materialLabel} · {thickness:0.###} mm: đã tạo {usedForGroup} tấm.");
                 nextGroupToProcess = groupIndex + 1;
                 if (timeLimitReached) break;
             }
 
-            if (timeLimitReached)
+            cancelled |= _cts.Token.IsCancellationRequested;
+            if (timeLimitReached || cancelled)
             {
+                string reason = timeLimitReached ? "hết giới hạn thời gian toàn tác vụ" : "đã dừng theo yêu cầu";
                 foreach (var pendingGroup in groups.Skip(nextGroupToProcess))
                     foreach (var part in pendingGroup)
-                        combined.Unplaced.Add($"{part.Name}: còn {quantities[part]} / {quantities[part]} chi tiết chưa xếp (hết giới hạn thời gian toàn tác vụ).");
-                combined.Notes.Add($"Đã chạm giới hạn {Settings.EffectiveMaxSeconds:0.#} giây; giữ lại kết quả tốt nhất tìm được.");
+                        combined.Unplaced.Add($"{part.Name}: còn {quantities[part]} / {quantities[part]} chi tiết chưa xếp ({reason}).");
             }
+            if (timeLimitReached)
+                combined.Notes.Add($"Đã chạm giới hạn {Settings.EffectiveMaxSeconds:0.#} giây; giữ lại kết quả tốt nhất tìm được.");
 
             wallClock.Stop();
             LastNestDuration = wallClock.Elapsed;
             _workspaceNestSeconds += wallClock.Elapsed.TotalSeconds;
             LastNestAt = DateTime.Now;
-            cancelled |= _cts.Token.IsCancellationRequested;
             var run = new NestRun(combined, Settings.ToSheet(), errors, cancelled, wallClock.Elapsed, timeLimitReached);
             ShowResult(run, previous, append);
             UpdateActiveGroupSummary();

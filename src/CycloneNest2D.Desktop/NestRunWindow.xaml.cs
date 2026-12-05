@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using CycloneNest2D.Core;
 using CycloneNest2D.UI;
 
 namespace CycloneNest2D.Desktop;
@@ -21,6 +22,13 @@ public partial class NestRunWindow : Window
         ModeInput.SelectedValue = settings.SearchMode;
         DirectionInput.ItemsSource = NestSettings.Directions;
         DirectionInput.SelectedValue = settings.Direction;
+        AllowRotationInput.IsChecked = settings.AllowRotation;
+        RotationInput.ItemsSource = NestSettings.RotationSteps.Append(settings.RotationStep).Distinct().OrderDescending();
+        RotationInput.SelectedItem = settings.RotationStep;
+        TargetInput.Text = settings.TargetUtilizationPercent.ToString(CultureInfo.CurrentCulture);
+        SheetLimitInput.Text = settings.MaxSheetsPerMaterial.ToString(CultureInfo.CurrentCulture);
+        AllowHolesInput.IsChecked = settings.AllowPartInHole;
+        SecondsInput.Text = settings.MaxSeconds.ToString(CultureInfo.CurrentCulture);
     }
 
     private void Start_Click(object sender, RoutedEventArgs e)
@@ -36,11 +44,39 @@ public partial class NestRunWindow : Window
             return;
         }
         if (ModeInput.SelectedItem is not SearchModeOption mode || DirectionInput.SelectedItem is not DirectionOption direction) return;
+        if (!TryDistance(SecondsInput.Text, out double seconds) || seconds is < 0.5 or > 3600 ||
+            !TryDistance(TargetInput.Text, out double target) || target > 100 ||
+            !int.TryParse(SheetLimitInput.Text, out int sheetLimit) || sheetLimit < 0 ||
+            RotationInput.SelectedItem is not double rotation)
+        {
+            AdvancedOptions.IsExpanded = true;
+            ErrorMessage.Text = "Nhập thời gian từ 0,5 đến 3600 giây, hiệu suất từ 0 đến 100% và số tấm là số nguyên không âm.";
+            return;
+        }
+        _settings.AllowRotation = AllowRotationInput.IsChecked == true;
+        _settings.RotationStep = rotation;
+        _settings.MaxSeconds = seconds;
+        _settings.TargetUtilizationPercent = target;
+        _settings.MaxSheetsPerMaterial = sheetLimit;
+        _settings.AllowPartInHole = AllowHolesInput.IsChecked == true;
         _settings.Margin = margin;
         _settings.Spacing = gap;
         _settings.SearchMode = mode.Mode;
         _settings.Direction = direction.Direction;
         DialogResult = true;
+    }
+
+    private void UpdateBudget(object sender, RoutedEventArgs e)
+    {
+        if (BudgetText == null || SecondsInput == null) return;
+        if (ModeInput.SelectedItem is not SearchModeOption mode ||
+            !TryDistance(SecondsInput.Text, out double seconds) || seconds is < 0.5 or > 3600)
+        {
+            BudgetText.Text = "";
+            return;
+        }
+        double limit = mode.Mode == NestSearchMode.Fast ? Math.Min(seconds, NestOptions.FastMaxSeconds) : seconds;
+        BudgetText.Text = $"Ngân sách tìm kiếm lần này · {limit:0.##} giây";
     }
 
     private static bool TryDistance(string text, out double value) =>

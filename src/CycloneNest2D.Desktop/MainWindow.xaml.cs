@@ -150,7 +150,7 @@ public partial class MainWindow : Window
 
     private void SyncRail()
     {
-        var rail = new[] { NavFile, NavPart, NavSheets, NavNesting, NavSetup, NavInfo };
+        var rail = new[] { NavFile, NavPart, NavSheets, NavNesting, NavInfo };
         int i = MainTabs.SelectedIndex;
         if (i >= 0 && i < rail.Length && rail[i].IsChecked != true) rail[i].IsChecked = true;
     }
@@ -500,48 +500,6 @@ public partial class MainWindow : Window
     private static string ThemeFile => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nesting2D", "theme.txt");
 
-    private const string SettingsProfileFilter = "Cấu hình Cyclone Nest2D (*.json)|*.json";
-
-    private void ExportSettings_Click(object sender, RoutedEventArgs e)
-    {
-        var dialogs = new WpfDialogService(this);
-        string? path = dialogs.PickSaveFile("Xuất cấu hình", SettingsProfileFilter, "CycloneNest2D-settings.json");
-        if (path == null) return;
-        try
-        {
-            var profile = new AppSettingsProfile(_vm.Settings, _isDarkTheme, _partGridAlignmentSettings, ReportPreviewPreferences.Load());
-            profile.Export(path);
-            _vm.Toasts.Show(ToastKind.Success, "Đã xuất cấu hình", System.IO.Path.GetFileName(path));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
-        {
-            dialogs.ShowMessage($"Không thể xuất cấu hình.\n\n{ex.Message}");
-        }
-    }
-
-    private void ImportSettings_Click(object sender, RoutedEventArgs e)
-    {
-        var dialogs = new WpfDialogService(this);
-        string? path = dialogs.PickOpenFile("Nhập cấu hình", SettingsProfileFilter);
-        if (path == null) return;
-        try
-        {
-            var profile = AppSettingsProfile.Import(path);
-            if (!dialogs.Confirm("Áp dụng cấu hình từ file và thay thế thiết lập hiện tại trên máy này?")) return;
-            profile.SaveLocally(ThemeFile);
-            _vm.ApplyImportedSettings(profile.Nesting);
-            ApplyTheme(profile.DarkTheme);
-            _partGridAlignmentSettings = profile.Columns;
-            ApplyPartGridAlignmentSettings();
-            _vm.Toasts.Show(ToastKind.Success, "Đã nhập cấu hình", System.IO.Path.GetFileName(path));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or
-            System.Text.Json.JsonException or AggregateException)
-        {
-            dialogs.ShowMessage($"Không thể nhập cấu hình.\n\n{ex.Message}");
-        }
-    }
-
     private void LoadThemePreference()
     {
         bool dark = false;
@@ -847,7 +805,6 @@ public partial class MainWindow : Window
         PartSelectionSummary.Text = selected == 0 ? $"{total} dòng" : $"Đã chọn {selected} dòng";
         ClearSelectionButton.Visibility = DeleteSelectedPartsButton.Visibility = selected > 0 ? Visibility.Visible : Visibility.Collapsed;
         DeleteSelectedPartsButton.IsEnabled = selected > 0;
-        RescanSelectedPartsButton.IsEnabled = PartsGrid.SelectedItems.OfType<PartItem>().Any(part => part.IsDxf);
     }
 
     private void PartEdit_SourceUpdated(object? sender, System.Windows.Data.DataTransferEventArgs e)
@@ -1100,28 +1057,28 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void RescanSelectedDxf_Click(object sender, RoutedEventArgs e)
+    private async void RescanProjectDxf_Click(object sender, RoutedEventArgs e)
     {
         if (!_vm.IsIdle) return;
-        var parts = PartsGrid.SelectedItems.OfType<PartItem>().Where(part => part.IsDxf).ToList();
-        if (parts.Count == 0) return;
-        if (!ConfirmationDialog.Confirm(this, "Quét lại DXF",
-                $"Đọc lại biên dạng của {parts.Count} dòng DXF đã chọn?", "Quét lại"))
-            return;
-        parts = await _vm.RescanFilesAsync(parts);
-        if (parts.Count == 0) return;
-        PartPreview.ZoomToFit();
-        PartPreview.InvalidateVisual();
-        var errors = parts.Where(part => part.HasDxfError).ToList();
-        if (errors.Count > 0)
+        try
         {
-            const int limit = 8;
-            string details = string.Join("\n", errors.Take(limit).Select(part => $"{part.Name}: {part.Error}"));
-            if (errors.Count > limit) details += $"\n\nCòn {errors.Count - limit} dòng lỗi được đánh dấu trong bảng.";
-            ConfirmationDialog.Warn(this, $"Còn {errors.Count} dòng DXF lỗi", details);
+            var result = await _vm.RescanProjectDxfAsync();
+            if (result.UpdatedRows > 0)
+            {
+                PartPreview.ZoomToFit();
+                PartPreview.InvalidateVisual();
+            }
+            string summary = $"{result.CheckedFiles} file đã kiểm tra · {result.UnchangedFiles} không đổi · {result.UpdatedRows} dòng cập nhật.";
+            if (result.SkippedRows > 0) summary += $" {result.SkippedRows} dòng bỏ qua theo lựa chọn.";
+            if (result.Problems.Count > 0)
+                _vm.Toasts.Show(ToastKind.Warning, $"Quét lại DXF · {result.Problems.Count} vấn đề", summary + " Xem mục Thông báo.");
+            else
+                _vm.Toasts.Show(ToastKind.Success, "Quét lại DXF", summary);
         }
-        else
-            _vm.Toasts.Show(ToastKind.Success, "Đã quét lại DXF", $"{parts.Count} dòng hợp lệ.");
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ConfirmationDialog.Warn(this, "Quét lại DXF", ex.Message);
+        }
     }
 
     private async void NestSelectedParts_Click(object sender, RoutedEventArgs e)

@@ -31,6 +31,9 @@ public sealed class NestOptions
     /// <summary>Cho phép xoay nếu từng chi tiết cũng cho phép.</summary>
     public bool AllowRotation { get; set; } = true;
 
+    /// <summary>Cho phép dùng khoảng rỗng bên trong biên của chi tiết khác.</summary>
+    public bool AllowPartInHole { get; set; } = true;
+
     /// <summary>Giới hạn thời gian tìm kiếm, tính bằng giây.</summary>
     public double MaxSeconds { get; set; } = 30;
 
@@ -71,7 +74,7 @@ public static class NestEngine
         if (options.Cancel.IsCancellationRequested)
             return Interrupted(parts, "Đã hủy nesting theo yêu cầu.");
 
-        if (options.UsePortfolio)
+        if (options.UsePortfolio && options.AllowPartInHole)
         {
             var portfolioOptions = options.Portfolio ?? new NestPortfolioOptions();
             options.Portfolio = portfolioOptions;

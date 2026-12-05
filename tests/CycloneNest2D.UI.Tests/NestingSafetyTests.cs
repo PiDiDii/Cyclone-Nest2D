@@ -9,6 +9,44 @@ public sealed class NestingSafetyTests : IDisposable
     private readonly string _folder = Directory.CreateDirectory(
         Path.Combine(Path.GetTempPath(), $"n2d-safety-{Guid.NewGuid():N}")).FullName;
 
+    [Theory]
+    [InlineData(NestSearchMode.Fast)]
+    [InlineData(NestSearchMode.Balanced)]
+    [InlineData(NestSearchMode.Quality)]
+    public async Task AutoNestCountsExistingSheetsAgainstEachMaterialLimit(NestSearchMode mode)
+    {
+        var settings = new NestSettings
+        {
+            SheetWidth = 100, SheetHeight = 100, Margin = 0, Spacing = 0,
+            SearchMode = mode, MaxSheetsPerMaterial = 1, TargetUtilizationPercent = 0
+        };
+        settings.SheetPresets.Clear();
+        var steel = new SheetPreset("Steel", 100, 100, "SS400", 2);
+        var zinc = new SheetPreset("Zinc", 100, 100, "ZAM", 2);
+        settings.SheetPresets.Add(steel);
+        settings.SheetPresets.Add(steel with { Name = "Steel long", Width = 120 });
+        settings.SheetPresets.Add(zinc);
+        var vm = new MainViewModel(new FakeDialogs(), settings);
+        var first = PartItem.NewRect("First", 90, 90, 2, false);
+        var second = PartItem.NewRect("Second", 90, 90, 2, false);
+        first.AssignPreset(steel);
+        second.AssignPreset(zinc);
+        vm.Parts.Add(first);
+        vm.Parts.Add(second);
+        Assert.True(vm.TryPlaceManually(first, 50, 50));
+
+        await vm.RunSelectedAsync([first, second], () => true);
+
+        Assert.Equal(2, vm.Sheets.Count);
+        Assert.Equal(1, first.PlacedQuantity);
+        Assert.Equal(1, second.PlacedQuantity);
+        Assert.Equal(2, vm.Messages.Count(message => message.Contains("đạt giới hạn số tấm", StringComparison.Ordinal)));
+        Assert.Empty(vm.GetExportValidationErrors());
+        var reloaded = new NestSettings();
+        reloaded.FromJson(settings.ToJson());
+        Assert.Equal(1, reloaded.MaxSheetsPerMaterial);
+    }
+
     [Fact]
     public void ChangedNestingSettingsPreserveExistingSheetsAndTheirExportRulesAfterReopen()
     {

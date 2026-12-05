@@ -444,13 +444,14 @@ public sealed class ApplicationWorkflowTests : IDisposable
         Assert.All(reopened.Parts, part => Assert.True(part.HasDxfError));
 
         foreach (var part in reopened.Parts)
-        {
             File.WriteAllText(part.SourcePath, CreateDxfRectangle(60, 30));
-            reopened.RescanPartSource(part);
+        Assert.Equal(2, (await reopened.RescanProjectDxfAsync()).UpdatedRows);
+        Assert.All(reopened.Parts, part =>
+        {
             Assert.True(part.IsValid);
             Assert.False(part.HasDxfError);
             Assert.NotNull(part.Geometry);
-        }
+        });
         Assert.Equal(8, reopened.Parts[1].Quantity);
     }
 
@@ -562,28 +563,42 @@ public sealed class ApplicationWorkflowTests : IDisposable
     }
 
     [Fact]
-    public void ImportingSettingsReplacesCatalogueAndKeepsExistingPartMaterial()
+    public async Task ProjectRescanUpdatesSharedSourceOnceAcrossGroupsAndSkipsUnchangedRows()
     {
-        var oldPreset = new SheetPreset("Original", 100, 80, "SS400", 2.5);
-        var vm = new MainViewModel(new FakeDialogs());
-        vm.Settings.SheetPresets.Add(oldPreset);
-        var part = PartItem.NewRect("Plate", 20, 20);
-        part.AssignPreset(oldPreset);
-        vm.Parts.Add(part);
-        Assert.True(vm.TryPlaceManually(part, 40, 30));
-        var imported = new NestSettings { Margin = 8, SearchMode = NestSearchMode.Quality };
-        imported.SheetPresets.Clear();
-        imported.SheetPresets.Add(new SheetPreset("Receiving stock", 100, 80, "ZAM", 2.5) { Note = "Imported note" });
+        string index = Path.Combine(_directory, "rescan.nest2d");
+        string shared = Path.Combine(_directory, "Shared.dxf");
+        string unchanged = Path.Combine(_directory, "Unchanged.dxf");
+        File.WriteAllText(shared, CreateDxfRectangle(60, 30));
+        File.WriteAllText(unchanged, CreateDxfRectangle(20, 20));
+        var vm = new MainViewModel(new FakeDialogs { SaveFile = index });
+        vm.AddPaths([shared, unchanged]);
+        Assert.True(vm.TryPlaceManually(vm.Parts[0], 50, 50));
+        Assert.True(vm.TryPlaceManually(vm.Parts[1], 150, 50));
+        Assert.True(vm.SaveProject(true));
+        var first = Assert.Single(vm.ProjectGroups);
+        Assert.True(vm.CreateProjectGroup("Nhóm 2"));
+        Assert.Equal(1, vm.AddPaths([shared]));
+        var lastWrite = File.GetLastWriteTimeUtc(shared);
+        File.WriteAllText(shared, CreateDxfRectangle(62, 30));
+        File.SetLastWriteTimeUtc(shared, lastWrite);
 
-        vm.ApplyImportedSettings(imported);
+        var rescan = await vm.RescanProjectDxfAsync();
 
-        Assert.Equal(imported.ToJson(), vm.Settings.ToJson());
-        Assert.Equal("SS400", part.Material);
-        Assert.Equal(2.5, part.Thickness);
-        Assert.Null(part.AssignedPreset);
-        Assert.False(vm.IsStale);
-        Assert.Equal(1, part.PlacedQuantity);
-        Assert.Empty(vm.GetExportValidationErrors());
+        Assert.Equal((2, 1, 2, 0), (rescan.CheckedFiles, rescan.UnchangedFiles, rescan.UpdatedRows, rescan.SkippedRows));
+        Assert.Empty(rescan.Problems);
+        Assert.Equal(62, Assert.Single(vm.Parts).Width);
+        Assert.True(vm.IsIdle);
+        vm.SelectedProjectGroup = first;
+        Assert.Equal(62, vm.Parts[0].Width);
+        Assert.Equal(LayerMode.Cut, Assert.Single(vm.Parts[0].Layers).Mode);
+        Assert.Equal("Unchanged", Assert.Single(Assert.Single(vm.Sheets).Sheet.Placements).PartName);
+        var again = await vm.RescanProjectDxfAsync();
+        Assert.Equal((2, 2, 0), (again.CheckedFiles, again.UnchangedFiles, again.UpdatedRows));
+
+        File.Delete(unchanged);
+        var missing = await vm.RescanProjectDxfAsync();
+        Assert.Contains(unchanged, Assert.Single(missing.Problems));
+        Assert.Contains(vm.Parts, part => part.Name == "Unchanged");
     }
 
     [Fact]

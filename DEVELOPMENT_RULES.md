@@ -70,7 +70,7 @@ tests/CycloneNest2D.Tests → CycloneNest2D.Core
 11. Chọn nhóm bằng Ctrl-click hoặc quét vùng chỉ thay đổi selection UI; mọi move/delete trên nhóm phải làm việc với toàn bộ selection và giữ chỉ số hợp lệ sau khi scene/sheet thay đổi.
 12. Di chuyển bằng mũi tên phải tiến tới vật cản hoặc mép tấm theo một trục; `Shift` là bước đúng 1 mm. Tối ưu độ trễ không được bỏ qua kiểm tra cuối cùng hoặc làm giảm độ chính xác placement.
 13. Đặt quản lý tấm trong vùng **Kết quả Nesting** và thao tác placement gần canvas. Ctrl+Z/Ctrl+Y ở tab Nesting phục hồi trạng thái tấm, số lượng, cảnh báo và selection. Một lần kéo tạo một bước. Bắt đầu lịch sử mới khi đổi dữ liệu làm snapshot cũ mất hiệu lực.
-14. Thiết lập thuật toán nesting tập trung tại tab **Thiết lập** ở thanh điều hướng. Không tạo lại modal thiết lập trùng lặp hoặc thêm nút nhanh tự động xoay vào toolbar chính.
+14. Thiết lập thuật toán nesting nằm trong **Thông số lần xếp**, với các tùy chọn ít dùng trong mục **Nâng cao**.
 15. Nhập Part, quản lý Sheet và xóa Part nguồn thuộc các trang quản lý tương ứng; tránh thêm lại cụm nút nhập/xóa chung vào toolbar chính.
 
 ## 6. Mã nguồn và chất lượng

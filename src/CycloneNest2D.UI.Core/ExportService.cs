@@ -6,6 +6,38 @@ namespace CycloneNest2D.UI;
 
 public static class ExportService
 {
+    public static List<string> ExportByMaterial(IReadOnlyList<NestingPatternItem> patterns, string folder, DxfExportOptions options)
+    {
+        if (patterns.Count == 0) throw new ArgumentException("Không có mẫu tấm để xuất.", nameof(patterns));
+        var materials = patterns.GroupBy(pattern => pattern.Material.Trim(), StringComparer.OrdinalIgnoreCase).ToArray();
+        string id = Guid.NewGuid().ToString("N");
+        string staging = Path.Combine(folder, $".publishing-{id}");
+        string ready = Path.Combine(folder, $"Nest-{DateTime.Now:yyyyMMdd-HHmmss}-{id}");
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var files = new List<string>(materials.Length);
+        Directory.CreateDirectory(staging);
+        try
+        {
+            foreach (var material in materials)
+            {
+                string stem = SafeFileName($"Nest-{material.Key}");
+                string name = stem + ".dxf";
+                for (int suffix = 2; !names.Add(name); suffix++)
+                    name = $"{stem}-{suffix}.dxf";
+                var batch = material.ToArray();
+                DxfExportWriter.Write(batch.Select(pattern => pattern.Sheet).ToArray(), Path.Combine(staging, name),
+                    options, patternLabels: batch.Select(pattern => $"{pattern.Name} · {pattern.Thickness:0.###} mm · SL {pattern.Quantity}").ToArray());
+                files.Add(Path.Combine(ready, name));
+            }
+            Directory.Move(staging, ready);
+            return files;
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+        }
+    }
+
     public static List<string> ExportPatterns(IReadOnlyList<NestingPatternItem> patterns, SheetDefinition definition,
         string folder, DxfExportOptions options, IReadOnlySet<string>? approvedReplacements = null)
     {

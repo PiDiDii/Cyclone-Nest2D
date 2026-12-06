@@ -646,6 +646,10 @@ public static class DxfReader
                             double upY = m.C * vx + m.D * vy;
                             string content = string.Concat(e.Data.Where(pair => pair.Code is 1 or 3).Select(pair => pair.Value));
                             if (content.Length == 0) break;
+                            if (content.Contains("\\U+", StringComparison.Ordinal))
+                                content = Regex.Replace(content, @"\\\\|\\U\+([0-9A-Fa-f]{4})", match => match.Groups[1].Success
+                                    ? ((char)int.Parse(match.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToString()
+                                    : match.Value);
                             double width = e.Dbl(41);
                             double widthScale = Math.Sqrt(dirX * dirX + dirY * dirY);
                             double heightScale = Math.Sqrt(upX * upX + upY * upY);

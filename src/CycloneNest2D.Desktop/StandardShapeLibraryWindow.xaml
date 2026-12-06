@@ -1,12 +1,12 @@
 <Window x:Class="CycloneNest2D.Desktop.StandardShapeLibraryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CycloneNest2D.Desktop"
-        Title="Thư viện mẫu" Width="650" MinWidth="510" Height="480" MinHeight="420"
+        Title="Thư viện mẫu" Width="780" MinWidth="700" Height="610" MinHeight="560"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
     <DockPanel Margin="20">
         <TextBlock DockPanel.Dock="Top" Text="Thư viện mẫu" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,12"/>
         <ListBox DockPanel.Dock="Top" x:Name="Templates" BorderThickness="0" Background="Transparent" Margin="0,0,0,14">
-            <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -24,7 +24,7 @@
             <ListBox.ItemTemplate><DataTemplate>
                 <StackPanel>
                     <local:PartPreviewView Part="{Binding Sample}" Height="44" IsHitTestVisible="False" Focusable="False"/>
-                    <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" Margin="0,4,0,0" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" Foreground="{DynamicResource TextPrimaryBrush}"/>
                 </StackPanel>
             </DataTemplate></ListBox.ItemTemplate>
         </ListBox>
@@ -33,16 +33,19 @@
             <Button x:Name="AddButton" Content="Thêm chi tiết" IsDefault="True" Style="{DynamicResource PrimaryButton}" Click="Add_Click"/>
         </StackPanel>
         <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MinWidth="300"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*" MinWidth="210"/></Grid.ColumnDefinitions>
             <Border CornerRadius="8" Padding="6" Background="{DynamicResource ThumbBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
-                <local:PartPreviewView x:Name="Preview"/>
+                <local:PartPreviewView x:Name="Preview" ShowTemplateDimensions="True" IsHitTestVisible="False"/>
             </Border>
-            <StackPanel Grid.Column="2">
-                <Label x:Name="WidthLabel" Target="{Binding ElementName=WidthInput}"/><TextBox x:Name="WidthInput" Text="200"/>
-                <StackPanel x:Name="HeightRow"><Label Target="{Binding ElementName=HeightInput}" Content="Cao (mm)"/><TextBox x:Name="HeightInput" Text="100"/></StackPanel>
-                <StackPanel x:Name="SidesRow"><Label Target="{Binding ElementName=SidesInput}" Content="Số cạnh (3–24)"/><TextBox x:Name="SidesInput" Text="6"/></StackPanel>
-                <TextBlock x:Name="ErrorMessage" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}"/>
-            </StackPanel>
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Label x:Name="WidthLabel" Target="{Binding ElementName=WidthInput}"/><TextBox x:Name="WidthInput"/>
+                    <StackPanel x:Name="HeightRow"><Label Target="{Binding ElementName=HeightInput}" Content="b · Chiều cao (mm)"/><TextBox x:Name="HeightInput"/></StackPanel>
+                    <StackPanel x:Name="DetailRow"><Label x:Name="DetailLabel" Target="{Binding ElementName=DetailInput}"/><TextBox x:Name="DetailInput"/></StackPanel>
+                    <StackPanel x:Name="SidesRow"><Label Target="{Binding ElementName=SidesInput}" Content="n · Số cạnh (3–24)"/><TextBox x:Name="SidesInput" Text="6"/></StackPanel>
+                    <TextBlock x:Name="ErrorMessage" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}"/>
+                </StackPanel>
+            </ScrollViewer>
         </Grid>
     </DockPanel>
 </Window>

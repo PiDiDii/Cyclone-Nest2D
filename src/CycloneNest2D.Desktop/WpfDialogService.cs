@@ -63,7 +63,7 @@ public sealed class WpfDialogService : IDialogService
             string path = dialog.FileName;
             if (requiredExtension != null && !path.EndsWith(requiredExtension, StringComparison.OrdinalIgnoreCase))
                 path += requiredExtension;
-            if (!File.Exists(path) || ConfirmationDialog.Confirm(owner, "Ghi đè tệp",
+            if (!File.Exists(path) || ConfirmationDialog.ConfirmDestructive(owner, "Ghi đè tệp",
                 $"Tệp \"{Path.GetFileName(path)}\" đã tồn tại. Ghi đè lên tệp này?", "Ghi đè"))
                 return path;
         }
@@ -88,6 +88,9 @@ public sealed class WpfDialogService : IDialogService
     public bool Confirm(string message) =>
         ConfirmationDialog.Confirm(_getOwner(), "Xác nhận thao tác", message, "Tiếp tục");
 
+    public bool ConfirmDestructive(string title, string message, string confirmText) =>
+        ConfirmationDialog.ConfirmDestructive(_getOwner(), title, message, confirmText);
+
     public bool ConfirmExport(string message) =>
-        ConfirmationDialog.Confirm(_getOwner(), "Bản xếp đã chỉnh sửa", message, "Xuất tiếp");
+        ConfirmationDialog.ConfirmWarning(_getOwner(), "Bản xếp đã chỉnh sửa", message, "Xuất tiếp");
 }

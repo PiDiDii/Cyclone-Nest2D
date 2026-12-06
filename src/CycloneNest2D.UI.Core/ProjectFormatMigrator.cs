@@ -66,6 +66,10 @@ internal static class ProjectFormatMigrator
                     project.IsStale = false;
                     project.Version = 7;
                     break;
+                case 7:
+                    // Version 8 adds parametric rings and trapezoids. Older shapes need no defaults.
+                    project.Version = 8;
+                    break;
                 default:
                     throw new InvalidDataException($"Không có migration cho phiên bản dữ liệu dự án {project.Version}.");
             }

@@ -92,5 +92,6 @@ public interface IDialogService
     void ShowWarning(string message) => ShowMessage(message);
     void ShowError(string message) => ShowMessage(message);
     bool Confirm(string message);
+    bool ConfirmDestructive(string title, string message, string confirmText) => Confirm(message);
     bool ConfirmExport(string message) => Confirm(message);
 }

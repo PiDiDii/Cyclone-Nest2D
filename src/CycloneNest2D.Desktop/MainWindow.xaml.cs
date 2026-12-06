@@ -136,7 +136,7 @@ public partial class MainWindow : Window
     private void ClearNotices_Click(object sender, RoutedEventArgs e)
     {
         NoticePopup.IsOpen = false;
-        if (ConfirmationDialog.Confirm(this, "Lịch sử thông báo", "Xóa tất cả thông báo đã lưu?", "Xóa"))
+        if (ConfirmationDialog.ConfirmDestructive(this, "Lịch sử thông báo", "Xóa tất cả thông báo đã lưu?", "Xóa"))
             _vm.Toasts.ClearHistory();
     }
 
@@ -159,6 +159,11 @@ public partial class MainWindow : Window
     {
         if (!ReferenceEquals(e.OriginalSource, MainTabs)) return;
         SyncRail();
+    }
+
+    private void RailNav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton item) UiMotion.RailSelectionChanged(item);
     }
 
     private void Toast_Loaded(object sender, RoutedEventArgs e)
@@ -290,10 +295,7 @@ public partial class MainWindow : Window
 
     private void RemoveProjectGroup_Click(object sender, RoutedEventArgs e)
     {
-        var group = _vm.SelectedProjectGroup;
-        if (group == null || _vm.ProjectGroups.Count <= 1) return;
-        if (ConfirmationDialog.Confirm(this, "Gỡ nhóm vật liệu",
-                $"Gỡ nhóm “{group.Name}” khỏi dự án? Tệp workspace vẫn được giữ lại.", "Gỡ nhóm"))
+        if (_vm.RemoveProjectGroupCommand.CanExecute(null))
             _vm.RemoveProjectGroupCommand.Execute(null);
     }
 
@@ -391,7 +393,7 @@ public partial class MainWindow : Window
     {
         var dialog = new StandardShapeLibraryWindow(this);
         if (dialog.ShowDialog() == true)
-            _vm.AddTemplate(dialog.Shape, dialog.ShapeWidth, dialog.ShapeHeight, dialog.Sides);
+            _vm.AddTemplate(dialog.Shape, dialog.ShapeWidth, dialog.ShapeHeight, dialog.Sides, dialog.Ratio);
     }
 
     private void OpenPartPreview_Click(object sender, RoutedEventArgs e)
@@ -472,7 +474,7 @@ public partial class MainWindow : Window
     {
         int count = SheetCanvas.SelectedIndices.Count;
         if (count == 0) return;
-        if (!ConfirmationDialog.Confirm(this, "Xóa chi tiết trên tấm",
+        if (!ConfirmationDialog.ConfirmDestructive(this, "Xóa chi tiết trên tấm",
                 $"Xóa {count} chi tiết đang chọn khỏi tấm? Danh sách Part vẫn được giữ lại.", "Xóa"))
             return;
         _vm.DeleteSelectedPlacements();
@@ -485,7 +487,7 @@ public partial class MainWindow : Window
         var pattern = _vm.SelectedNestingPattern;
         string target = pattern?.Name ?? $"Tấm {_vm.SelectedSheet.Sheet.Index}";
         string scope = pattern?.Quantity > 1 ? " Chỉ xóa một tấm đại diện; số lượng mẫu sẽ được cập nhật." : "";
-        if (ConfirmationDialog.Confirm(this, "Xóa nesting của tấm",
+        if (ConfirmationDialog.ConfirmDestructive(this, "Xóa nesting của tấm",
                 $"Xóa nesting của {target}? Các chi tiết sẽ được giữ lại để xếp lại.{scope}", "Xóa nesting"))
             _vm.DeleteSelectedSheet();
     }
@@ -977,7 +979,7 @@ public partial class MainWindow : Window
     private void ClearNesting_Click(object sender, RoutedEventArgs e)
     {
         if (_vm.Result == null) return;
-        if (ConfirmationDialog.Confirm(this, "Xóa nesting", "Xóa toàn bộ bố trí trên mọi tấm? Danh sách Part sẽ được giữ lại.", "Xóa"))
+        if (ConfirmationDialog.ConfirmDestructive(this, "Xóa nesting", "Xóa toàn bộ bố trí trên mọi tấm? Danh sách Part sẽ được giữ lại.", "Xóa"))
             _vm.ClearNesting();
     }
 
@@ -1110,7 +1112,7 @@ public partial class MainWindow : Window
         PartsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
         PartsGrid.CommitEdit(DataGridEditingUnit.Row, true);
         var selected = PartsGrid.SelectedItems.Cast<PartItem>().ToList();
-        int removed = _vm.RemoveParts(selected, message => ConfirmationDialog.Confirm(this, "Xóa chi tiết", message, "Xóa"));
+        int removed = _vm.RemoveParts(selected, message => ConfirmationDialog.ConfirmDestructive(this, "Xóa chi tiết", message, "Xóa"));
         if (removed == 0) return;
         PartsGrid.UnselectAll();
         _vm.Toasts.Show(ToastKind.Success, "Đã xóa chi tiết", $"Đã xóa {removed} dòng chi tiết.");
@@ -1160,7 +1162,7 @@ public partial class MainWindow : Window
             nameBox = AddInput(panel, "Tên chi tiết", selected[0].Name);
             if (selected[0].Kind is PartKind.Rect or PartKind.Template)
             {
-                bool diameterOnly = selected[0].TemplateShape is StandardPartShape.Circle or StandardPartShape.Polygon;
+                bool diameterOnly = selected[0].TemplateUsesDiameter;
                 widthBox = AddInput(panel, diameterOnly ? "Đường kính / kích thước (mm)" : "Rộng (mm)",
                     (diameterOnly ? selected[0].TemplateSize : selected[0].Width).ToString(CultureInfo.CurrentCulture));
                 if (!diameterOnly)
@@ -1240,7 +1242,7 @@ public partial class MainWindow : Window
                 return;
             }
             if (heightBox == null) height = width;
-            if (widthBox != null && selected[0].TemplateShape is StandardPartShape.Circle or StandardPartShape.Polygon)
+            if (widthBox != null && selected[0].TemplateUsesDiameter)
                 height = width;
 
             string? newName = single && nameBox != null ? _vm.UniqueName(nameBox.Text.Trim(), selected[0]) : null;
@@ -1250,7 +1252,7 @@ public partial class MainWindow : Window
             if (applyPreset.IsChecked == true)
                 affected.UnionWith(selected.Where(part => !Equals(part.AssignedPreset, presetToApply)));
             if (!_vm.TryPreparePartChanges(affected,
-                    message => ConfirmationDialog.Confirm(dialog, "Đổi thuộc tính chi tiết", message, "Gỡ bản xếp và áp dụng")))
+                    message => ConfirmationDialog.ConfirmDestructive(dialog, "Đổi thuộc tính chi tiết", message, "Gỡ bản xếp và áp dụng")))
                 return;
 
             if (newName != null)
@@ -1475,7 +1477,7 @@ public partial class MainWindow : Window
         var selected = SheetPresetsGrid.SelectedItems.Cast<SheetPresetRow>().ToList();
         var presets = selected.Where(row => row.Preset != null).Select(row => row.Preset!).ToList();
         if (presets.Count > 0 &&
-            !ConfirmationDialog.Confirm(this, "Xóa khổ tấm", $"Xóa {presets.Count} khổ tấm đã chọn?", "Xóa"))
+            !ConfirmationDialog.ConfirmDestructive(this, "Xóa khổ tấm", $"Xóa {presets.Count} khổ tấm đã chọn?", "Xóa"))
             return;
 
         foreach (var preset in presets) _vm.DeleteSheetPreset(preset);
@@ -1566,7 +1568,7 @@ public partial class MainWindow : Window
         if (_importingDrawing || _vm.IsImportingFiles) { e.Cancel = true; return; }
         if (!_startupProjectReady) return;
         if (_vm.IsProjectDirty &&
-            !ConfirmationDialog.Confirm(this, "Thoát Cyclone Nest2D", "Dự án có thay đổi chưa được lưu. Bạn có muốn thoát và bỏ các thay đổi này không?", "Thoát"))
+            !ConfirmationDialog.ConfirmDestructive(this, "Thoát Cyclone Nest2D", "Dự án có thay đổi chưa được lưu. Bạn có muốn thoát và bỏ các thay đổi này không?", "Thoát"))
         {
             e.Cancel = true;
             return;
@@ -1578,7 +1580,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            if (!ConfirmationDialog.Confirm(this, "Không lưu được thiết lập",
+            if (!ConfirmationDialog.ConfirmDestructive(this, "Không lưu được thiết lập",
                 $"Không thể lưu thiết lập ứng dụng:\n\n{ex.Message}\n\nBạn có muốn thoát mà không lưu thiết lập không?",
                 "Thoát"))
                 e.Cancel = true;

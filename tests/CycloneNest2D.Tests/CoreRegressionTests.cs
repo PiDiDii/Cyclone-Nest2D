@@ -214,7 +214,7 @@ public sealed class CoreRegressionTests
             DxfWriter.Write(new[] { sheet }, output, new DxfExportOptions
             {
                 OutputSheets = false,
-                TargetVersion = DxfTargetVersion.AutoCAD2000
+                TargetVersion = DxfTargetVersion.AutoCAD2007
             });
             var exported = DxfReader.ReadRaw(output);
             True(exported.Shapes.Any(s => s.Layer == "PROFILE_A") && exported.Shapes.Any(s => s.Layer == "PROFILE_B"),

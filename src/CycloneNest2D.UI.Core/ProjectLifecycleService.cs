@@ -249,7 +249,8 @@ public sealed class ProjectLifecycleService
             return false;
         }
 
-        if (!dialogs.Confirm($"Gỡ nhóm '{group.Name}' khỏi dự án? File con trên ổ đĩa sẽ được giữ nguyên."))
+        if (!dialogs.ConfirmDestructive("Gỡ nhóm vật liệu",
+                $"Gỡ nhóm '{group.Name}' khỏi dự án? File con trên ổ đĩa sẽ được giữ nguyên.", "Gỡ nhóm"))
         {
             reason = "Người dùng hủy bỏ.";
             return false;

@@ -8,7 +8,12 @@
         FontFamily="{StaticResource AppFont}" FontSize="14" UseLayoutRounding="True"
         ShowInTaskbar="False">
     <Window.Resources>
-        <Geometry x:Key="WarningDialogIcon">M12,4 L21,20 H3 Z M12,10 V14 M12,17 V17.5</Geometry>
+        <Geometry x:Key="DestructiveDialogIcon">M8,3 H16 L21,8 V16 L16,21 H8 L3,16 V8 Z M12,7 V13 M12,16.5 V17</Geometry>
+        <Style x:Key="WarningConfirmButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Background" Value="{DynamicResource WarningBadgeBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBadgeBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource WarningBadgeTextBrush}"/>
+        </Style>
     </Window.Resources>
     <Border Background="{DynamicResource CardBgBrush}"
             BorderBrush="{DynamicResource AppBorderBrush}"
@@ -42,10 +47,10 @@
                     BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,1,0,0"
                     CornerRadius="0,0,11,11" Padding="20,12">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="CancelButton" Content="Hủy" IsCancel="True"
-                            MinWidth="84" Margin="0,0,8,0" Padding="14,8"/>
                     <Button x:Name="ConfirmButton" MinWidth="100" Margin="0"
-                            Style="{StaticResource PrimaryButton}" Click="ConfirmButton_Click"/>
+                            Padding="16,8" Click="ConfirmButton_Click"/>
+                    <Button x:Name="CancelButton" Content="Hủy" IsCancel="True"
+                            MinWidth="84" Margin="8,0,0,0" Padding="14,8"/>
                 </StackPanel>
             </Border>
         </Grid>

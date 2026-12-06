@@ -82,7 +82,12 @@ public partial class CombinedDrawingWindow : Window
         int flagged = selected.Count(l => l.NeedsReview || drawing.Groups[l.GroupId!.Value - 1].ContourIssue != null);
         if (flagged > 0) message += $"\nCó {flagged} dòng đã chọn cần đối chiếu với bản vẽ gốc.";
         if (drawing.Warnings.Count > 0) message += "\nCảnh báo khi đọc DXF: " + string.Join("\n", drawing.Warnings.Distinct());
-        if (!ConfirmationDialog.Confirm(this, "Đối chiếu trước khi nhập", message, "Xác nhận nhập")) return;
+        const string title = "Đối chiếu trước khi nhập";
+        const string confirmText = "Xác nhận nhập";
+        bool accepted = omitted.Length > 0 || flagged > 0 || drawing.Warnings.Count > 0
+            ? ConfirmationDialog.ConfirmWarning(this, title, message, confirmText)
+            : ConfirmationDialog.Confirm(this, title, message, confirmText);
+        if (!accepted) return;
         DialogResult = true;
     }
 }

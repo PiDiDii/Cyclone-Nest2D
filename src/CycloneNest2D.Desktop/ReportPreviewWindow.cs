@@ -417,7 +417,7 @@ internal sealed class ReportPreviewWindow : Window
             .Select(index => _report.SheetSummaries[index]).Where(sheet => sheet.ModifiedSheetCount > 0)
             .Select(sheet => $"• {sheet.PlateName} ({sheet.ModifiedSheetCount}/{sheet.PlateQuantity} tấm)").ToArray();
         if (modified.Length > 0 &&
-            !ConfirmationDialog.Confirm(this, "Bản xếp đã chỉnh sửa",
+            !ConfirmationDialog.ConfirmWarning(this, "Bản xếp đã chỉnh sửa",
                 $"Các trang đã chọn có bản xếp đã chỉnh sửa. {action} theo bố trí hiện tại?\n\n{string.Join("\n", modified)}",
                 confirmButton))
             return false;

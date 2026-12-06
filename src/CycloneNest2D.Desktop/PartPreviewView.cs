@@ -23,6 +23,7 @@ public sealed class PartPreviewView : FrameworkElement
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnPartChanged));
 
     public PartItem? Part { get => (PartItem?)GetValue(PartProperty); set => SetValue(PartProperty, value); }
+    public bool ShowTemplateDimensions { get; set; }
 
     public PartPreviewView()
     {
@@ -79,8 +80,12 @@ public sealed class PartPreviewView : FrameworkElement
             return;
         }
 
+        bool annotated = ShowTemplateDimensions && part.IsTemplate && ActualWidth >= 180 && ActualHeight >= 110;
         double pad = Math.Clamp(Math.Min(ActualWidth, ActualHeight) * 0.08, 2, 22);
-        double scale = Math.Min(Math.Max(1, ActualWidth - 2 * pad) / part.Width, Math.Max(1, ActualHeight - 2 * pad) / part.Height) * _zoom;
+        double horizontalPadding = annotated ? 56 : pad;
+        double verticalPadding = annotated ? 32 : pad;
+        double scale = Math.Min(Math.Max(1, ActualWidth - 2 * horizontalPadding) / part.Width,
+            Math.Max(1, ActualHeight - 2 * verticalPadding) / part.Height) * _zoom;
         double drawW = part.Width * scale, drawH = part.Height * scale;
         double ox = (ActualWidth - drawW) / 2 + _pan.X, oy = (ActualHeight - drawH) / 2 + _pan.Y;
         var baseColor = (Color)ColorConverter.ConvertFromString(PreviewScene.Palette[PreviewScene.ColorIndexForName(part.Name)]);
@@ -138,7 +143,8 @@ public sealed class PartPreviewView : FrameworkElement
             dc.DrawGeometry(null, markPen, MarkDrawing.Build(shape.MarkSegments));
             dc.Pop();
         }
-        if (ActualWidth >= 140 && ActualHeight >= 80) DrawDimension(dc, part, ox, oy, drawW, drawH);
+        if (annotated) DrawTemplateDimensions(dc, part, ox, oy, drawW, drawH);
+        else if (ActualWidth >= 140 && ActualHeight >= 80) DrawDimension(dc, part, ox, oy, drawW, drawH);
         foreach (var text in shape.Texts)
             DrawTextEntity(dc, text, Map, scale);
 
@@ -250,6 +256,50 @@ public sealed class PartPreviewView : FrameworkElement
             System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             ThemePalette.AppTypeface, 12, ThemePalette.Brush("TextSecondaryBrush", Color.FromRgb(82, 101, 122)), VisualTreeHelper.GetDpi(this).PixelsPerDip);
         dc.DrawText(text, new Point(Math.Max(4, (ActualWidth - text.Width) / 2), Math.Max(3, ActualHeight - text.Height - 4)));
+    }
+
+    private void DrawTemplateDimensions(DrawingContext dc, PartItem part, double x, double y, double width, double height)
+    {
+        var ink = ThemePalette.Brush("TextPrimaryBrush", Colors.Black);
+        var paper = ThemePalette.Brush("ThumbBgBrush", Colors.White);
+        var line = new Pen(ink, 1);
+        void Label(string label, double cx, double cy)
+        {
+            var text = new FormattedText(label, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                ThemePalette.AppTypeface, 12, ink, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            var origin = new Point(cx - text.Width / 2, cy - text.Height / 2);
+            dc.DrawRectangle(paper, null, new WpfRect(origin.X - 3, origin.Y, text.Width + 6, text.Height));
+            dc.DrawText(text, origin);
+        }
+        void Horizontal(double start, double end, double at)
+        {
+            dc.DrawLine(line, new Point(start, at), new Point(end, at));
+            dc.DrawLine(line, new Point(start, at - 4), new Point(start, at + 4));
+            dc.DrawLine(line, new Point(end, at - 4), new Point(end, at + 4));
+        }
+
+        double center = x + width / 2;
+        Horizontal(x, x + width, y + height + 9);
+        Label($"a = {(part.TemplateUsesDiameter ? part.TemplateSize : part.Width):0.##}", center, y + height + 21);
+        if (!part.TemplateUsesDiameter)
+        {
+            double right = x + width + 9;
+            dc.DrawLine(line, new Point(right, y), new Point(right, y + height));
+            dc.DrawLine(line, new Point(right - 4, y), new Point(right + 4, y));
+            dc.DrawLine(line, new Point(right - 4, y + height), new Point(right + 4, y + height));
+            Label($"b = {part.Height:0.##}", right + 23, y + height / 2);
+        }
+        if (part.TemplateShape == StandardPartShape.Polygon)
+            Label($"n = {part.TemplateSides}", center, y - 12);
+        if (part.TemplateShape is StandardPartShape.Trapezoid or StandardPartShape.Ring)
+        {
+            bool ring = part.TemplateShape == StandardPartShape.Ring;
+            double halfDetail = width * part.TemplateRatio / 2;
+            double at = ring ? y + height / 2 : y - 8;
+            Horizontal(center - halfDetail, center + halfDetail, at);
+            double size = (ring ? part.TemplateSize : part.Width) * part.TemplateRatio;
+            Label(ring ? $"b = {size:0.##}" : $"c = {size:0.##}", center, at - 12);
+        }
     }
 
     private void DrawHint(DrawingContext dc, string message)

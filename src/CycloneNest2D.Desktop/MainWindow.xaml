@@ -28,6 +28,26 @@
     </Window.InputBindings>
 
     <Window.Resources>
+        <Style x:Key="ProjectFileButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ProjectFileIcon" TargetType="Path" BasedOn="{StaticResource Ico}">
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+        </Style>
+        <Style x:Key="AddActionButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}"/>
+        </Style>
+        <Style x:Key="LibraryActionButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Background" Value="{DynamicResource VioletTintBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource VioletTextBrush}"/>
+        </Style>
         <Style x:Key="PartImportInfoText" TargetType="TextBlock" BasedOn="{StaticResource CenteredText}">
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Style.Triggers>
@@ -152,7 +172,8 @@
  <TextBlock x:Name="BrandName" Text="Cyclone Nest2D" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
  </StackPanel>
 
- <Button Grid.Column="1" Click="OpenCommandMenu" ToolTip="Menu dự án" AutomationProperties.Name="Menu dự án" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+ <Button Grid.Column="1" Click="OpenCommandMenu" ToolTip="Menu dự án" AutomationProperties.Name="Menu dự án"
+         Background="{DynamicResource AccentTintAltBrush}" shell:WindowChrome.IsHitTestVisibleInChrome="True">
  <Button.ContextMenu><ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
  <MenuItem Header="Tạo dự án mới…" Command="{Binding NewProjectCommand}"/>
  <MenuItem Header="Mở dự án…" Command="{Binding OpenProjectCommand}"/>
@@ -165,7 +186,21 @@
  </Button>
 
  <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,12,0">
- <Button Style="{StaticResource ToolbarButton}" Command="{Binding SaveProjectCommand}" Padding="5" Margin="0,0,10,0" ToolTip="Lưu dự án" AutomationProperties.Name="Lưu dự án" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Border Background="{DynamicResource AccentTintBrush}" CornerRadius="6" Padding="5"><Path Data="{StaticResource IcSave}" Style="{StaticResource Ico}" Stroke="{DynamicResource PrimaryDarkBrush}" Width="18" Height="18"/></Border></Button>
+ <Button Style="{StaticResource ProjectFileButton}" Command="{Binding NewProjectCommand}"
+         Background="{DynamicResource SuccessTintBrush}" Foreground="{DynamicResource SuccessTextBrush}"
+         ToolTip="Tạo dự án (Ctrl+N)" AutomationProperties.Name="Tạo dự án" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+     <Path Data="{StaticResource IcNewProject}" Style="{StaticResource ProjectFileIcon}"/>
+ </Button>
+ <Button Style="{StaticResource ProjectFileButton}" Command="{Binding OpenProjectCommand}"
+         Background="{DynamicResource AccentTintBrush}" Foreground="{DynamicResource PrimaryDarkBrush}"
+         ToolTip="Mở dự án (Ctrl+O)" AutomationProperties.Name="Mở dự án" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+     <Path Data="{StaticResource IcOpenProject}" Style="{StaticResource ProjectFileIcon}"/>
+ </Button>
+ <Button Style="{StaticResource ProjectFileButton}" Command="{Binding SaveProjectCommand}" Margin="0,0,12,0"
+         Background="{DynamicResource VioletTintBrush}" Foreground="{DynamicResource VioletTextBrush}"
+         ToolTip="Lưu dự án" AutomationProperties.Name="Lưu dự án" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+     <Path Data="{StaticResource IcSave}" Style="{StaticResource ProjectFileIcon}"/>
+ </Button>
  <Button Style="{StaticResource ToolbarButton}" Click="CreateProjectGroup_Click" IsEnabled="{Binding IsIdle}"
          ToolTip="Tạo nhóm vật liệu" AutomationProperties.Name="Tạo nhóm vật liệu" Margin="0,0,6,0" Padding="5"
          shell:WindowChrome.IsHitTestVisibleInChrome="True">
@@ -183,8 +218,8 @@
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
          <TextBlock x:Name="HeaderTime" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" VerticalAlignment="Center"
                     Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource PrimaryDarkBrush}"/>
-         <TextBlock x:Name="HeaderDate" Margin="9,0,0,0" FontSize="{Binding FontSize, ElementName=HeaderTime}" TextAlignment="Center" VerticalAlignment="Center"
-                    Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource TextSecondaryBrush}"/>
+         <TextBlock x:Name="HeaderDate" Margin="11,0,0,0" FontWeight="Bold" FontSize="{Binding FontSize, ElementName=HeaderTime}" TextAlignment="Center" VerticalAlignment="Center"
+                    Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource PrimaryDarkBrush}"/>
      </StackPanel></StackPanel>
  </Border>
  <Button x:Name="BellButton" Click="Bell_Click" Padding="7,3" ToolTip="Lịch sử thông báo" shell:WindowChrome.IsHitTestVisibleInChrome="True">
@@ -243,35 +278,44 @@
  <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,0,1,0">
  <DockPanel Margin="8,12,8,24" LastChildFill="False">
  <StackPanel DockPanel.Dock="Top">
- <RadioButton x:Name="NavFile" Tag="0" GroupName="MainNavigation" IsChecked="True" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Tổng quan">
+ <RadioButton x:Name="NavFile" Tag="0" GroupName="MainNavigation" IsChecked="True" Style="{StaticResource RailNavButton}"
+              Click="TabNav_Click" Checked="RailNav_Checked" ToolTip="Tổng quan">
  <StackPanel Orientation="Horizontal">
- <Path Data="{StaticResource IcHome}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
+ <Border Style="{StaticResource RailIconTile}"><Path Data="{StaticResource IcHome}" Style="{StaticResource NavIco}" Width="18" Height="18"/></Border>
  <TextBlock Text="Tổng quan" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
- <RadioButton x:Name="NavPart" Tag="1" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Chi tiết">
+ <RadioButton x:Name="NavPart" Tag="1" GroupName="MainNavigation" Style="{StaticResource RailNavButton}"
+              Click="TabNav_Click" Checked="RailNav_Checked" ToolTip="Chi tiết"
+              Background="{DynamicResource VioletTintBrush}" BorderBrush="{DynamicResource VioletTextBrush}">
  <StackPanel Orientation="Horizontal">
- <Path Data="{StaticResource IcPart}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
+ <Border Style="{StaticResource RailIconTile}"><Path Data="{StaticResource IcPart}" Style="{StaticResource NavIco}" Width="18" Height="18"/></Border>
  <TextBlock Text="Chi tiết" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
- <RadioButton x:Name="NavSheets" Tag="2" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Khổ tấm">
+ <RadioButton x:Name="NavSheets" Tag="2" GroupName="MainNavigation" Style="{StaticResource RailNavButton}"
+              Click="TabNav_Click" Checked="RailNav_Checked" ToolTip="Khổ tấm"
+              Background="{DynamicResource SuccessTintBrush}" BorderBrush="{DynamicResource SuccessTextBrush}">
  <StackPanel Orientation="Horizontal">
- <Path Data="{StaticResource IcSheets}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
+ <Border Style="{StaticResource RailIconTile}"><Path Data="{StaticResource IcSheets}" Style="{StaticResource NavIco}" Width="18" Height="18"/></Border>
  <TextBlock Text="Khổ tấm" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
- <RadioButton x:Name="NavNesting" Tag="3" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Nesting">
+ <RadioButton x:Name="NavNesting" Tag="3" GroupName="MainNavigation" Style="{StaticResource RailNavButton}"
+              Click="TabNav_Click" Checked="RailNav_Checked" ToolTip="Nesting"
+              Background="{DynamicResource WarningBadgeBgBrush}" BorderBrush="{DynamicResource WarningBadgeTextBrush}">
  <StackPanel Orientation="Horizontal">
- <Path Data="{StaticResource IcWorkbench}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
+ <Border Style="{StaticResource RailIconTile}"><Path Data="{StaticResource IcWorkbench}" Style="{StaticResource NavIco}" Width="18" Height="18"/></Border>
  <TextBlock Text="Nesting" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
  </StackPanel>
  <StackPanel DockPanel.Dock="Bottom">
- <RadioButton x:Name="NavInfo" Tag="4" GroupName="MainNavigation" Style="{StaticResource RailNavButton}" Click="TabNav_Click" ToolTip="Thông tin">
+ <RadioButton x:Name="NavInfo" Tag="4" GroupName="MainNavigation" Style="{StaticResource RailNavButton}"
+              Click="TabNav_Click" Checked="RailNav_Checked" ToolTip="Thông tin"
+              Background="{DynamicResource InfoTintBrush}" BorderBrush="{DynamicResource InfoTextBrush}">
  <StackPanel Orientation="Horizontal">
- <Path Data="{StaticResource IcInfo}" Style="{StaticResource NavIco}" Width="18" Height="18" Margin="0,0,9,0"/>
+ <Border Style="{StaticResource RailIconTile}"><Path Data="{StaticResource IcInfo}" Style="{StaticResource NavIco}" Width="18" Height="18"/></Border>
  <TextBlock Text="Thông tin" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
@@ -285,32 +329,60 @@
             <TabItem Header="File">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="24">
-                        <DockPanel Margin="0,0,0,14">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding ProjectSaveState}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                            <StackPanel><TextBlock Text="{Binding ProjectName}" Style="{StaticResource PageTitle}" ToolTip="{Binding ProjectPath}"/>
-                                <TextBlock Text="Tổng quan dự án" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
-                        </DockPanel>
-                        <UniformGrid Columns="3" Margin="0,0,0,8">
-                            <Border Style="{StaticResource CardFlat}" Padding="14" Margin="2"><StackPanel><TextBlock Text="Chi tiết đã xếp / yêu cầu" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding ProjectQuantities}" Style="{StaticResource MetricValue}"/></StackPanel></Border>
-                            <Border Style="{StaticResource CardFlat}" Padding="14" Margin="2"><StackPanel><TextBlock Text="Tấm đã dùng" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding ProjectSheetCount}" Style="{StaticResource MetricValue}"/></StackPanel></Border>
-                            <Border Style="{StaticResource CardFlat}" Padding="14" Margin="2"><StackPanel><TextBlock Text="Hiệu suất dự án" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding ProjectUsage}" Style="{StaticResource MetricValue}"/></StackPanel></Border>
+                        <Border Background="{DynamicResource ProjectHeroBgBrush}" CornerRadius="14" Padding="24,14" Margin="0,0,0,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                    <TextBlock Text="Tổng quan dự án" Foreground="{DynamicResource ProjectHeroMutedBrush}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding ProjectName}" Style="{StaticResource PageTitle}" Foreground="{DynamicResource ProjectHeroTextBrush}"
+                                               ToolTip="{Binding ProjectPath}" TextTrimming="CharacterEllipsis" Margin="0,5,0,10"/>
+                                    <TextBlock Foreground="{DynamicResource ProjectHeroMutedBrush}" TextTrimming="CharacterEllipsis">
+                                        <Run Text="AutoNest gần nhất · "/><Run Text="{Binding ProjectLastTime, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                                <Viewbox Grid.Column="1" Width="340" Height="144" IsHitTestVisible="False">
+                                    <Canvas Width="340" Height="144">
+                                        <Path Data="M0,24 H340 M0,48 H340 M0,72 H340 M0,96 H340 M0,120 H340 M26,0 V144 M50,0 V144 M74,0 V144 M98,0 V144 M122,0 V144 M146,0 V144 M170,0 V144 M194,0 V144 M218,0 V144 M242,0 V144 M266,0 V144 M290,0 V144 M314,0 V144"
+                                              Stroke="#26B8D5FF" StrokeThickness="1"/>
+                                        <Rectangle Canvas.Left="47" Canvas.Top="24" Width="253" Height="105" RadiusX="5" RadiusY="5" Fill="#40102046" Stroke="#608BAAF2"/>
+                                        <Rectangle Canvas.Left="40" Canvas.Top="18" Width="253" Height="105" RadiusX="5" RadiusY="5" Fill="#B0193565" Stroke="#A8ABC7FF"/>
+                                        <Rectangle Canvas.Left="46" Canvas.Top="24" Width="241" Height="93" RadiusX="3" RadiusY="3" Stroke="#60ABC7FF" StrokeDashArray="3,3"/>
+                                        <Path Data="F0 M53,30 H124 V47 H111 V67 H124 V110 H53 Z M66,48 H97 V92 H66 Z"
+                                              Stroke="#C2FFF0" Fill="#379F91"/>
+                                        <Path Data="F0 M131,30 H218 L206,64 H131 Z M146,41 H192 L187,53 H146 Z M131,72 H203 L219,110 H131 Z M147,85 H185 L191,98 H147 Z"
+                                              Stroke="#DADEFF" Fill="#697FDA"/>
+                                        <Path Data="F0 M253,30 A26,26 0 1 1 253,82 A26,26 0 1 1 253,30 Z M253,43 A13,13 0 1 1 253,69 A13,13 0 1 1 253,43 Z
+                                                    M224,89 H278 V110 H231 Z"
+                                              Stroke="#C2FFF0" Fill="#379F91"/>
+                                        <Path Data="M40,6 V13 M40,9 H293 M293,6 V13 M304,18 H314 M310,18 V123 M304,123 H314 M16,72 H30 M23,65 V79"
+                                              Stroke="#A8ABC7FF" StrokeThickness="1"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+                        </Border>
+                        <UniformGrid Columns="3" Margin="0,0,0,14">
+                            <Border Style="{StaticResource CardFlat}" Padding="14" Margin="2"><StackPanel><TextBlock Text="Chi tiết đã xếp / yêu cầu" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding ProjectQuantities}" Style="{StaticResource MetricValue}" Foreground="{DynamicResource PrimaryDarkBrush}"/></StackPanel></Border>
+                            <Border Style="{StaticResource CardFlat}" Padding="14" Margin="2"><StackPanel><TextBlock Text="Tấm đã dùng" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding ProjectSheetCount}" Style="{StaticResource MetricValue}" Foreground="{DynamicResource VioletTextBrush}"/></StackPanel></Border>
+                            <Border Style="{StaticResource CardFlat}" Padding="14" Margin="2"><StackPanel><TextBlock Text="Hiệu suất dự án" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding ProjectUsage}" Style="{StaticResource MetricValue}" Foreground="{DynamicResource SuccessTextBrush}"/></StackPanel></Border>
                         </UniformGrid>
-                        <TextBlock Margin="4,0,0,12" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="AutoNest gần nhất · "/><Run Text="{Binding ProjectLastTime, Mode=OneWay}"/></TextBlock>
 
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.2*"/>
+                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="14"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Style="{StaticResource Card}" Padding="16" VerticalAlignment="Top">
+                            <Border Style="{StaticResource Card}" Padding="16">
                             <StackPanel>
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Nhóm vật liệu" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             </StackPanel>
-                            <Button Grid.Column="1" Content="Tạo nhóm..." Click="CreateProjectGroup_Click" IsEnabled="{Binding IsIdle}" Margin="0"/>
+                            <Button Grid.Column="1" Content="Tạo nhóm..." Click="CreateProjectGroup_Click" IsEnabled="{Binding IsIdle}" Style="{StaticResource AddActionButton}" Margin="0"/>
                         </Grid>
                         <ListBox x:Name="ProjectGroupsList" ItemsSource="{Binding ProjectGroups}" SelectedItem="{Binding SelectedProjectGroup, Mode=TwoWay}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseRightButtonDown="ProjectGroupsList_PreviewMouseRightButtonDown">
                             <ListBox.ItemContainerStyle>
@@ -343,7 +415,7 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding PartCount}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="chi tiết" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/></StackPanel>
                                         <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Text="{Binding SheetCount}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/><TextBlock Text="tấm" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/></StackPanel>
-                                        <Button Grid.Column="3" Content="Mở nhóm" Tag="{Binding}" Click="OpenProjectGroup_Click" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                        <Button Grid.Column="3" Content="Mở nhóm" Tag="{Binding}" Click="OpenProjectGroup_Click" Style="{StaticResource LibraryActionButton}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -360,9 +432,12 @@
                         </ListBox>
                             </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16" VerticalAlignment="Top">
+                            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16">
                                 <StackPanel>
-                                    <TextBlock Text="Dự án gần đây" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/><Button Content="Xóa lịch sử" Click="ClearRecent_Click" HorizontalAlignment="Right"/>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <Button DockPanel.Dock="Right" Content="Xóa lịch sử" Click="ClearRecent_Click" Style="{StaticResource DangerButton}" Margin="0"/>
+                                        <TextBlock Text="Dự án gần đây" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    </DockPanel>
                                     <TextBlock Text="Dự án đã mở hoặc lưu sẽ xuất hiện ở đây." Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -375,13 +450,13 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <ScrollViewer MaxHeight="530" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,10,0,0">
+                                    <ScrollViewer MaxHeight="530" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <ItemsControl ItemsSource="{Binding RecentProjects}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid Margin="0,0,0,6">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                    <Button Grid.Column="2" Content="Gỡ" ToolTip="Gỡ khỏi danh sách gần đây" Click="RemoveRecent_Click" VerticalAlignment="Center"/>
+                                                    <Button Grid.Column="2" Content="Gỡ" ToolTip="Gỡ khỏi danh sách gần đây" Click="RemoveRecent_Click" Style="{StaticResource DangerButton}" VerticalAlignment="Center"/>
                                                     <Button Command="{Binding DataContext.OpenRecentProjectCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
                                                         CommandParameter="{Binding}" ToolTip="{Binding Path=Path}" HorizontalContentAlignment="Stretch"
                                                         AutomationProperties.Name="{Binding Name, StringFormat='Mở dự án {0}'}" Padding="10,8" Margin="0">
@@ -409,37 +484,39 @@
             <TabItem Header="Part">
                 <Grid Margin="24">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <StackPanel>
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MinWidth="210"/>
+                            <ColumnDefinition Width="5*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
                             <TextBlock Text="Chi tiết" Style="{StaticResource PageTitle}"/>
-                            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis">
+                            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis">
                                 <Run Text="{Binding SelectedProjectGroup.Name, Mode=OneWay, FallbackValue='Nhóm vật liệu'}"/><Run Text=" · "/>
                                 <Run Text="{Binding Parts.Count, Mode=OneWay}"/><Run Text=" dòng · "/>
                                 <Run Text="{Binding RequiredCount, Mode=OneWay}"/><Run Text=" chi tiết"/>
                             </TextBlock>
                         </StackPanel>
-                        <Button Grid.Column="2" Click="NestSelectedParts_Click" Style="{StaticResource PrimaryButton}"
-                                IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="9,0"
-                                MinWidth="128" MinHeight="36" FontWeight="Bold" AutomationProperties.Name="AutoNest" ToolTip="Xếp số lượng còn thiếu của các dòng đã chọn (F5)">
-                            <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource IcPlay}" Style="{StaticResource Ico}" Stroke="{DynamicResource OnPrimaryBrush}" Width="14" Height="14" Margin="0,0,8,0"/>
-                                <TextBlock Text="AutoNest" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" IsEnabled="{Binding IsIdle}">
-                            <Button x:Name="AddDxfButton" Content="Thêm DXF" Command="{Binding AddDxfCommand}" Margin="0" ToolTip="Ctrl+D"/>
-                            <Button FontFamily="{Binding FontFamily, ElementName=AddDxfButton}" FontSize="{Binding FontSize, ElementName=AddDxfButton}" FontWeight="{Binding FontWeight, ElementName=AddDxfButton}" Content="▾" Click="OpenCommandMenu" Padding="6,4" ToolTip="Các cách thêm chi tiết" AutomationProperties.Name="Các cách thêm chi tiết">
-                                <Button.ContextMenu>
-                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                        <MenuItem FontFamily="{Binding PlacementTarget.FontFamily, RelativeSource={RelativeSource AncestorType=ContextMenu}}" FontSize="{Binding PlacementTarget.FontSize, RelativeSource={RelativeSource AncestorType=ContextMenu}}" FontWeight="{Binding PlacementTarget.FontWeight, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="Thêm thư mục DXF…" Command="{Binding AddFolderCommand}"/>
-                                        <MenuItem FontFamily="{Binding PlacementTarget.FontFamily, RelativeSource={RelativeSource AncestorType=ContextMenu}}" FontSize="{Binding PlacementTarget.FontSize, RelativeSource={RelativeSource AncestorType=ContextMenu}}" FontWeight="{Binding PlacementTarget.FontWeight, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="Nhập DXF tổng…" Click="ImportCombinedDxf"/>
-                                        <MenuItem FontFamily="{Binding PlacementTarget.FontFamily, RelativeSource={RelativeSource AncestorType=ContextMenu}}" FontSize="{Binding PlacementTarget.FontSize, RelativeSource={RelativeSource AncestorType=ContextMenu}}" FontWeight="{Binding PlacementTarget.FontWeight, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="Thư viện mẫu…" Click="OpenStandardShapeLibrary_Click"/>
-                                    </ContextMenu>
-                                </Button.ContextMenu>
-                            </Button>
-                            <Button x:Name="RescanProjectDxfButton" Content="Quét lại DXF" Click="RescanProjectDxf_Click" Margin="0"
+
+                        <WrapPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right"
+                                   ItemWidth="144" ItemHeight="40" IsEnabled="{Binding IsIdle}">
+                            <Button x:Name="AddDxfButton" Content="Thêm DXF" Command="{Binding AddDxfCommand}" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13" ToolTip="Ctrl+D"/>
+                            <Button Content="Thêm thư mục DXF…" Command="{Binding AddFolderCommand}" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
+                            <Button Content="Nhập DXF tổng…" Click="ImportCombinedDxf" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
+                            <Button Content="Thư viện mẫu…" Click="OpenStandardShapeLibrary_Click" Style="{StaticResource LibraryActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
+                            <Button x:Name="RescanProjectDxfButton" Content="Quét lại DXF" Click="RescanProjectDxf_Click" Padding="4,4" Margin="6,0,0,6" FontSize="13"
+                                    Background="{DynamicResource WarningBadgeBgBrush}" BorderBrush="{DynamicResource WarningBadgeBorderBrush}"
+                                    Foreground="{DynamicResource WarningBadgeTextBrush}"
                                     ToolTip="Kiểm tra DXF nguồn trong toàn bộ dự án và đọc lại file đã đổi"/>
+                            <Button Click="NestSelectedParts_Click" Style="{StaticResource PrimaryButton}"
+                                    Padding="4,4" Margin="6,0,0,6" FontSize="13"
+                                    AutomationProperties.Name="AutoNest" ToolTip="Xếp số lượng còn thiếu của các dòng đã chọn (F5)">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcPlay}" Style="{StaticResource Ico}"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Margin="0,0,8,0"/>
+                                    <TextBlock Text="AutoNest" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                         </WrapPanel>
                     </Grid>
                     <Grid Grid.Row="1">
@@ -458,7 +535,7 @@
                                         </Border>
                                         <Button Content="Chọn tất cả" Click="SelectAllParts_Click"/>
                                         <Button x:Name="ClearSelectionButton" Content="Bỏ chọn" Click="ClearPartSelection_Click"/>
-                                        <Button x:Name="DeleteSelectedPartsButton" Content="Xóa dòng" Click="DeleteSelectedParts_Click"/>
+                                        <Button x:Name="DeleteSelectedPartsButton" Content="Xóa dòng" Click="DeleteSelectedParts_Click" Style="{StaticResource DangerButton}"/>
                                     </StackPanel>
                                 </Grid>
                                 <Grid Grid.Row="1">
@@ -634,37 +711,131 @@
                 <Grid Margin="12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,10"><StackPanel><TextBlock Text="Khổ tấm" Style="{StaticResource PageTitle}"/><TextBlock Text="Nhấp đúp để sửa ô. Nhấp chuột phải để thêm hoặc xóa dòng." Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/></StackPanel></DockPanel>
                     <Grid Grid.Row="1">
-                        <Border Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Lọc theo vật liệu hoặc độ dày" Foreground="{DynamicResource TextSecondaryBrush}" Margin="5,2,0,4"/>
-                            <TextBox DockPanel.Dock="Top" x:Name="PresetFilter" TextChanged="PresetFilter_Changed" AutomationProperties.Name="Lọc theo vật liệu hoặc độ dày" Margin="4,0,4,8"/>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="264"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource CardFlat}" Padding="12"><DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Lọc theo vật liệu hoặc độ dày" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBox x:Name="PresetFilter" TextChanged="PresetFilter_Changed"
+                                         AutomationProperties.Name="Lọc theo vật liệu hoặc độ dày" Padding="17,5,8,5"/>
+                                <Path Data="{StaticResource IcSearch}" Style="{StaticResource Ico}" HorizontalAlignment="Left"
+                                      IsHitTestVisible="False" Margin="11,0,0,0" Stroke="{DynamicResource TextSecondaryBrush}"/>
+                            </Grid>
                             <DataGrid x:Name="SheetPresetsGrid" HorizontalGridLinesBrush="{DynamicResource PartListBorderBrush}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserSortColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="Horizontal" IsEnabled="{Binding IsIdle}" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource PartListBorderBrush}" BorderThickness="1" RowBackground="{DynamicResource CardBgBrush}" AlternatingRowBackground="{DynamicResource CardBgAltBrush}" RowStyle="{StaticResource PartRowStyle}" ColumnHeaderStyle="{StaticResource CenteredHeader}" CellStyle="{StaticResource CenteredCell}" RowHeight="34" SelectionChanged="SheetPresetsGrid_SelectionChanged" PreviewMouseRightButtonDown="SheetPresetsGrid_PreviewMouseRightButtonDown" RowEditEnding="SheetPresetsGrid_RowEditEnding" HorizontalScrollBarVisibility="Auto">
                                 <DataGrid.ContextMenu><ContextMenu Opened="SheetPresetsContextMenu_Opened"><MenuItem Header="Chọn tất cả" Click="SelectAllSheetPresets_Click"/><MenuItem Header="Hủy chọn" Click="ClearSheetPresetSelection_Click"/><Separator/><MenuItem Header="Thêm khổ tấm" Click="AddSheetPresetRow_Click"/><MenuItem Header="Xóa tấm đã chọn" Click="DeleteSelectedSheetPresets_Click" Tag="requires-selection"/></ContextMenu></DataGrid.ContextMenu>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="STT" Binding="{Binding Sequence, Mode=OneWay}" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" IsReadOnly="True" Width="42"/>
-                                    <DataGridTextColumn Header="Tên vật liệu" Binding="{Binding Material, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="138"/>
-                                    <DataGridTextColumn Header="Dài (mm)" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="112">
+                                    <DataGridTextColumn Header="Tên vật liệu" Binding="{Binding Material, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="1.35*" MinWidth="96"/>
+                                    <DataGridTextColumn Header="Dài (mm)" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="*" MinWidth="82">
                                         <DataGridTextColumn.Binding>
                                             <Binding Path="Width" Mode="TwoWay" UpdateSourceTrigger="PropertyChanged" StringFormat="{}{0:0.##}">
                                                 <Binding.ValidationRules><local:NumericRangeValidationRule Minimum="0.000001" ErrorMessage="Chiều dài phải lớn hơn 0."/></Binding.ValidationRules>
                                             </Binding>
                                         </DataGridTextColumn.Binding>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Rộng (mm)" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="116">
+                                    <DataGridTextColumn Header="Rộng (mm)" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="*" MinWidth="92">
                                         <DataGridTextColumn.Binding>
                                             <Binding Path="Height" Mode="TwoWay" UpdateSourceTrigger="PropertyChanged" StringFormat="{}{0:0.##}">
                                                 <Binding.ValidationRules><local:NumericRangeValidationRule Minimum="0.000001" ErrorMessage="Chiều rộng phải lớn hơn 0."/></Binding.ValidationRules>
                                             </Binding>
                                         </DataGridTextColumn.Binding>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Độ dày (mm)" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="124">
+                                    <DataGridTextColumn Header="Độ dày (mm)" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="*" MinWidth="105">
                                         <DataGridTextColumn.Binding>
                                             <Binding Path="ThicknessText" Mode="TwoWay" UpdateSourceTrigger="PropertyChanged"/>
                                         </DataGridTextColumn.Binding>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Ghi chú" Binding="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="230"/>
+                                    <DataGridTextColumn Header="Ghi chú" Binding="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" CellStyle="{StaticResource CenteredCell}" ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="1.8*" MinWidth="85"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel></Border>
 
+                        <Border Grid.Column="2" Style="{StaticResource CardFlat}" VerticalAlignment="Top" Padding="12">
+                            <TabControl Background="Transparent" BorderThickness="0" Padding="0">
+                                <TabItem Header="Thông tin tấm" Foreground="{DynamicResource SuccessTextBrush}" FontWeight="SemiBold">
+                                    <TabItem.Template>
+                                        <ControlTemplate TargetType="TabItem">
+                                            <Border Background="{DynamicResource SuccessTintBrush}" CornerRadius="7" Padding="12,7" Margin="0,0,0,10">
+                                                <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </TabItem.Template>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ContentControl x:Name="SheetPresetInspector" Content="{Binding SelectedItem, ElementName=SheetPresetsGrid}"
+                                                    HorizontalContentAlignment="Stretch">
+                                        <ContentControl.Style>
+                                            <Style TargetType="ContentControl">
+                                                <Setter Property="ContentTemplate">
+                                                    <Setter.Value>
+                                                        <DataTemplate>
+                                                            <StackPanel>
+                                                                <Border Height="116" ClipToBounds="True" Padding="16" CornerRadius="8"
+                                                                        Background="{DynamicResource CanvasBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
+                                                                    <Grid>
+                                                                        <Grid.Background>
+                                                                            <DrawingBrush TileMode="Tile" Viewport="0,0,12,12" ViewportUnits="Absolute">
+                                                                                <DrawingBrush.Drawing>
+                                                                                    <GeometryDrawing Geometry="M0,12 V0 H12">
+                                                                                        <GeometryDrawing.Pen><Pen Brush="{DynamicResource CanvasGridMinorBrush}" Thickness="1"/></GeometryDrawing.Pen>
+                                                                                    </GeometryDrawing>
+                                                                                </DrawingBrush.Drawing>
+                                                                            </DrawingBrush>
+                                                                        </Grid.Background>
+                                                                        <local:SheetPresetOutline SheetLength="{Binding Width}" SheetWidth="{Binding Height}" Stretch="Uniform"
+                                                                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                                                  Margin="8" Stroke="{DynamicResource SuccessTextBrush}" StrokeThickness="1.5" Fill="{DynamicResource SuccessTintBrush}"/>
+                                                                    </Grid>
+                                                                </Border>
+                                                                <TextBlock Text="Vật liệu" Style="{StaticResource MetricLabel}" Margin="0,12,0,2"/>
+                                                                <TextBlock Text="{Binding Material}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                                <TextBlock Text="Kích thước dài × rộng" Style="{StaticResource MetricLabel}" Margin="0,10,0,2"/>
+                                                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                                                    <Run Text="{Binding Width, Mode=OneWay, StringFormat={}{0:0.##}}"/><Run Text=" × "/>
+                                                                    <Run Text="{Binding Height, Mode=OneWay, StringFormat={}{0:0.##}}"/><Run Text=" mm"/>
+                                                                </TextBlock>
+                                                                <TextBlock Text="Độ dày" Style="{StaticResource MetricLabel}" Margin="0,10,0,2"/>
+                                                                <TextBlock Text="{Binding ThicknessText, StringFormat='{}{0} mm'}" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="Ghi chú" Style="{StaticResource MetricLabel}" Margin="0,10,0,2"/>
+                                                                <TextBlock TextWrapping="Wrap">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Text" Value="{Binding Note}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding Note}" Value=""><Setter Property="Text" Value="—"/></DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Style.Triggers>
+                                                    <Trigger Property="Content" Value="{x:Null}">
+                                                        <Setter Property="ContentTemplate">
+                                                            <Setter.Value>
+                                                                <DataTemplate>
+                                                                    <StackPanel Margin="10,20">
+                                                                        <Path Data="{StaticResource IcSheets}" Style="{StaticResource Ico}" Width="32" Height="32"
+                                                                              Stroke="{DynamicResource SuccessTextBrush}"/>
+                                                                        <TextBlock Text="Chọn một dòng để xem thông tin tấm." Margin="0,10,0,0" TextAlignment="Center"
+                                                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ContentControl.Style>
+                                    </ContentControl>
+                                    </ScrollViewer>
+                                </TabItem>
+                            </TabControl>
+                        </Border>
                     </Grid>
                 </Grid>
             </TabItem>
@@ -682,29 +853,38 @@
      <TextBlock Text="{Binding LastNestDuration.TotalSeconds, StringFormat='Thời gian · {0:0.0} giây'}"/>
  </WrapPanel>
  </DockPanel>
- <Border Style="{StaticResource CardFlat}" Padding="8,6" Margin="0,0,0,6">
+ <Border Style="{StaticResource CardFlat}" Padding="10,5" Margin="0,0,0,6">
  <WrapPanel Orientation="Horizontal">
- <Button Content="☰" Click="TogglePartsDock_Click" ToolTip="Ẩn hoặc hiện danh sách chi tiết" AutomationProperties.Name="Ẩn hoặc hiện danh sách chi tiết"/>
- <Button Click="PreviousSheet_Click" Padding="9,6" Margin="0" ToolTip="Tấm trước"><Path Data="{StaticResource IcPrev}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
- <Border Background="{DynamicResource CardBgHoverBrush}" CornerRadius="7" Padding="14,6" Margin="4,0">
+ <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,14,3">
+ <Button Click="TogglePartsDock_Click" Padding="9,6" Margin="0,0,12,0" ToolTip="Ẩn hoặc hiện danh sách chi tiết" AutomationProperties.Name="Ẩn hoặc hiện danh sách chi tiết">
+     <Path Data="{StaticResource IcMenu}" Style="{StaticResource Ico}" Width="16" Height="16"/>
+ </Button>
+ <Button Click="PreviousSheet_Click" Padding="10,6" Margin="0" ToolTip="Tấm trước"><Path Data="{StaticResource IcPrev}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
+ <Border Background="{DynamicResource CardBgHoverBrush}" CornerRadius="7" Padding="14,6" Margin="6,0">
  <TextBlock Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"><Run Text="Mẫu "/><Run Text="{Binding SelectedSheetGroupPosition, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding SelectedSheetGroupCount, Mode=OneWay}"/></TextBlock>
  </Border>
- <Button Click="NextSheet_Click" Padding="9,6" Margin="0,0,10,0" ToolTip="Tấm tiếp theo"><Path Data="{StaticResource IcNext}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
- <Button Click="DeleteSelectedSheet_Click" Padding="9,6" Margin="0,0,8,0" ToolTip="Xóa toàn bộ nesting của tấm đang chọn">
- <StackPanel Orientation="Horizontal"><Path Data="{StaticResource IcTrash}" Style="{StaticResource Ico}" Width="15" Height="15" Margin="0,0,6,0"/><TextBlock Text="Xóa" VerticalAlignment="Center"/></StackPanel>
+ <Button Click="NextSheet_Click" Padding="10,6" Margin="0" ToolTip="Tấm tiếp theo"><Path Data="{StaticResource IcNext}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
+ <Button Click="DeleteSelectedSheet_Click" Style="{StaticResource DangerButton}" Padding="10,6" Margin="10,0,0,0" ToolTip="Xóa toàn bộ nesting của tấm đang chọn">
+ <StackPanel Orientation="Horizontal"><Path Data="{StaticResource IcTrash}" Style="{StaticResource Ico}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="15" Height="15" Margin="0,0,6,0"/><TextBlock Text="Xóa" VerticalAlignment="Center"/></StackPanel>
  </Button>
- <RadioButton GroupName="CanvasTools" IsChecked="True" Style="{StaticResource NavButton}" Padding="9,6" Margin="0,0,3,0" ToolTip="Chọn và kéo chi tiết" Click="PointerTool_Click"><Path Data="{StaticResource IcSelect}" Style="{StaticResource Ico}" Width="16" Height="16"/></RadioButton>
- <RadioButton GroupName="CanvasTools" Style="{StaticResource NavButton}" Padding="9,6" Margin="0,0,3,0" ToolTip="Kéo để di chuyển khung nhìn" Click="PanTool_Click"><Path Data="{StaticResource IcPan}" Style="{StaticResource Ico}" Width="16" Height="16"/></RadioButton>
- <RadioButton GroupName="CanvasTools" Style="{StaticResource NavButton}" Padding="9,6" Margin="0,0,3,0" ToolTip="Kéo vùng để phóng to" Click="ZoomRectangleTool_Click"><Path Data="{StaticResource IcZoomBox}" Style="{StaticResource Ico}" Width="16" Height="16"/></RadioButton>
- <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
- <Button Click="FitView_Click" Padding="11,6" Margin="0,0,6,0" ToolTip="Vừa tấm vào khung nhìn"><StackPanel Orientation="Horizontal"><Path Data="{StaticResource IcFit}" Style="{StaticResource Ico}" Width="15" Height="15" Margin="0,0,6,0"/><TextBlock Text="Vừa khung" VerticalAlignment="Center"/></StackPanel></Button>
- <Button Click="ZoomOut_Click" Padding="9,6" Margin="0,0,2,0" ToolTip="Thu nhỏ"><Path Data="{StaticResource IcMinus}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
- <ComboBox x:Name="ZoomPresetBox" Width="110" Padding="3,0" VerticalContentAlignment="Center" IsEditable="True" IsReadOnly="True" Margin="1,0" SelectionChanged="ZoomPreset_SelectionChanged">
+ </StackPanel>
+ <Border Background="{DynamicResource CardBgAltBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
+         CornerRadius="8" Padding="3,0" Margin="0,3,14,3">
+ <StackPanel Orientation="Horizontal">
+ <RadioButton GroupName="CanvasTools" IsChecked="True" Style="{StaticResource NavButton}" Padding="10,6" Margin="0,0,5,0" ToolTip="Chọn và kéo chi tiết" Click="PointerTool_Click"><Path Data="{StaticResource IcSelect}" Style="{StaticResource Ico}" Width="16" Height="16"/></RadioButton>
+ <RadioButton GroupName="CanvasTools" Style="{StaticResource NavButton}" Padding="10,6" Margin="0,0,5,0" ToolTip="Kéo để di chuyển khung nhìn" Click="PanTool_Click"><Path Data="{StaticResource IcPan}" Style="{StaticResource Ico}" Width="16" Height="16"/></RadioButton>
+ <RadioButton GroupName="CanvasTools" Style="{StaticResource NavButton}" Padding="10,6" Margin="0" ToolTip="Kéo vùng để phóng to" Click="ZoomRectangleTool_Click"><Path Data="{StaticResource IcZoomBox}" Style="{StaticResource Ico}" Width="16" Height="16"/></RadioButton>
+ </StackPanel>
+ </Border>
+ <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,14,3">
+ <Button Click="FitView_Click" Padding="11,6" Margin="0,0,8,0" ToolTip="Vừa tấm vào khung nhìn"><StackPanel Orientation="Horizontal"><Path Data="{StaticResource IcFit}" Style="{StaticResource Ico}" Width="15" Height="15" Margin="0,0,6,0"/><TextBlock Text="Vừa khung" VerticalAlignment="Center"/></StackPanel></Button>
+ <Button Click="ZoomOut_Click" Padding="10,6" Margin="0,0,6,0" ToolTip="Thu nhỏ"><Path Data="{StaticResource IcMinus}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
+ <ComboBox x:Name="ZoomPresetBox" Width="110" Padding="3,0" VerticalContentAlignment="Center" IsEditable="True" IsReadOnly="True" SelectionChanged="ZoomPreset_SelectionChanged">
  <ComboBoxItem Content="Vừa khung" Tag="Fit"/><ComboBoxItem Content="50%" Tag="50"/><ComboBoxItem Content="75%" Tag="75"/><ComboBoxItem Content="100%" Tag="100"/><ComboBoxItem Content="125%" Tag="125"/><ComboBoxItem Content="150%" Tag="150"/><ComboBoxItem Content="200%" Tag="200"/>
  </ComboBox>
- <Button Click="ZoomIn_Click" Padding="9,6" Margin="2,0,0,0" ToolTip="Phóng to"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
+ <Button Click="ZoomIn_Click" Padding="10,6" Margin="6,0,0,0" ToolTip="Phóng to"><Path Data="{StaticResource IcPlus}" Style="{StaticResource Ico}" Width="14" Height="14"/></Button>
  </StackPanel>
- <Button Content="Xuất…" Margin="10,0,0,0" AutomationProperties.Name="Xuất bản xếp" Click="OpenCommandMenu" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding IsIdle}">
+ <Button Content="Xuất dữ liệu" Margin="0,3" VerticalAlignment="Center" AutomationProperties.Name="Xuất bản xếp" Click="OpenCommandMenu" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding IsIdle}">
      <Button.ContextMenu><ContextMenu>
          <MenuItem Header="DXF gia công…" Click="ExportDxf_Click"/>
          <MenuItem Header="PDF báo cáo…" Click="PreviewReport_Click"/>
@@ -907,7 +1087,7 @@
  </ListBox>
  </Border>
 
- <Expander Grid.Row="3" Header="Thuộc tính mẫu đang chọn" Foreground="{DynamicResource TextPrimaryBrush}" Margin="6">
+ <Border Grid.Row="3" Style="{StaticResource CardFlat}" Padding="8" Margin="0,6,0,0">
      <Grid TextElement.FontSize="13">
          <Grid.Resources>
              <Style x:Key="SheetPropertyDivider" TargetType="Border">
@@ -924,7 +1104,7 @@
              <RowDefinition Height="Auto" MinHeight="28"/><RowDefinition Height="Auto" MinHeight="28"/>
              <RowDefinition Height="Auto" MinHeight="28"/><RowDefinition Height="Auto" MinHeight="28"/>
          </Grid.RowDefinitions>
-         <TextBlock Visibility="Collapsed" Grid.ColumnSpan="2" Text="Chi tiết tấm" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
+         <TextBlock Grid.ColumnSpan="2" Text="Thuộc tính mẫu đang chọn" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4" TextWrapping="Wrap"/>
          <TextBlock Grid.Row="1" Text="Tên tấm" Style="{StaticResource SheetPropertyLabel}"/>
          <TextBlock Grid.Row="1" Style="{StaticResource SheetPropertyValue}" ToolTip="{Binding SelectedNestingPattern.Name}"
                     Text="{Binding SelectedNestingPattern.Name, Mode=OneWay, TargetNullValue='—', FallbackValue='—'}"/>
@@ -949,7 +1129,7 @@
          <TextBlock Grid.Row="6" Style="{StaticResource SheetPropertyValue}"
                     Text="{Binding SelectedSheet.Sheet.Utilization, Mode=OneWay, StringFormat='{}{0:P1}', TargetNullValue='—', FallbackValue='—'}"/>
      </Grid>
- </Expander>
+ </Border>
  </Grid>
  </Grid>
  </Grid>

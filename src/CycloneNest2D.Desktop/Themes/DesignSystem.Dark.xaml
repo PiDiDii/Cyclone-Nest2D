@@ -43,6 +43,8 @@
   <SolidColorBrush x:Key="SuccessTextBrush" Color="#9DF3D9"/>
   <SolidColorBrush x:Key="VioletTintBrush" Color="#382D58"/>
   <SolidColorBrush x:Key="VioletTextBrush" Color="#D9CBFF"/>
+  <SolidColorBrush x:Key="InfoTintBrush" Color="#203C4C"/>
+  <SolidColorBrush x:Key="InfoTextBrush" Color="#A9DDED"/>
   <SolidColorBrush x:Key="OnSuccessBrush" Color="#112A26"/>
   <SolidColorBrush x:Key="MarkStrokeBrush" Color="#F5C477"/>
 

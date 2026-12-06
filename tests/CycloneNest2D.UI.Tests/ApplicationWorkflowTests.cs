@@ -126,7 +126,65 @@ public sealed class ApplicationWorkflowTests : IDisposable
             Assert.True(index >= 0);
             Assert.Equal(code, lines[index + 2].Trim());
             Assert.Equal(4, DxfReader.ReadRaw(file).Shapes.Count);
+            if (version != DxfTargetVersion.R12)
+            {
+                var document = netDxf.DxfDocument.Load(file);
+                Assert.NotNull(document);
+                Assert.Equal(4, document.Entities.Lines.Count());
+                int viewport = Array.FindIndex(lines, line => line.Equals("*Active", StringComparison.OrdinalIgnoreCase));
+                Assert.True(viewport >= 0);
+                double viewHeight = 0;
+                for (int field = viewport + 1; field + 1 < lines.Length && lines[field].Trim() != "0"; field += 2)
+                    if (lines[field].Trim() == "40")
+                        viewHeight = double.Parse(lines[field + 1], CultureInfo.InvariantCulture);
+                Assert.True(viewHeight >= sheet.Height);
+                Assert.Contains("AcDbEntity", lines);
+                Assert.Contains("AcDbLine", lines);
+            }
         }
+    }
+
+    [Fact]
+    public void ExportAllMaterialsCombinesThicknessesAndKeepsNestedBlocks()
+    {
+        var patterns = new[] { ("SS400", 2d), ("ss400", 3d), ("ZAM", 2d) }
+            .Select((entry, index) =>
+            {
+                var sheet = new SheetResult { Index = index + 1, Material = entry.Item1, Thickness = entry.Item2,
+                    Width = 200, Height = 100 };
+                sheet.Placements.Add(new Placement("A", 1, 5, 5, 40, 20, false));
+                return new NestingPatternItem(index + 1, $"A-{index}", [new SheetItem(sheet)]);
+            }).ToArray();
+        var files = ExportService.ExportByMaterial(patterns, _directory,
+            new DxfExportOptions { ProductionLayers = true, TargetVersion = DxfTargetVersion.AutoCAD2018,
+                ExportPartsAsBlocks = true, ExportNestsAsBlocks = true });
+
+        Assert.Equal(new[] { "Nest-SS400.dxf", "Nest-ZAM.dxf" }, files.Select(Path.GetFileName));
+        Assert.Equal(2, netDxf.DxfDocument.Load(files[0]).Entities.Inserts.Count());
+        Assert.Equal(8, DxfReader.ReadRaw(files[0]).Shapes.Count);
+        Assert.Equal(4, DxfReader.ReadRaw(files[1]).Shapes.Count);
+        Assert.Contains(DxfReader.ReadRaw(files[0]).Texts, text => text.Content.Contains("3 mm"));
+    }
+
+    [Theory]
+    [InlineData(StandardPartShape.Ring)]
+    [InlineData(StandardPartShape.Trapezoid)]
+    [InlineData(StandardPartShape.RightTriangle)]
+    public void NewTemplatesKeepContourAndParametersAfterSave(StandardPartShape shape)
+    {
+        double height = PartItem.UsesDiameter(shape) ? 100 : 60;
+        var part = PartItem.NewTemplate("Mẫu", shape, 100, height, ratio: 0.35);
+        string path = Path.Combine(_directory, "shapes.nest2d");
+        ProjectStore.Save(path, new NestSettings(), [part]);
+        var loaded = Assert.Single(ProjectStore.LoadWorkspace(path, new NestSettings(), []).Parts);
+
+        Assert.Equal(shape, loaded.TemplateShape);
+        var contour = ShapeOps.Build(loaded.Geometry!);
+        Assert.True(contour.Reliable);
+        Assert.Equal(shape == StandardPartShape.Ring ? 2 : 1, contour.Loops.Count);
+        if (shape is StandardPartShape.Ring or StandardPartShape.Trapezoid)
+            Assert.Equal(0.35, loaded.TemplateRatio);
+        Assert.Equal(part.Geometry!.Segments, loaded.Geometry!.Segments);
     }
 
     [Fact]

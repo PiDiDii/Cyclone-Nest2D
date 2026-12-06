@@ -565,7 +565,8 @@ public sealed partial class MainViewModel : ObservableObject
     public RelayCommand OpenProjectCommand { get; }
     public void RemoveRecentProject(RecentProject? project)
     {
-        if (project == null && !_dialogs.Confirm("Xóa toàn bộ lịch sử dự án gần đây trên máy này?")) return;
+        if (project == null && !_dialogs.ConfirmDestructive("Xóa lịch sử dự án",
+                "Xóa toàn bộ lịch sử dự án gần đây trên máy này?", "Xóa")) return;
         try { _projectHistory.Remove(project); }
         catch (Exception ex) { Fail("Không lưu được lịch sử dự án: " + ex.Message); }
     }
@@ -675,7 +676,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (affected.Length == 0) return true;
         int count = affected.Sum(item => item.Indices.Length);
         string details = DescribeAffectedSheets(affected);
-        if (!(confirm ?? _dialogs.Confirm)($"Đổi thuộc tính sẽ ảnh hưởng đến các bản xếp hiện có. Gỡ {count} bản khỏi {affected.Length} tấm rồi áp dụng?\n\n{details}\n\nVị trí các chi tiết khác được giữ nguyên."))
+        string message = $"Đổi thuộc tính sẽ ảnh hưởng đến các bản xếp hiện có. Gỡ {count} bản khỏi {affected.Length} tấm rồi áp dụng?\n\n{details}\n\nVị trí các chi tiết khác được giữ nguyên.";
+        if (!(confirm?.Invoke(message) ?? _dialogs.ConfirmDestructive("Đổi thuộc tính chi tiết", message, "Gỡ bản xếp và áp dụng")))
             return false;
 
         RemovePartPlacements(affected);
@@ -826,7 +828,9 @@ public sealed partial class MainViewModel : ObservableObject
                 if (affected.Length > 0)
                 {
                     string details = string.Join("\n", affected.Select(sheet => $"• Tấm #{sheet.Index}: {sheet.Count} bản"));
-                    if (!_dialogs.Confirm($"DXF trong nhóm {group.Group.Name} đã thay đổi. Gỡ các bản bị ảnh hưởng rồi cập nhật?\n\n{details}"))
+                    if (!_dialogs.ConfirmDestructive("Cập nhật DXF đã thay đổi",
+                            $"DXF trong nhóm {group.Group.Name} đã thay đổi. Gỡ các bản bị ảnh hưởng rồi cập nhật?\n\n{details}",
+                            "Gỡ bản xếp và cập nhật"))
                     {
                         skipped += changes.Length;
                         continue;
@@ -1001,16 +1005,19 @@ public sealed partial class MainViewModel : ObservableObject
         Status = "Đã thêm hình chữ nhật 200 x 100: sửa Rộng/Cao/Số lượng ngay trong bảng.";
     }
 
-    public PartItem AddTemplate(StandardPartShape shape, double width, double height, int sides = 6)
+    public PartItem AddTemplate(StandardPartShape shape, double width, double height, int sides = 6, double ratio = 0.5)
     {
         string prefix = shape switch
         {
             StandardPartShape.Circle => "Hinh_tron",
             StandardPartShape.Triangle => "Tam_giac",
+            StandardPartShape.RightTriangle => "Tam_giac_vuong",
+            StandardPartShape.Trapezoid => "Hinh_thang",
+            StandardPartShape.Ring => "Vanh_khuyen",
             StandardPartShape.Polygon => $"Da_giac_{sides}_canh",
             _ => "Chu_nhat"
         };
-        var item = PartItem.NewTemplate(UniqueName(prefix, null), shape, width, height, sides);
+        var item = PartItem.NewTemplate(UniqueName(prefix, null), shape, width, height, sides, ratio: ratio);
         Parts.Add(item);
         SelectedPart = item;
         Status = $"Đã thêm mẫu {item.KindText.ToLowerInvariant()} {item.Width:0.##} × {item.Height:0.##} mm.";
@@ -1032,7 +1039,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (selected.Length == 0) return 0;
         var affected = FindPartPlacements(selected);
         string details = affected.Length == 0 ? "" : $"\n\nCác bản đã xếp sau đây cũng sẽ bị gỡ:\n{DescribeAffectedSheets(affected)}";
-        if (!(confirm ?? _dialogs.Confirm)($"Xóa {selected.Length} dòng chi tiết?{details}")) return 0;
+        string message = $"Xóa {selected.Length} dòng chi tiết?{details}";
+        if (!(confirm?.Invoke(message) ?? _dialogs.ConfirmDestructive("Xóa chi tiết", message, "Xóa"))) return 0;
         RemovePartPlacements(affected);
         int removing = _partManagementService.RemoveParts(Parts, selected);
         if (SelectedPart != null && selected.Contains(SelectedPart)) SelectedPart = null;
@@ -2110,7 +2118,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void ExportDxf(DxfExportOptions options) => ExportDxf(options, SelectedSheetGroup);
 
-    public void ExportDxf(DxfExportOptions options, NestingSheetGroup? group)
+    public void ExportDxf(DxfExportOptions options, NestingSheetGroup? group, bool allMaterials = false)
     {
         options = options with { ProductionLayers = true };
         if (GetDxfExportBlockReason() is { } blocked)
@@ -2120,8 +2128,9 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
         if (Result == null || _resultSheet == null) return;
-        if (group == null || !SheetGroups.Contains(group) || group.Patterns.Count == 0 ||
-            group.Sheets.Any(item => !Result.Sheets.Contains(item.Sheet)))
+        var exportGroups = allMaterials ? SheetGroups.ToArray() : group != null ? [group] : [];
+        if (exportGroups.Length == 0 || exportGroups.Any(candidate => !SheetGroups.Contains(candidate) ||
+            candidate.Patterns.Count == 0 || candidate.Sheets.Any(item => !Result.Sheets.Contains(item.Sheet))))
         {
             const string message = "Không thể xuất DXF vì nhóm tấm được chọn không hợp lệ.";
             Status = message;
@@ -2129,8 +2138,9 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        var patterns = exportGroups.SelectMany(candidate => candidate.Patterns).ToArray();
         var exportResult = new NestResult { Strategy = Result.Strategy };
-        exportResult.Sheets.AddRange(group.Sheets.Select(item => item.Sheet));
+        exportResult.Sheets.AddRange(exportGroups.SelectMany(candidate => candidate.Sheets).Select(item => item.Sheet));
         var errors = ValidateResultForExport(exportResult);
         if (errors.Count > 0)
         {
@@ -2143,15 +2153,16 @@ public sealed partial class MainViewModel : ObservableObject
         if (destination == null) return;
         try
         {
-            var targets = options.FileLayout == DxfFileLayout.SingleFile
-                ? new[] { ExportService.CombinedPath(destination, group.Patterns) }
-                : group.Patterns.Count == 1 ? new[] { ExportService.PatternPath(destination, group.Patterns[0]) } : Array.Empty<string>();
+            var targets = allMaterials ? Array.Empty<string>() : options.FileLayout == DxfFileLayout.SingleFile
+                ? new[] { ExportService.CombinedPath(destination, patterns) }
+                : patterns.Length == 1 ? new[] { ExportService.PatternPath(destination, patterns[0]) } : Array.Empty<string>();
             var existing = targets
                 .Where(File.Exists).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (existing.Count > 0 &&
-                !_dialogs.Confirm($"Thư mục đã có {existing.Count} file DXF cùng tên. Ghi đè các file này?"))
+                !_dialogs.ConfirmDestructive("Ghi đè DXF",
+                    $"Thư mục đã có {existing.Count} file DXF cùng tên. Ghi đè các file này?", "Ghi đè"))
                 return;
-            var modified = group.Patterns.Where(pattern => pattern.HasModifiedSheets)
+            var modified = patterns.Where(pattern => pattern.HasModifiedSheets)
                 .Select(pattern => $"• {pattern.Name} ({pattern.ModifiedSheetCount}/{pattern.Quantity} tấm)").ToArray();
             if (modified.Length > 0 &&
                 !_dialogs.ConfirmExport("Các bản xếp sau đã chỉnh sửa. Xuất DXF theo bố trí hiện tại?\n\n" + string.Join("\n", modified)))
@@ -2161,7 +2172,8 @@ public sealed partial class MainViewModel : ObservableObject
                 Fail($"Không thể xuất DXF. {changed}");
                 return;
             }
-            var files = _exportCoordinator.ExportPatterns(group.Patterns, _resultSheet, destination, options, existing);
+            var files = allMaterials ? ExportService.ExportByMaterial(patterns, destination, options)
+                : _exportCoordinator.ExportPatterns(patterns, _resultSheet, destination, options, existing);
             string location = Path.GetDirectoryName(files[0])!;
             Status = $"Đã xuất {files.Count} DXF: {location}";
             Toasts.Show(ToastKind.Success, "Đã xuất DXF", $"{files.Count} file trong {location}");
@@ -2173,7 +2185,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void NewProject()
     {
-        if (IsProjectDirty && !_dialogs.Confirm("Các thay đổi của dự án hiện tại chưa được lưu. Tạo dự án mới và bỏ các thay đổi này?")) return;
+        if (IsProjectDirty && !_dialogs.ConfirmDestructive("Tạo dự án mới",
+                "Các thay đổi của dự án hiện tại chưa được lưu. Tạo dự án mới và bỏ các thay đổi này?", "Bỏ thay đổi")) return;
         var group = _projectLifecycleService.CreateEmptyGroup(null, "Nhóm vật liệu 1");
         ResetProject(group, null);
         Status = "Dự án mới.";
@@ -2202,7 +2215,8 @@ public sealed partial class MainViewModel : ObservableObject
                 Fail("Tên dự án đã tồn tại trong thư mục được chọn. Hãy chọn tên hoặc thư mục khác.");
                 return false;
             }
-            if (IsProjectDirty && !_dialogs.Confirm("Dự án hiện tại có thay đổi chưa lưu. Bỏ thay đổi và tạo dự án mới?")) return false;
+            if (IsProjectDirty && !_dialogs.ConfirmDestructive("Tạo dự án mới",
+                    "Dự án hiện tại có thay đổi chưa lưu. Bỏ thay đổi và tạo dự án mới?", "Bỏ thay đổi")) return false;
 
             group = _projectLifecycleService.CreateGroupForProject(fullPath, "Nhóm vật liệu 1");
             _projectLifecycleService.SaveEmptyGroupWorkspace(group, Settings);
@@ -2300,7 +2314,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool OpenProject(string path)
     {
-        if (IsProjectDirty && !_dialogs.Confirm("Các thay đổi của dự án hiện tại chưa được lưu. Mở dự án khác và bỏ các thay đổi này?"))
+        if (IsProjectDirty && !_dialogs.ConfirmDestructive("Mở dự án khác",
+                "Các thay đổi của dự án hiện tại chưa được lưu. Mở dự án khác và bỏ các thay đổi này?", "Bỏ thay đổi"))
             return false;
         try
         {

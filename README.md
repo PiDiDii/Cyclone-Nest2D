@@ -4,7 +4,7 @@ Cyclone Nest2D là ứng dụng desktop Windows để bố trí chi tiết tấm
 
 Phần mềm nội bộ. Xem [thông báo bản quyền và phạm vi sử dụng](LICENSE.txt).
 
-Trong tab Chi tiết, bấm **Thêm DXF** để chọn file hoặc mở mũi tên bên cạnh để nhập thư mục, bản vẽ tổng và mẫu chuẩn. Trong tab Nesting, nút **Xuất…** mở DXF gia công hoặc PDF báo cáo.
+Trong tab **Chi tiết**, các nút nhập file DXF, nhập thư mục, nhập bản vẽ tổng, mở thư viện mẫu và **AutoNest** nằm cạnh tiêu đề. Trong tab **Nesting**, nút **Xuất…** mở DXF gia công hoặc PDF báo cáo.
 
 Khi xuất lẻ nhiều mẫu tấm, ứng dụng tạo một thư mục `Nest-…` cho từng lô hoàn tất. Dùng đường dẫn trong thông báo xuất để chọn đúng lô gia công. Thư mục `dxf test/` dành cho bản vẽ nội bộ trên máy; các kiểm thử tự động tạo dữ liệu hình học riêng.
 
@@ -39,10 +39,13 @@ Khi xác nhận, mỗi hình được ghi thành một DXF riêng trong thư m�
 ## Dự án và cấu hình
 
 - Ứng dụng mở ở chế độ phóng to. Để vào **Tổng quan**, hãy **Mở dự án cũ** hoặc **Tạo dự án mới** thành công. Nếu hủy chọn tệp hoặc hủy tạo dự án, ứng dụng trở về cửa sổ chào. Đóng cửa sổ chào sẽ thoát ứng dụng. Các dự án từng mở hoặc lưu xuất hiện trong **Dự án gần đây** trên máy đó.
+- Khi đang làm việc, dùng các nút trên thanh tiêu đề hoặc **Ctrl+N** và **Ctrl+O** để tạo hoặc mở dự án.
+- Hộp xác nhận có nút thực hiện bên trái và **Hủy** bên phải. Hộp thông thường dùng màu xanh, cảnh báo dùng màu vàng cam, còn thao tác xóa, ghi đè hoặc bỏ thay đổi dùng màu đỏ. Nhấn **Esc** để hủy.
 - Khi tạo dự án, nhập tên và đường dẫn lưu. Nút **Chọn…** mở thư mục, còn **Xác nhận** tạo dự án. Màn hình phía sau được làm mờ trong khi chọn file mở hoặc thư mục lưu.
 - Nút **+** bên trái chữ **Nhóm** tạo nhóm vật liệu. Mỗi nhóm có danh sách chi tiết, thiết lập và kết quả nesting riêng. **Ctrl+S** mở hộp xác nhận trước khi lưu.
 - Thanh tiêu đề hiển thị giờ, phút, giây và ngày theo máy Windows, ngay bên trái nút đổi giao diện.
-- Giao diện Cobalt & Mint có chế độ sáng và tối. Khi Windows bật hiệu ứng động, ứng dụng dùng chuyển cảnh ngắn khi đổi tab, mở hộp thoại và hiển thị thông báo.
+- Giao diện Cobalt & Mint có chế độ sáng và tối. Thanh điều hướng dùng màu riêng cho từng tab và đánh dấu tab đang mở. Khi Windows bật hiệu ứng động, vạch đánh dấu chuyển động ngắn khi chọn tab.
+- Trong **Khổ tấm**, dùng ô tìm kiếm để lọc theo vật liệu hoặc độ dày. Chọn một dòng để xem sơ đồ theo tỷ lệ, kích thước, độ dày và ghi chú ở tab **Thông tin tấm** bên phải.
 - Sao chép cả file `.nest2d`, thư mục `<tên dự án>.data` và các DXF nguồn khi chuyển dự án. Các tham chiếu tương đối đến DXF phải tiếp tục trỏ đến đúng file.
 - Trong **Chi tiết → AutoNest → Nâng cao**, chỉnh bước xoay, ngân sách thời gian, mục tiêu hiệu suất, giới hạn số tấm theo vật liệu và độ dày, hoặc cho phép xếp vào lỗ. Nhập 0 ở giới hạn số tấm để bỏ giới hạn.
 
@@ -78,7 +81,7 @@ Trong **Thư viện mẫu**, chọn thẻ chữ nhật, hình tròn, tam giác h
 
 ## Xuất kết quả
 
-- **DXF** cho chọn xuất riêng từng mẫu hoặc gộp các mẫu của cùng vật liệu và độ dày vào một file. Bản gộp vẽ mỗi mẫu một lần theo tỷ lệ 1:1, ghi mã tấm và số lượng bên ngoài tấm trên layer ghi chú riêng. Hai layer gia công mặc định là **Cut** và **Mark**. Xử lý cạnh chung áp dụng cho đường **Cut**.
+- **Xuất dữ liệu → DXF gia công** cho chọn xuất riêng từng mẫu, gộp một nhóm vật liệu và độ dày, hoặc chọn **Tất cả vật liệu · mỗi vật liệu một DXF**. Chế độ cuối gộp các độ dày của cùng vật liệu, ghi rõ độ dày và số lượng của mỗi mẫu. Hai layer gia công mặc định là **Cut** và **Mark**. Xử lý cạnh chung áp dụng cho đường **Cut**.
 - Dùng **Page Up / Page Down** để chuyển mẫu trong xem trước DXF hoặc chuyển trang trong xem trước PDF. Tab **Tổng quan** tổng hợp tiến độ và hiệu suất theo diện tích của toàn dự án. Biểu tượng chuông trên thanh tiêu đề mở lịch sử thông báo trên máy.
 - **PDF** gồm sơ đồ tấm với biên cắt, thông tin vật liệu và danh mục chi tiết. Có thể chọn hướng trang, số báo cáo trên mỗi trang và kiểu nhãn.
 - Mẫu có tấm đã chỉnh sửa được đánh dấu đỏ. Khi xuất DXF hoặc PDF trong phạm vi có tấm như vậy, ứng dụng liệt kê tên mẫu và hỏi xác nhận. Kết quả stale, DXF nguồn đã thay đổi hoặc placement vi phạm hình học vẫn cần xử lý trước khi xuất.

@@ -5,7 +5,7 @@ using CycloneNest2D.Core;
 namespace CycloneNest2D.UI;
 
 public enum PartKind { Dxf, Rect, Template }
-public enum StandardPartShape { Rectangle, Circle, Triangle, Polygon }
+public enum StandardPartShape { Rectangle, Circle, Triangle, Polygon, RightTriangle, Trapezoid, Ring }
 public enum LayerMode { Cut, Attach, NotCut }
 
 public sealed record LayerModeOption(LayerMode Mode, string Label);
@@ -55,6 +55,10 @@ public sealed class PartItem : ObservableObject
     private DxfPart? _dxf;
     private DxfShape? _templateGeometry;
     private StandardPartShape? _templateShape;
+    public double TemplateRatio { get; private init; } = 0.5;
+    public bool TemplateUsesDiameter => UsesDiameter(_templateShape);
+    public static bool UsesDiameter(StandardPartShape? shape) =>
+        shape is StandardPartShape.Circle or StandardPartShape.Polygon or StandardPartShape.Ring;
     private int _templateSides;
     private double _templateSize;
 
@@ -205,13 +209,7 @@ public sealed class PartItem : ObservableObject
     public string KindText => Kind switch
     {
         PartKind.Dxf => "DXF",
-        PartKind.Template => _templateShape switch
-        {
-            StandardPartShape.Circle => "Hình tròn",
-            StandardPartShape.Triangle => "Tam giác",
-            StandardPartShape.Polygon => $"Đa giác {_templateSides} cạnh",
-            _ => "Chữ nhật"
-        },
+        PartKind.Template when _templateShape is { } shape => ShapeLabel(shape, _templateSides),
         _ => "Chữ nhật"
     };
     public string? Error
@@ -245,14 +243,17 @@ public sealed class PartItem : ObservableObject
         };
 
     public static PartItem NewTemplate(string name, StandardPartShape shape, double width, double height,
-        int sides = 6, int qty = 1, bool canRotate = true)
+        int sides = 6, int qty = 1, bool canRotate = true, double ratio = 0.5)
     {
         if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
             throw new ArgumentOutOfRangeException(nameof(width), "Kích thước mẫu phải là số dương hữu hạn.");
-        if (shape is StandardPartShape.Circle or StandardPartShape.Polygon && Math.Abs(width - height) > 1e-6)
+        if (UsesDiameter(shape) && Math.Abs(width - height) > 1e-6)
             throw new ArgumentException("Hình tròn và đa giác đều cần kích thước rộng và cao bằng nhau.");
         if (shape == StandardPartShape.Polygon && sides is < 3 or > 24)
             throw new ArgumentOutOfRangeException(nameof(sides), "Đa giác cần từ 3 đến 24 cạnh.");
+
+        if (shape is StandardPartShape.Ring or StandardPartShape.Trapezoid && !(ratio > 0 && ratio < 1))
+            throw new ArgumentOutOfRangeException(nameof(ratio), "Kích thước phụ phải nhỏ hơn kích thước chính.");
 
         var item = new PartItem
         {
@@ -264,10 +265,11 @@ public sealed class PartItem : ObservableObject
             _canRotate = canRotate,
             _templateShape = shape,
             _templateSides = shape == StandardPartShape.Polygon ? sides : 0,
-            _templateSize = shape is StandardPartShape.Circle or StandardPartShape.Polygon ? width : 0,
+            _templateSize = UsesDiameter(shape) ? width : 0,
+            TemplateRatio = ratio,
             _info = $"Thư viện mẫu · {ShapeLabel(shape, sides)}"
         };
-        item._templateGeometry = BuildTemplateGeometry(name, shape, width, height, item._templateSides);
+        item._templateGeometry = BuildTemplateGeometry(name, shape, width, height, item._templateSides, ratio);
         item._width = item._templateGeometry.Width;
         item._height = item._templateGeometry.Height;
         return item;
@@ -289,13 +291,13 @@ public sealed class PartItem : ObservableObject
         }
         if (Kind != PartKind.Template || _templateShape == null)
             throw new InvalidOperationException("Chỉ mẫu tiêu chuẩn mới có thể đổi kích thước.");
-        if (_templateShape is StandardPartShape.Circle or StandardPartShape.Polygon &&
+        if (TemplateUsesDiameter &&
             Math.Abs(width - height) > 1e-6)
             throw new ArgumentException("Hình tròn và đa giác đều cần kích thước rộng và cao bằng nhau.");
         if (!CanChangePlacement()) return;
 
-        _templateGeometry = BuildTemplateGeometry(Name, _templateShape.Value, width, height, _templateSides);
-        _templateSize = _templateShape is StandardPartShape.Circle or StandardPartShape.Polygon ? width : 0;
+        _templateGeometry = BuildTemplateGeometry(Name, _templateShape.Value, width, height, _templateSides, TemplateRatio);
+        _templateSize = TemplateUsesDiameter ? width : 0;
         _width = _templateGeometry.Width;
         _height = _templateGeometry.Height;
         OnPropertyChanged(nameof(Width));
@@ -306,24 +308,29 @@ public sealed class PartItem : ObservableObject
     private static string ShapeLabel(StandardPartShape shape, int sides) => shape switch
     {
         StandardPartShape.Circle => "Hình tròn",
-        StandardPartShape.Triangle => "Tam giác",
+        StandardPartShape.Triangle => "Tam giác cân",
+        StandardPartShape.RightTriangle => "Tam giác vuông",
+        StandardPartShape.Trapezoid => "Hình thang cân",
+        StandardPartShape.Ring => "Vành khuyên",
         StandardPartShape.Polygon => $"Đa giác {sides} cạnh",
         _ => "Chữ nhật"
     };
 
-    private static DxfShape BuildTemplateGeometry(string name, StandardPartShape shape, double width, double height, int sides)
+    private static DxfShape BuildTemplateGeometry(string name, StandardPartShape shape, double width, double height, int sides, double ratio)
     {
         var segments = new List<Seg>();
-        if (shape == StandardPartShape.Circle)
+        if (shape is StandardPartShape.Circle or StandardPartShape.Ring)
         {
             segments.Add(new CircleSeg(width / 2, height / 2, width / 2, "PARTS"));
+            if (shape == StandardPartShape.Ring)
+                segments.Add(new CircleSeg(width / 2, height / 2, width * ratio / 2, "PARTS"));
         }
         else
         {
             int count = shape switch
             {
-                StandardPartShape.Rectangle => 4,
-                StandardPartShape.Triangle => 3,
+                StandardPartShape.Rectangle or StandardPartShape.Trapezoid => 4,
+                StandardPartShape.Triangle or StandardPartShape.RightTriangle => 3,
                 StandardPartShape.Polygon => sides,
                 _ => throw new ArgumentOutOfRangeException(nameof(shape))
             };
@@ -332,6 +339,13 @@ public sealed class PartItem : ObservableObject
                 points = [(0, 0), (width, 0), (width, height), (0, height)];
             else if (shape == StandardPartShape.Triangle)
                 points = [(0, 0), (width, 0), (width / 2, height)];
+            else if (shape == StandardPartShape.RightTriangle)
+                points = [(0, 0), (width, 0), (0, height)];
+            else if (shape == StandardPartShape.Trapezoid)
+            {
+                double inset = width * (1 - ratio) / 2;
+                points = [(0, 0), (width, 0), (width - inset, height), (inset, height)];
+            }
             else
             {
                 double radius = width / 2;

@@ -43,6 +43,8 @@
   <SolidColorBrush x:Key="SuccessTextBrush" Color="#086751"/>
   <SolidColorBrush x:Key="VioletTintBrush" Color="#EEE8FC"/>
   <SolidColorBrush x:Key="VioletTextBrush" Color="#653DB4"/>
+  <SolidColorBrush x:Key="InfoTintBrush" Color="#E1F2F9"/>
+  <SolidColorBrush x:Key="InfoTextBrush" Color="#18556C"/>
   <SolidColorBrush x:Key="OnSuccessBrush" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="MarkStrokeBrush" Color="#965215"/>
 
@@ -592,10 +594,12 @@
     </Setter>
   </Style>
 
-  <!-- ===== Sidebar dọc: icon trên, chữ dưới ===== -->
+  <!-- ===== Điều hướng chính ===== -->
   <Style x:Key="RailNavButton" TargetType="RadioButton">
-    <Setter Property="Height" Value="43"/>
-    <Setter Property="Margin" Value="8,2"/>
+    <Setter Property="Height" Value="44"/>
+    <Setter Property="Margin" Value="0,2"/>
+    <Setter Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryDarkBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     <Setter Property="FontSize" Value="14"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
@@ -605,23 +609,34 @@
         <ControlTemplate TargetType="RadioButton">
           <Border x:Name="NavBd" Background="Transparent" CornerRadius="8" SnapsToDevicePixels="True">
             <Grid>
-              <Border x:Name="ActiveIndicator" Width="3" HorizontalAlignment="Left" Background="{DynamicResource PrimaryBrush}"
-                      CornerRadius="2" Margin="0,5,0,5" Visibility="Collapsed"/>
-              <ContentPresenter Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+              <Border x:Name="ActiveIndicator" Width="3" HorizontalAlignment="Left" Background="{TemplateBinding BorderBrush}"
+                      CornerRadius="2" Margin="0,8,0,8" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed"/>
+              <ContentPresenter x:Name="NavContent" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavBd" Property="Background" Value="{DynamicResource CardBgHoverBrush}"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="NavBd" Property="Background" Value="{DynamicResource SidebarActiveBgBrush}"/>
+              <Setter TargetName="NavBd" Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"/>
               <Setter TargetName="ActiveIndicator" Property="Visibility" Value="Visible"/>
-              <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
-              <Setter Property="FontWeight" Value="SemiBold"/>
+              <Setter TargetName="NavContent" Property="TextElement.Foreground" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}"/>
+              <Setter Property="FontWeight" Value="Bold"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="NavBd" Property="Opacity" Value="0.78"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <Style x:Key="RailIconTile" TargetType="Border">
+    <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+    <Setter Property="Width" Value="29"/>
+    <Setter Property="Height" Value="29"/>
+    <Setter Property="CornerRadius" Value="7"/>
+    <Setter Property="Margin" Value="0,0,8,0"/>
   </Style>
 
 

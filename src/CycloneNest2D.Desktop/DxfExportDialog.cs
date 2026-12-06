@@ -24,10 +24,13 @@ internal sealed class DxfExportDialog : Window
     private readonly CheckBox _nestsAsBlocks;
     private readonly CheckBox _removeCommonEdges;
     private readonly CheckBox _showPreview;
+    private readonly CheckBox _allMaterials = new() { Content = "Tất cả vật liệu · mỗi vật liệu một DXF", Margin = new Thickness(4, 3, 4, 3) };
     private int _sheetIndex;
 
     public DxfExportOptions? Options { get; private set; }
     public NestingSheetGroup? SelectedGroup => _materialGroup.SelectedItem as NestingSheetGroup;
+    public bool AllMaterials => _allMaterials.IsChecked == true;
+    private bool CombinedPreview => AllMaterials || SelectedValue<DxfFileLayout>(_layout) == DxfFileLayout.SingleFile;
 
     public DxfExportDialog(IReadOnlyList<NestingSheetGroup> groups, NestingSheetGroup? selectedGroup)
     {
@@ -58,11 +61,10 @@ internal sealed class DxfExportDialog : Window
         };
         _materialGroup.SelectionChanged += (_, _) =>
         {
-            SetPatterns(SelectedGroup);
-            if (SelectedGroup is { } group)
-                Title = $"Xuất Nest — DXF · {group.Material} · {group.Thickness:0.###} mm";
+            RefreshPreviewPatterns();
+            RefreshTitle();
         };
-        optionsPanel.Children.Add(Group("Vật liệu · độ dày", _materialGroup));
+        optionsPanel.Children.Add(Group("Vật liệu · độ dày", _allMaterials, _materialGroup));
 
         _partLayer = TextBox("Cut");
         _markLayer = TextBox("Mark");
@@ -130,13 +132,18 @@ internal sealed class DxfExportDialog : Window
         previewFrame.Child = views;
         void UpdateLayoutPreview()
         {
-            bool combined = SelectedValue<DxfFileLayout>(_layout) == DxfFileLayout.SingleFile;
+            bool combined = CombinedPreview;
+            _layout.IsEnabled = !AllMaterials;
+            previewHeading.Text = AllMaterials ? "Xem trước · chọn vật liệu bên trái" : "Xem trước";
             _combinedScroll.Visibility = combined ? Visibility.Visible : Visibility.Collapsed;
             previewBox.Visibility = combined ? Visibility.Collapsed : Visibility.Visible;
-            SetPatterns(SelectedGroup);
+            RefreshPreviewPatterns();
+            RefreshTitle();
         }
         _layout.SelectionChanged += (_, _) => UpdateLayoutPreview();
         _orientation.SelectionChanged += (_, _) => UpdateLayoutPreview();
+        _allMaterials.Checked += (_, _) => UpdateLayoutPreview();
+        _allMaterials.Unchecked += (_, _) => UpdateLayoutPreview();
         previewGrid.Children.Add(previewFrame);
         var previewFooter = new Grid { Margin = new Thickness(0, 7, 0, 0) };
         previewFooter.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -210,13 +217,24 @@ internal sealed class DxfExportDialog : Window
         _pageCount.Text = $"{_sheetIndex + 1} / {_patterns.Count} mẫu · {_patterns[_sheetIndex].Quantity} tấm";
     }
 
-    private void SetPatterns(NestingSheetGroup? group)
+    private void RefreshTitle()
     {
-        _patterns = group?.Patterns ?? Array.Empty<NestingPatternItem>();
+        Title = AllMaterials ? "Xuất DXF · Tất cả vật liệu" : SelectedGroup is { } group
+            ? $"Xuất DXF · {group.Material} · {group.Thickness:0.###} mm" : "Xuất DXF";
+    }
+
+    private void RefreshPreviewPatterns()
+    {
+        var group = SelectedGroup;
+        _patterns = AllMaterials && group != null
+            ? _materialGroup.Items.OfType<NestingSheetGroup>()
+                .Where(item => string.Equals(item.Material.Trim(), group.Material.Trim(), StringComparison.OrdinalIgnoreCase))
+                .SelectMany(item => item.Patterns).ToArray()
+            : group?.Patterns ?? Array.Empty<NestingPatternItem>();
         _combinedStrip.Children.Clear();
         int rotation = SelectedValue<int>(_orientation);
         _preview.LayoutTransform = new RotateTransform(rotation);
-        if (SelectedValue<DxfFileLayout>(_layout) == DxfFileLayout.SingleFile && _patterns.Count > 0)
+        if (CombinedPreview && _patterns.Count > 0)
         {
             double maxHeight = _patterns.Max(p => rotation % 180 == 0 ? p.Sheet.Height : p.Sheet.Width);
             double scale = 180 / maxHeight;

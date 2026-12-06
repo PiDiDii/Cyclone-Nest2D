@@ -4,7 +4,7 @@ using System.Text;
 namespace CycloneNest2D.Core;
 
 /// <summary>DXF exporter configurable for sheet layout, units, layers, blocks and compatibility.</summary>
-public static class DxfExportWriter
+public static partial class DxfExportWriter
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const double PatternLabelHeightMm = 50;
@@ -12,7 +12,7 @@ public static class DxfExportWriter
     private const double CommonEdgeToleranceMm = 0.001;
     private const double CommonEdgeAngleBucket = 0.001;
 
-    private sealed record BlockDefinition(string Name, string Contents);
+    private sealed record BlockDefinition(string Name, EntityBuffer Contents);
 
     private sealed class CommonEdgeTracker
     {
@@ -113,7 +113,6 @@ public static class DxfExportWriter
             !DxfExportOptions.AreProductionLayerNamesValid(options.PartLayerName.Trim(), options.MarkLayerName.Trim()))
             throw new ArgumentException("Tên layer Cut và Mark phải hợp lệ, khác nhau và không được là 0.", nameof(options));
         double unit = options.Units == DxfOutputUnits.Inches ? 1d / 25.4d : 1d;
-        string acadVersion = VersionCode(options.TargetVersion);
         var layers = new Dictionary<string, DxfLayerColor>(StringComparer.OrdinalIgnoreCase)
         {
             ["0"] = new(7)
@@ -145,18 +144,26 @@ public static class DxfExportWriter
             AddLayer(annotationLayer, new DxfLayerColor(4), layers);
         }
         var blocks = new List<BlockDefinition>();
-        var modelEntities = new StringBuilder();
+        bool legacy = options.TargetVersion == DxfTargetVersion.R12;
+        var modelEntities = new EntityBuffer(legacy);
         var pageWidths = sheets.Select(s => OrientedSize(s.Width, s.Height, options.NestOrientation).Width).ToArray();
         double offsetMm = 0;
+        double drawingWidthMm = 0, drawingHeightMm = 0;
 
         for (int sheetIndex = 0; sheetIndex < sheets.Count; sheetIndex++)
         {
             var sheet = sheets[sheetIndex];
             var size = OrientedSize(sheet.Width, sheet.Height, options.NestOrientation);
+            drawingWidthMm = Math.Max(drawingWidthMm, offsetMm + size.Width);
+            drawingHeightMm = Math.Max(drawingHeightMm, size.Height);
             double modelOffset = options.ExportNestsAsBlocks ? 0 : offsetMm;
-            var body = new StringBuilder();
+            var body = new EntityBuffer(legacy);
             if (patternLabels != null)
+            {
                 WriteText(body, annotationLayer, 0, size.Height + 18, PatternLabelHeightMm, patternLabels[sheetIndex], unit, modelOffset);
+                drawingWidthMm = Math.Max(drawingWidthMm, offsetMm + patternLabels[sheetIndex].Length * PatternLabelHeightMm);
+                drawingHeightMm = Math.Max(drawingHeightMm, size.Height + 18 + PatternLabelHeightMm);
+            }
             var commonLines = new CommonEdgeTracker(CommonEdgeToleranceMm * unit);
 
             if (!options.ProductionLayers && options.OutputSheets)
@@ -175,7 +182,7 @@ public static class DxfExportWriter
                 if (options.ExportPartsAsBlocks)
                 {
                     string blockName = $"P_{sheetIndex + 1:000}_{placementIndex + 1:000}";
-                    var partBlockBody = new StringBuilder();
+                    var partBlockBody = new EntityBuffer(legacy);
                     foreach (var segment in segments)
                     {
                         var local = TransformPartSegment(segment, placement, options.NestOrientation);
@@ -193,7 +200,7 @@ public static class DxfExportWriter
                         else if (options.PartsOnSingleLayer) local = local with { Layer = partLayer };
                         WriteTextEntity(partBlockBody, local, unit, 0, options.TargetVersion);
                     }
-                    blocks.Add(new BlockDefinition(blockName, partBlockBody.ToString()));
+                    blocks.Add(new BlockDefinition(blockName, partBlockBody));
                     var anchor = TransformPlacementAnchor(placement, sheet.Width, sheet.Height, options.NestOrientation);
                     WriteInsert(body, layer, blockName, anchor.X, anchor.Y, unit, modelOffset);
                 }
@@ -238,7 +245,7 @@ public static class DxfExportWriter
             if (options.ExportNestsAsBlocks)
             {
                 string nestBlockName = $"NEST_{sheetIndex + 1:000}";
-                blocks.Add(new BlockDefinition(nestBlockName, body.ToString()));
+                blocks.Add(new BlockDefinition(nestBlockName, body));
                 WriteInsert(modelEntities, "0", nestBlockName, offsetMm, 0, unit, 0);
             }
             else modelEntities.Append(body);
@@ -247,62 +254,42 @@ public static class DxfExportWriter
             offsetMm += Math.Max(pageWidths[sheetIndex], labelWidth) + SheetGapMm;
         }
 
-        var text = BuildDocument(layers, blocks, modelEntities.ToString(), acadVersion, options, unit);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        File.WriteAllText(path, text, new UTF8Encoding(false));
+        if (legacy)
+            File.WriteAllText(path, BuildR12Document(layers, blocks, modelEntities), new UTF8Encoding(false));
+        else
+            WriteModernDocument(path, options, layers, blocks, modelEntities, drawingWidthMm * unit, drawingHeightMm * unit);
     }
 
-    private static string BuildDocument(Dictionary<string, DxfLayerColor> layers, List<BlockDefinition> blocks,
-        string entities, string acadVersion, DxfExportOptions options, double unit)
+    private static string BuildR12Document(Dictionary<string, DxfLayerColor> layers, List<BlockDefinition> blocks,
+        EntityBuffer entities)
     {
-        var sb = new StringBuilder(entities.Length + 32_000);
-        void G(int code, string value) { sb.Append(code.ToString(Inv).PadLeft(3)).Append("\r\n").Append(value).Append("\r\n"); }
-        void N(int code, double value) => G(code, value.ToString("0.########", Inv));
-
-        G(0, "SECTION"); G(2, "HEADER"); G(9, "$ACADVER"); G(1, acadVersion);
-        if (options.TargetVersion != DxfTargetVersion.R12)
-        {
-            G(9, "$DWGCODEPAGE"); G(3, "UTF-8");
-            G(9, "$INSUNITS"); G(70, options.Units == DxfOutputUnits.Inches ? "1" : "4");
-            G(9, "$MEASUREMENT"); G(70, options.Units == DxfOutputUnits.Inches ? "0" : "1");
-        }
-        G(0, "ENDSEC");
-
+        var sb = new StringBuilder();
+        void G(int code, string value) => AppendPair(sb, code, value);
+        void Append(EntityBuffer buffer) => sb.Append(buffer.LegacyText);
+        G(0, "SECTION"); G(2, "HEADER"); G(9, "$ACADVER"); G(1, "AC1009"); G(0, "ENDSEC");
         G(0, "SECTION"); G(2, "TABLES");
         G(0, "TABLE"); G(2, "LTYPE"); G(70, "1");
-        G(0, "LTYPE"); G(2, "CONTINUOUS"); G(70, "0"); G(3, "Solid line"); G(72, "65"); G(73, "0"); N(40, 0);
+        G(0, "LTYPE"); G(2, "CONTINUOUS"); G(70, "0"); G(3, "Solid line"); G(72, "65"); G(73, "0"); G(40, "0");
         G(0, "ENDTAB");
         G(0, "TABLE"); G(2, "LAYER"); G(70, layers.Count.ToString(Inv));
         foreach (var (name, color) in layers)
         {
             G(0, "LAYER"); G(2, name); G(70, "0"); G(62, color.Aci.ToString(Inv)); G(6, "CONTINUOUS");
-            if (options.TargetVersion != DxfTargetVersion.R12 && color.TrueColor is { } trueColor)
-                G(420, trueColor.ToString(Inv));
         }
-        G(0, "ENDTAB");
-        if (blocks.Count > 0 && options.TargetVersion != DxfTargetVersion.R12)
-        {
-            G(0, "TABLE"); G(2, "BLOCK_RECORD"); G(70, (blocks.Count + 2).ToString(Inv));
-            foreach (string name in new[] { "*Model_Space", "*Paper_Space" }.Concat(blocks.Select(b => b.Name)))
-            {
-                G(0, "BLOCK_RECORD"); G(2, name); G(70, "0"); G(280, "1"); G(281, "0");
-            }
-            G(0, "ENDTAB");
-        }
-        G(0, "ENDSEC");
-
+        G(0, "ENDTAB"); G(0, "ENDSEC");
         if (blocks.Count > 0)
         {
             G(0, "SECTION"); G(2, "BLOCKS");
             foreach (var block in blocks)
             {
-                G(0, "BLOCK"); G(8, "0"); G(2, block.Name); G(70, "0"); N(10, 0); N(20, 0); N(30, 0); G(3, block.Name); G(1, "");
-                sb.Append(block.Contents);
+                G(0, "BLOCK"); G(8, "0"); G(2, block.Name); G(70, "0"); G(10, "0"); G(20, "0"); G(30, "0"); G(3, block.Name); G(1, "");
+                Append(block.Contents);
                 G(0, "ENDBLK"); G(8, "0");
             }
             G(0, "ENDSEC");
         }
-        G(0, "SECTION"); G(2, "ENTITIES"); sb.Append(entities); G(0, "ENDSEC"); G(0, "EOF");
+        G(0, "SECTION"); G(2, "ENTITIES"); Append(entities); G(0, "ENDSEC"); G(0, "EOF");
         return sb.ToString();
     }
 
@@ -470,7 +457,7 @@ public static class DxfExportWriter
         return new ArcSeg(c.X, c.Y, arc.R, arc.StartRad - rotation, arc.SweepRad, arc.Layer);
     }
 
-    private static void WriteSegment(StringBuilder sb, string layer, Seg segment, DxfGeometryStyle style,
+    private static void WriteSegment(EntityBuffer sb, string layer, Seg segment, DxfGeometryStyle style,
         double unit, double offset, CommonEdgeTracker? commonLines)
     {
         switch (segment)
@@ -493,7 +480,7 @@ public static class DxfExportWriter
         }
     }
 
-    private static void WriteCurveAsLines(StringBuilder sb, string layer, double cx, double cy, double radius,
+    private static void WriteCurveAsLines(EntityBuffer sb, string layer, double cx, double cy, double radius,
         double start, double sweep, double unit, double offset, CommonEdgeTracker? commonLines)
     {
         int count = Math.Clamp((int)Math.Ceiling(Math.Abs(sweep) / (Math.PI / 36)), 8, 360);
@@ -507,7 +494,7 @@ public static class DxfExportWriter
         }
     }
 
-    private static void WriteArc(StringBuilder sb, string layer, ArcSeg arc, double unit, double offset)
+    private static void WriteArc(EntityBuffer sb, string layer, ArcSeg arc, double unit, double offset)
     {
         double start = arc.SweepRad >= 0 ? arc.StartRad : arc.StartRad + arc.SweepRad;
         double sweep = Math.Abs(arc.SweepRad);
@@ -517,7 +504,7 @@ public static class DxfExportWriter
         Number(sb, 50, NormalizeDegrees(start * 180 / Math.PI)); Number(sb, 51, NormalizeDegrees(end * 180 / Math.PI));
     }
 
-    private static void WriteRectangle(StringBuilder sb, string layer, double x, double y, double width, double height,
+    private static void WriteRectangle(EntityBuffer sb, string layer, double x, double y, double width, double height,
         double unit, double offset, CommonEdgeTracker? commonLines)
     {
         WriteLine(sb, layer, x, y, x + width, y, unit, offset, commonLines);
@@ -526,7 +513,7 @@ public static class DxfExportWriter
         WriteLine(sb, layer, x, y + height, x, y, unit, offset, commonLines);
     }
 
-    private static void WriteLine(StringBuilder sb, string layer, double x1, double y1, double x2, double y2,
+    private static void WriteLine(EntityBuffer sb, string layer, double x1, double y1, double x2, double y2,
         double unit, double offset, CommonEdgeTracker? commonLines)
     {
         double ax = (x1 + offset) * unit, ay = y1 * unit, bx = (x2 + offset) * unit, by = y2 * unit;
@@ -539,17 +526,17 @@ public static class DxfExportWriter
         WriteLineEntity(sb, layer, ax, ay, bx, by);
     }
 
-    private static void WriteLineEntity(StringBuilder sb, string layer, double ax, double ay, double bx, double by)
+    private static void WriteLineEntity(EntityBuffer sb, string layer, double ax, double ay, double bx, double by)
     {
         Entity(sb, "LINE", layer); Number(sb, 10, ax); Number(sb, 20, ay); Number(sb, 30, 0); Number(sb, 11, bx); Number(sb, 21, by); Number(sb, 31, 0);
     }
 
-    private static void WriteText(StringBuilder sb, string layer, double x, double y, double height, string text, double unit, double offset)
+    private static void WriteText(EntityBuffer sb, string layer, double x, double y, double height, string text, double unit, double offset)
     {
         Entity(sb, "TEXT", layer); Number(sb, 10, (x + offset) * unit); Number(sb, 20, y * unit); Number(sb, 30, 0); Number(sb, 40, height * unit); Pair(sb, 1, text);
     }
 
-    private static void WriteTextEntity(StringBuilder sb, DxfTextEntity text, double unit, double offset, DxfTargetVersion version)
+    private static void WriteTextEntity(EntityBuffer sb, DxfTextEntity text, double unit, double offset, DxfTargetVersion version)
     {
         if (text.Type == "MTEXT" && version == DxfTargetVersion.R12)
         {
@@ -598,7 +585,7 @@ public static class DxfExportWriter
         WriteSourceText(sb, text, text.Content, text.X, text.Y, unit, offset);
     }
 
-    private static void WriteSourceText(StringBuilder sb, DxfTextEntity text, string content, double x, double y,
+    private static void WriteSourceText(EntityBuffer sb, DxfTextEntity text, string content, double x, double y,
         double unit, double offset)
     {
         Entity(sb, "TEXT", text.Layer);
@@ -619,7 +606,7 @@ public static class DxfExportWriter
         }
     }
 
-    private static void WriteMTextContent(StringBuilder sb, string content)
+    private static void WriteMTextContent(EntityBuffer sb, string content)
     {
         for (int offset = 0; offset < content.Length;)
         {
@@ -667,15 +654,50 @@ public static class DxfExportWriter
         return result.ToString();
     }
 
-    private static void WriteInsert(StringBuilder sb, string layer, string name, double x, double y, double unit, double offset)
+    private static void WriteInsert(EntityBuffer sb, string layer, string name, double x, double y, double unit, double offset)
     {
         Entity(sb, "INSERT", layer); Pair(sb, 2, name); Number(sb, 10, (x + offset) * unit); Number(sb, 20, y * unit); Number(sb, 30, 0);
         Number(sb, 41, 1); Number(sb, 42, 1); Number(sb, 43, 1); Number(sb, 50, 0);
     }
 
-    private static void Entity(StringBuilder sb, string type, string layer) { Pair(sb, 0, type); Pair(sb, 8, layer); }
-    private static void Pair(StringBuilder sb, int code, string value) => sb.Append(code.ToString(Inv).PadLeft(3)).Append("\r\n").Append(value).Append("\r\n");
-    private static void Number(StringBuilder sb, int code, double value) => Pair(sb, code, value.ToString("0.########", Inv));
+    private sealed record EntityRecord(string Type, string Layer)
+    {
+        public List<(int Code, string Value)> Values { get; } = [];
+        public string String(int code, string fallback = "") =>
+            Values.FirstOrDefault(pair => pair.Code == code).Value ?? fallback;
+        public double Number(int code, double fallback = 0) =>
+            double.TryParse(String(code), NumberStyles.Float, Inv, out double value) ? value : fallback;
+    }
+
+    private sealed class EntityBuffer(bool legacy)
+    {
+        public StringBuilder? LegacyText { get; } = legacy ? new StringBuilder() : null;
+        public List<EntityRecord> Records { get; } = [];
+
+        public void Append(EntityBuffer source)
+        {
+            if (LegacyText != null) LegacyText.Append(source.LegacyText);
+            else Records.AddRange(source.Records);
+        }
+    }
+
+    private static void Entity(EntityBuffer buffer, string type, string layer)
+    {
+        if (buffer.LegacyText is { } text)
+        {
+            AppendPair(text, 0, type);
+            AppendPair(text, 8, layer);
+        }
+        else buffer.Records.Add(new EntityRecord(type, layer));
+    }
+    private static void Pair(EntityBuffer buffer, int code, string value)
+    {
+        if (buffer.LegacyText is { } text) AppendPair(text, code, value);
+        else buffer.Records[^1].Values.Add((code, value));
+    }
+    private static void AppendPair(StringBuilder sb, int code, string value) =>
+        sb.Append(code.ToString(Inv).PadLeft(3)).Append("\r\n").Append(value).Append("\r\n");
+    private static void Number(EntityBuffer buffer, int code, double value) => Pair(buffer, code, value.ToString("0.########", Inv));
 
     private static double NormalizeDegrees(double value)
     {
@@ -702,14 +724,4 @@ public static class DxfExportWriter
         layers.Add(candidate, color);
         return candidate;
     }
-
-    private static string VersionCode(DxfTargetVersion version) => version switch
-    {
-        DxfTargetVersion.AutoCAD2000 => "AC1015",
-        DxfTargetVersion.AutoCAD2007 => "AC1021",
-        DxfTargetVersion.AutoCAD2010 => "AC1024",
-        DxfTargetVersion.AutoCAD2018 => "AC1032",
-        _ => "AC1009"
-    };
-
 }

@@ -79,14 +79,10 @@
             <Geometry x:Key="IcRestore">M8,8 V4 H20 V16 H16 M4,8 H16 V20 H4 Z</Geometry>
             <Geometry x:Key="IcFolderOpen">M3,6 H9 L11,8 H21 V19 H3 Z</Geometry>
             <Geometry x:Key="IcMenu">M4,7 H20 M4,12 H20 M4,17 H20</Geometry>
-            <!-- Icon trên sidebar: đổi sang màu chính khi mục được chọn -->
+            <Geometry x:Key="IcSearch">M15,10 A5,5 0 1 1 5,10 A5,5 0 1 1 15,10 Z M14,14 L20,20</Geometry>
             <Style x:Key="NavIco" TargetType="Path" BasedOn="{StaticResource Ico}">
                 <Setter Property="StrokeThickness" Value="1.65"/>
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
-                        <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}"/>
-                    </DataTrigger>
-                </Style.Triggers>
+                <Setter Property="Stroke" Value="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
             </Style>
         </ResourceDictionary>
     </Application.Resources>

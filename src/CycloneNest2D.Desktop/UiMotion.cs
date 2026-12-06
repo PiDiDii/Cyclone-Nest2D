@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
@@ -28,6 +29,17 @@ internal static class UiMotion
         toast.RenderTransform = offset;
         offset.BeginAnimation(TranslateTransform.XProperty, Entrance(14, 0, 190));
         FadeIn(toast, 0.2, 190);
+    }
+
+    public static void RailSelectionChanged(RadioButton item)
+    {
+        if (!IsEnabled || !item.IsLoaded) return;
+        if (item.Template?.FindName("ActiveIndicator", item) is not Border indicator) return;
+
+        // WPF can freeze transforms declared in a control template.
+        var scale = new ScaleTransform();
+        indicator.RenderTransform = scale;
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, Entrance(0.3, 1, 155));
     }
 
     private static void FadeIn(UIElement element, double from, int milliseconds)

@@ -25,7 +25,7 @@ internal static class DxfExportFlow
             Title = $"Xuất DXF · {group.Material} · {group.Thickness:0.###} mm"
         };
         if (dialog.ShowDialog() == true && dialog.Options is { } options)
-            model.ExportDxf(options, dialog.SelectedGroup);
+            model.ExportDxf(options, dialog.SelectedGroup, dialog.AllMaterials);
     }
 
 }

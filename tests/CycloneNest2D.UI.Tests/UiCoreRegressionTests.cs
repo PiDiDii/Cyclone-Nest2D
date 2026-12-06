@@ -900,8 +900,14 @@ public sealed class UiCoreRegressionTests
             Check(vm.DuplicateProjectGroup(), "nhân bản nhóm phụ");
             var duplicate = vm.SelectedProjectGroup!;
             string duplicatePath = duplicate.Path;
+            dlg.DestructiveConfirmations.Clear();
+            dlg.ConfirmAnswer = false;
+            Check(!vm.RemoveProjectGroup(duplicate) && vm.ProjectGroups.Contains(duplicate), "hủy xác nhận giữ lại nhóm");
             dlg.ConfirmAnswer = true;
             Check(vm.RemoveProjectGroup(duplicate), "gỡ nhóm nhân bản");
+            Check(dlg.DestructiveConfirmations.Count == 2 &&
+                  dlg.DestructiveConfirmations.All(entry => entry == ("Gỡ nhóm vật liệu", "Gỡ nhóm")),
+                "mỗi lần gỡ nhóm hỏi đúng một lần bằng xác nhận thao tác nguy hiểm");
             Check(File.Exists(duplicatePath) && vm.ProjectGroups.Count == 2, "file con được giữ lại sau khi gỡ");
 
             var missingGroup = vm.ProjectGroups.Single(group => group.Name == "Nhóm phụ");
@@ -1119,7 +1125,13 @@ public sealed class UiCoreRegressionTests
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(x, @"StaticResource (Ic[A-Za-z]+)\}"))
                 Check(app.Contains("x:Key=\"" + m.Groups[1].Value + "\""), "thiếu geometry " + m.Groups[1].Value);
             string dialog = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "ConfirmationDialog.xaml"));
-            System.Xml.Linq.XDocument.Parse(dialog);
+            var dialogDocument = System.Xml.Linq.XDocument.Parse(dialog);
+            System.Xml.Linq.XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+            System.Xml.Linq.XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var buttons = dialogDocument.Descendants(wpf + "Button").ToArray();
+            Check(buttons.Select(button => (string?)button.Attribute(xaml + "Name")).SequenceEqual(new[] { "ConfirmButton", "CancelButton" }) &&
+                  (string?)buttons[1].Attribute("IsCancel") == "True",
+                "nút xác nhận nằm bên trái nút Hủy dùng để đóng hộp thoại");
             System.Xml.Linq.XDocument.Parse(app);
         });
         Test("XAML: lệnh nesting chỉ hiện trong tab Nesting và danh mục tấm hỗ trợ sửa/chọn nhiều dòng", () =>
@@ -1144,12 +1156,25 @@ public sealed class UiCoreRegressionTests
                   nestingTab.Descendants(wpf + "MenuItem").Count(item =>
                       (string?)item.Attribute("Click") is "ExportDxf_Click" or "PreviewReport_Click") == 2,
                 "hiệu suất nhóm nằm trên thanh gọn và cả hai lệnh xuất còn truy cập được");
+            var partsPage = doc.Descendants(wpf + "TabItem").Single(element => (string?)element.Attribute("Header") == "Part");
+            var autoNest = partsPage.Descendants(wpf + "Button").Single(button =>
+                (string?)button.Attribute("AutomationProperties.Name") == "AutoNest" &&
+                (string?)button.Attribute("Click") == "NestSelectedParts_Click");
+            var partActions = autoNest.Parent;
             Check(!nestingTab.Descendants(wpf + "Button").Any(button =>
                       ((string?)button.Attribute("Command"))?.Contains("RunCommand", StringComparison.Ordinal) == true) &&
-                  doc.Descendants(wpf + "Button").Any(button =>
-                      (string?)button.Attribute("AutomationProperties.Name") == "AutoNest" &&
-                      (string?)button.Attribute("Click") == "NestSelectedParts_Click"),
-                "nút AutoNest nằm ở thanh đầu trang Chi tiết");
+                  partActions is not null && partActions.Name == wpf + "WrapPanel" &&
+                  (string?)partActions.Attribute("Grid.Column") == "1" &&
+                  partActions.Attribute("Grid.Row") == null &&
+                  partActions.Attribute("ItemWidth") != null &&
+                  partActions.Attribute("ItemHeight") != null &&
+                  partActions.Parent?.Elements(wpf + "StackPanel").Any(panel =>
+                      panel.Elements(wpf + "TextBlock").Any(text => (string?)text.Attribute("Text") == "Chi tiết")) == true,
+                "AutoNest dùng chung kích thước với các nút cạnh tiêu đề Chi tiết");
+            var overviewTab = doc.Descendants(wpf + "TabItem").Single(element => (string?)element.Attribute("Header") == "File");
+            Check(!overviewTab.Descendants(wpf + "Button").Any(button =>
+                      (string?)button.Attribute("Command") is "{Binding NewProjectCommand}" or "{Binding OpenProjectCommand}"),
+                "tab Tổng quan không lặp lại nút tạo và mở dự án");
             Check(nestingTab.Descendants(wpf + "ComboBox").Any(combo =>
                       (string?)combo.Attribute("ItemsSource") == "{Binding SheetGroups}" &&
                       (string?)combo.Attribute("SelectedItem") == "{Binding SelectedSheetGroup, Mode=TwoWay}") &&
@@ -1166,6 +1191,15 @@ public sealed class UiCoreRegressionTests
                 "hộp tiến trình có phần trăm, thời gian đã chạy và ETA");
             var presetsGrid = doc.Descendants(wpf + "DataGrid").Single(element =>
                 (string?)element.Attribute("{http://schemas.microsoft.com/winfx/2006/xaml}Name") == "SheetPresetsGrid");
+            var sheetPage = presetsGrid.Ancestors(wpf + "TabItem").Single();
+            var sheetInspector = sheetPage.Descendants(wpf + "TabItem").Single(tab =>
+                (string?)tab.Attribute("Header") == "Thông tin tấm");
+            Check(sheetInspector.Descendants(wpf + "ContentControl").Any(control =>
+                      (string?)control.Attribute("Content") == "{Binding SelectedItem, ElementName=SheetPresetsGrid}") &&
+                  sheetPage.Descendants(wpf + "Path").Any(path =>
+                      (string?)path.Attribute("Data") == "{StaticResource IcSearch}" &&
+                      (string?)path.Attribute("IsHitTestVisible") == "False"),
+                "thông tin theo dòng khổ tấm đang chọn và biểu tượng kính lúp không chặn nhập liệu");
             var thicknessBinding = presetsGrid.Descendants(wpf + "DataGridTextColumn")
                 .Single(column => (string?)column.Attribute("Header") == "Độ dày (mm)")
                 .Descendants(wpf + "Binding").Single();
@@ -1269,7 +1303,7 @@ public sealed class UiCoreRegressionTests
                 "PDF được giới hạn theo nhóm vật liệu/độ dày, có tên dự án và tên/số lượng mẫu tấm");
             Check(dxfDialogSource.Contains("ItemsSource = groups", StringComparison.Ordinal) &&
                   dxfDialogSource.Contains("SelectedItem = selectedGroup", StringComparison.Ordinal) &&
-                  dxfDialogSource.Contains("SetPatterns(SelectedGroup)", StringComparison.Ordinal) &&
+                  dxfDialogSource.Contains("RefreshPreviewPatterns()", StringComparison.Ordinal) &&
                   exportServiceSource.Contains("SafeFileName(pattern.Name)", StringComparison.Ordinal),
                 "hộp thoại DXF chọn nhanh nhóm, mặc định theo nhóm đang chọn và tạo tệp có tên mẫu an toàn");
             Check(!mainWindowCode.Contains("AutoFitPartColumns", StringComparison.Ordinal) &&
@@ -1288,13 +1322,14 @@ public sealed class UiCoreRegressionTests
             Check(desktopProject.Contains("<Version>1.0.34</Version>", StringComparison.Ordinal) &&
                   desktopProject.Contains("<ReleaseDate>05/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
+            var presetColumns = presetsGrid.Descendants(wpf + "DataGridTextColumn").ToArray();
             Check((string?)presetsGrid.Attribute("SelectionMode") == "Extended" &&
                   (string?)presetsGrid.Attribute("CanUserResizeColumns") == "False" &&
-                  new[] { "42", "138", "112", "116", "124", "230" }.SequenceEqual(
-                      presetsGrid.Descendants(wpf + "DataGridTextColumn").Select(column => (string?)column.Attribute("Width"))) &&
-                  new[] { "STT", "Tên vật liệu", "Dài (mm)", "Rộng (mm)", "Độ dày (mm)", "Ghi chú" }.All(header =>
-                      presetsGrid.Descendants(wpf + "DataGridTextColumn").Any(column => (string?)column.Attribute("Header") == header)),
-                "bảng khổ tấm cố định độ rộng cột, có ghi chú, nhập trực tiếp và chọn nhiều dòng");
+                  new[] { "STT", "Tên vật liệu", "Dài (mm)", "Rộng (mm)", "Độ dày (mm)", "Ghi chú" }.SequenceEqual(
+                      presetColumns.Select(column => (string?)column.Attribute("Header"))) &&
+                  presetColumns.Skip(1).All(column =>
+                      ((string?)column.Attribute("Width"))?.EndsWith('*') == true && column.Attribute("MinWidth") != null),
+                "bảng khổ tấm có cột co giãn theo không gian, có ghi chú, nhập trực tiếp và chọn nhiều dòng");
             Check(xaml.Contains("HorizontalContentAlignment=\"{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type DataGridCell}}}\"", StringComparison.Ordinal) &&
                   presetsGrid.Descendants(wpf + "DataGridTextColumn").All(column =>
                       (string?)column.Attribute("CellStyle") == "{StaticResource CenteredCell}") &&
@@ -1303,8 +1338,9 @@ public sealed class UiCoreRegressionTests
             var partTab = doc.Descendants(wpf + "TabItem").Single(element => (string?)element.Attribute("Header") == "Part");
             var actions = partTab.Descendants(wpf + "WrapPanel").Single(panel =>
                 panel.Descendants(wpf + "Button").Any(button => (string?)button.Attribute("Content") == "Thêm DXF"));
-            Check(actions.Descendants(wpf + "Button").Last().Attribute("Content")?.Value == "Quét lại DXF" &&
-                  actions.Descendants(wpf + "MenuItem").Count() == 3, "các lệnh nhập phụ nằm trong menu cạnh Thêm DXF");
+            Check(new[] { "Thêm DXF", "Thêm thư mục DXF…", "Nhập DXF tổng…", "Thư viện mẫu…", "Quét lại DXF" }
+                  .All(label => actions.Elements(wpf + "Button").Any(button => (string?)button.Attribute("Content") == label)),
+                  "các lệnh nhập và thư viện có nút trực tiếp");
             string previewSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "PartPreviewView.cs"));
             string shapeDialog = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "StandardShapeLibraryWindow.cs"));
             Check(previewSource.Contains("DrawTextEntity", StringComparison.Ordinal) &&
@@ -1384,6 +1420,12 @@ public sealed class UiCoreRegressionTests
                         ctx = uiAsm.GetType("CycloneNest2D.UI.LayerItem")
                             ?? throw new Exception("Không tìm thấy LayerItem cho LayerTemplate");
                     }
+                    else if (el.Ancestors().Any(owner => owner.Name.LocalName == "ContentControl" &&
+                             (string?)owner.Attribute("Content") == "{Binding SelectedItem, ElementName=SheetPresetsGrid}"))
+                    {
+                        // This template uses the same Desktop-only SheetPresetRow as the grid.
+                        ctx = null;
+                    }
                     else if (el.Parent?.Name.LocalName is "ListBox.ItemTemplate" or "ItemsControl.ItemTemplate")
                     {
                         var owner = el.Parent.Parent;
@@ -1433,7 +1475,7 @@ public sealed class UiCoreRegressionTests
                             problems.Add($"{name}.{a.Name.LocalName}: '{path}' có thể TwoWay mặc định nhưng không có public setter; phải đặt Mode=OneWay");
                         if (a.Name.LocalName == "Command" && !typeof(System.Windows.Input.ICommand).IsAssignableFrom(t)) problems.Add($"Command '{path}' không phải ICommand");
                     }
-                    if ((a.Name.LocalName is "Click" or "Closing" or "PreviewDrop" or "PreviewDragOver" or "Drop" or "PreviewMouseRightButtonDown" or "PreviewKeyDown" or "Opened") && !v.StartsWith("{"))
+                    if ((a.Name.LocalName is "Click" or "Checked" or "Closing" or "PreviewDrop" or "PreviewDragOver" or "Drop" or "PreviewMouseRightButtonDown" or "PreviewKeyDown" or "Opened") && !v.StartsWith("{"))
                         if (!code.Contains(" " + v + "(")) problems.Add($"handler '{v}' không có trong code-behind");
                 }
                 foreach (var ch in el.Elements()) Walk(ch, ctx);
@@ -1558,10 +1600,16 @@ sealed class FakeDialogs : IDialogService
         ProjectNameToCreate != null && Folder != null ? (ProjectNameToCreate, Folder) : null;
     public bool ConfirmAnswer = true;
     public List<string> Confirmations { get; } = new();
+    public List<(string Title, string Action)> DestructiveConfirmations { get; } = new();
     public string[] PickOpenFiles(string title, string filter) => Files;
     public string? PickFolder(string title) => Folder;
     public string? PickSaveFile(string title, string filter, string defaultName) => SaveFile;
     public string? PickOpenFile(string title, string filter) => OpenFile;
     public void ShowMessage(string message) => Messages.Add(message);
     public bool Confirm(string message) { Confirmations.Add(message); return ConfirmAnswer; }
+    public bool ConfirmDestructive(string title, string message, string confirmText)
+    {
+        DestructiveConfirmations.Add((title, confirmText));
+        return Confirm(message);
+    }
 }

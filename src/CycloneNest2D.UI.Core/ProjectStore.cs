@@ -9,7 +9,7 @@ public static class ProjectStore
     public const string Extension = ".nest2d";
     public const string ProjectKind = "CycloneNest2D.Project";
     public const string GroupKind = "CycloneNest2D.Group";
-    public const int CurrentFormatVersion = 7;
+    public const int CurrentFormatVersion = 8;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     public sealed class PartDto
@@ -30,6 +30,7 @@ public static class ProjectStore
         public string? TemplateShape { get; set; }
         public int TemplateSides { get; set; }
         public double TemplateSize { get; set; }
+        public double? TemplateRatio { get; set; }
     }
 
     public sealed class GroupReferenceDto
@@ -146,6 +147,8 @@ public static class ProjectStore
                     item.TemplateShape = part.TemplateShape?.ToString();
                     item.TemplateSides = part.TemplateSides;
                     item.TemplateSize = part.TemplateSize;
+                    if (part.TemplateShape is StandardPartShape.Trapezoid or StandardPartShape.Ring)
+                        item.TemplateRatio = part.TemplateRatio;
                 }
             }
             else
@@ -240,8 +243,8 @@ public static class ProjectStore
                 if (!Enum.TryParse<StandardPartShape>(part.TemplateShape, out var shape) || !Enum.IsDefined(shape))
                     throw new InvalidDataException($"Loại hình mẫu '{part.TemplateShape}' không hợp lệ.");
                 double size = part.TemplateSize > 0 ? part.TemplateSize : part.Width;
-                double height = shape is StandardPartShape.Circle or StandardPartShape.Polygon ? size : part.Height;
-                var template = PartItem.NewTemplate(part.Name, shape, size, height, part.TemplateSides, part.Quantity, part.CanRotate);
+                double height = PartItem.UsesDiameter(shape) ? size : part.Height;
+                var template = PartItem.NewTemplate(part.Name, shape, size, height, part.TemplateSides, part.Quantity, part.CanRotate, part.TemplateRatio ?? 0.5);
                 template.Flip = part.Flip;
                 template.RestoreMaterialThickness(part.Material, part.Thickness);
                 items.Add(template);

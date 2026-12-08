@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "standard",
+  "specification": {
+    "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\candidate.json",
+    "sha256": "d8016edd8c0e3b6bed5fcf3455ea8983871dfc6a803debfbe8a9ca4777ac5da3",
+    "bytes": 12033
+  },
+  "artifact": {
+    "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+    "sha256": "8e2242dc72430a0143fe28056bd8285b23f60104b5de5dda75c6b4d0e95805e6",
+    "bytes": 971245
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "composition/proper-crossing",
+      "severity": "warning",
+      "message": "[composition/proper-crossing] standard workflow edges[2] id \"project-parts\" \"project\" -> \"parts\" crosses edges[5] id \"dxf-import\" \"dxf_source\" -> \"import\" at [285.6, 586] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 2,
+        "id": "project-parts",
+        "from": "project",
+        "to": "parts"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 5,
+          "id": "dxf-import",
+          "from": "dxf_source",
+          "to": "import"
+        },
+        "point": [
+          285.6,
+          586.0000000000001
+        ],
+        "segmentIndex": 2,
+        "otherSegmentIndex": 0
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\finalize-compact\\workflow-cyclone-nest2d.finalize.json",
+    "summaryReceipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\finalize-compact\\workflow-cyclone-nest2d.finalize-summary.json",
+    "browserCheckReceipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\finalize-compact\\workflow-cyclone-nest2d.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "1627cbe12074531c62dbc137915e42227ce58967",
+    "count": 31
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T04:33:59.870Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4356,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

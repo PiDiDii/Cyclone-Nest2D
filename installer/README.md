@@ -16,11 +16,11 @@ Giữ lại đúng tệp MSI để sửa chữa khi Windows yêu cầu nguồn c
 
 ## Tạo lại MSI
 
-Trên Windows x64 có .NET 10 SDK, chạy `Package Project.cmd` ở gốc dự án. Script dùng Windows PowerShell, MakeCAB và Windows Installer có sẵn. Đầu ra nằm trong `artifacts\installer`. Mỗi lượt dùng thư mục tạm mới dưới `artifacts` để tránh đóng gói tệp từ phiên trước.
+Trên Windows x64 có .NET 10 SDK, chạy `Package Project.cmd` ở gốc dự án. Script dùng Windows PowerShell, MakeCAB và Windows Installer có sẵn. Kết quả duy nhất được giữ lại là `artifacts\installer\CycloneNest2D-<phiên-bản>-win-x64-Setup.msi`; tệp EXE và runtime nằm bên trong MSI, các tệp tạm được dọn sau khi hoàn tất hoặc gặp lỗi.
 
 Nếu máy ngoại tuyến đã có đủ gói NuGet và runtime win-x64 trong cache, chạy `Package Project.cmd -Offline` để tắt NuGet Audit cho riêng lượt đóng gói đó. Kiểm tra lại cảnh báo NuGet trước khi phát hành.
 
-Phiên bản và tác giả lấy từ dự án Desktop. Tăng phiên bản ba phần khi phát hành bản mới và giữ nguyên UpgradeCode trong `Product.ps1`. Tránh phát hành hai gói khác nhau cho cùng một phiên bản.
+Phiên bản và tác giả lấy từ dự án Desktop. Mỗi lần cập nhật chức năng hoặc sửa lỗi để phát hành, tăng `Version` và cập nhật `ReleaseDate`; với bản tương thích, tăng phần vá (ví dụ `1.0.35` → `1.0.36`). Giữ nguyên UpgradeCode trong `Product.ps1`. Tránh phát hành hai gói khác nhau cho cùng một phiên bản.
 
 ## Kiểm tra
 
@@ -32,4 +32,3 @@ Trước khi phát hành, thử trên máy Windows x64 sạch, kiểm tra chữ 
 2. Đóng ứng dụng, bỏ một tệp ứng dụng trên máy thử và dùng Repair từ đúng MSI. Kiểm tra lại tệp và thư mục.
 3. Mở Uninstall, chọn Quay lại, sau đó xác nhận gỡ. Kiểm tra lối tắt và mục ứng dụng đã biến mất, các tệp dự án người dùng vẫn còn.
 4. Cài lại, thử gỡ từ Cài đặt Windows và kiểm tra nâng cấp giữa hai phiên bản có cùng UpgradeCode.
-

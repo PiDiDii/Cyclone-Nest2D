@@ -1319,8 +1319,8 @@ public sealed class UiCoreRegressionTests
                   partAlignmentCode.Contains("Normalize(alignment)", StringComparison.Ordinal) &&
                   mainWindowCode.Contains("PartColumnAlignment_Click", StringComparison.Ordinal),
                 "không tự đo cột; menu căn tiêu đề/nội dung chỉ có trái/giữa và lưu thiết lập");
-            Check(desktopProject.Contains("<Version>1.0.34</Version>", StringComparison.Ordinal) &&
-                  desktopProject.Contains("<ReleaseDate>05/12/2026</ReleaseDate>", StringComparison.Ordinal),
+            Check(desktopProject.Contains("<Version>1.0.35</Version>", StringComparison.Ordinal) &&
+                  desktopProject.Contains("<ReleaseDate>08/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
             var presetColumns = presetsGrid.Descendants(wpf + "DataGridTextColumn").ToArray();
             Check((string?)presetsGrid.Attribute("SelectionMode") == "Extended" &&

@@ -2,16 +2,15 @@
 
 Dùng checklist này cho từng ứng viên phát hành Windows x64. Gắn kết quả với commit, phiên bản, hash gói và máy đã kiểm tra.
 
-## Ứng viên 1.0.34 · rà soát 07/12/2026
+## Ứng viên hiện tại 1.0.35 · 08/12/2026
 
-**Đề nghị giữ ở mức thử nghiệm nội bộ.** Phiên bản Desktop 1.0.34, ngày ghi trong ứng dụng 05/12/2026, schema 8. [Báo cáo đánh giá](PROJECT_AUDIT_2026-12-07.md) lưu bằng chứng kiểm thử, giới hạn môi trường và đề xuất sửa. [Hướng dẫn MSI](installer/README.md) chỉ rõ điểm chạy từ thư mục gốc.
+Phiên bản Desktop **1.0.35**, schema dự án **8**. MSI Windows x64 đã được tạo tại máy phát triển, metadata/cabinet đã qua `Test-Msi.ps1`, và SHA-256 đã được in sau khi tạo. 58 kiểm thử `UiCoreRegressionTests` đạt. Gói hiện chưa ký số; kiểm tra MSI tự động không thay thế nghiệm thu cài đặt/gỡ trên máy Windows thử nghiệm hoặc kiểm tra DXF bằng CAD/CAM đích.
 
-- [x] Build Release từ bản sao sạch và publish tự chứa runtime bằng cache, tắt NuGet Audit riêng cho lượt ngoại tuyến. Đã tạo MSI thử, đọc lại ProductVersion và UpgradeCode. Gói thử chưa ký.
-- [x] Chạy trực tiếp xUnit được 84 Core và 157 UI Tests, gồm kiểm tra tĩnh XAML. Hai bộ benchmark có 120 lượt đo, không có lỗi Validator trên dữ liệu tổng hợp.
-- [ ] Chặn xuất khi hình học lưu trữ bị mất hoặc sai, thừa bản, trùng số bản, sai vật liệu hay độ dày. Giữ khả năng xuất từng phần hợp lệ. Thử lại với file cũ và file đang dùng.
-- [ ] Kiểm tra ID nhóm, xung đột hai phiên, thiếu toàn bộ nhóm, quét lại nhiều nhóm và phục hồi sau lỗi ghi.
-- [ ] Restore có kiểm tra phụ thuộc, chạy VSTest chuẩn, format, CI Windows/Linux trên mã nguồn xác định. Chốt script đóng gói, ký theo yêu cầu phân phối và tính hash của đúng gói được giao.
-- [ ] Hoàn thành nghiệm thu WPF, PDF, CAM, cài mới, nâng cấp và gỡ như các mục bên dưới.
+- [x] Publish self-contained Windows x64 và kiểm tra metadata, bảng MSI, payload/cabinet, đường dẫn cài mặc định bằng Windows Installer.
+- [x] Chạy kiểm thử `UiCoreRegressionTests` sau khi cập nhật phiên bản: 58 đạt.
+- [ ] Chạy đầy đủ test/build và các kiểm tra CI trên commit phát hành xác định; lưu phiên bản SDK, kết quả và hash của đúng MSI được bàn giao.
+- [ ] Hoàn thành nghiệm thu WPF, PDF, CAD/CAM, cài mới, nâng cấp, sửa chữa và gỡ theo các mục bên dưới.
+- [ ] Ký số nếu kênh phân phối yêu cầu; ghi quyết định phát hành và bằng chứng nghiệm thu.
 
 ## Lịch sử 1.0.13 · chỉ áp dụng cho bản cũ
 

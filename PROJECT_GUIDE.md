@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Mốc rà soát ngày 07/12/2026 là Desktop **1.0.34** (05/12/2026), schema **8**. Xem [báo cáo kiểm tra](PROJECT_AUDIT_2026-12-07.md) để phân biệt chức năng đã kiểm thử và các trường hợp dữ liệu lỗi. Cyclone Nest2D dùng .NET 10. Desktop nhắm `net10.0-windows` và dùng WPF. Core và UI Core chạy độc lập với WPF. Hướng dẫn thao tác và cài đặt nằm trong [README](README.md).
+Phiên bản Desktop hiện tại là **1.0.35** (08/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10; Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác; [sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
@@ -12,13 +12,22 @@ Mốc rà soát ngày 07/12/2026 là Desktop **1.0.34** (05/12/2026), schema **8
 | `tests/CycloneNest2D.Tests` | Hồi quy DXF, hình học, nesting, validation và DXF xuất | xUnit |
 | `tests/CycloneNest2D.UI.Tests` | Hồi quy nghiệp vụ, migration, cấu hình, preview scene và kiểm tra tĩnh XAML | xUnit, `Category=EndToEnd` và `Domain=XamlRegression` |
 | `tests/CycloneNest2D.Performance` | Đo hiệu năng và chất lượng nesting trên dữ liệu tổng hợp hoặc DXF | Console benchmark, JSON/CSV |
-| `installer` | Đóng gói ứng dụng tự chứa runtime cho Windows x64 | `Build-Msi.ps1`, `Product.ps1`, `Dialogs.ps1` |
-| `.github/workflows` | Kiểm tra tự động và lưu artifact | `ci.yml` |
-| `dxf test` | DXF tùy chọn, không có trong bản sao rà soát | Nhập bằng tab **Chi tiết** hoặc benchmark |
+| `installer` | Đóng gói ứng dụng tự chứa runtime thành một MSI Windows x64 | `Build-Msi.ps1`, `Database.ps1`, `Product.ps1`, `Dialogs.ps1`, `Test-Msi.ps1` |
 
-Phụ thuộc chính đi theo chiều `Desktop → UI.Core → Core`. UI Core nhận `IDialogService` để workflow có thể được kiểm tra với hộp thoại giả lập. `Preview UI.cmd` và `Package Project.cmd` chạy từ thư mục gốc. `artifacts` chứa đầu ra biên dịch, gói cài và kết quả đo.
+Phụ thuộc chính đi theo chiều `Desktop → UI.Core → Core`. UI Core nhận `IDialogService` để workflow có thể được kiểm tra với hộp thoại giả lập. `Preview UI.cmd` và `Package Project.cmd` chạy từ thư mục gốc. `artifacts` là đầu ra cục bộ bị loại khỏi Git; MSI hoàn chỉnh nằm trong `artifacts/installer`, còn các thư mục build/benchmark chỉ được giữ khi cần kiểm tra.
 
 Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `DesignSystem.Dark.xaml` thay các màu khi người dùng chuyển sang chế độ tối. `ThemePalette` cung cấp cọ cho các bản xem trước tự vẽ. `UiMotion` dùng hiệu ứng ngắn khi chuyển tab, mở hộp thoại hoặc hiện thông báo và đọc tùy chọn hiệu ứng của Windows. `SheetView` lấy nét Mark đã chuyển sang tọa độ tấm từ `PreviewPart.Marks` để vẽ nét đứt trong bản xem trước.
+
+## Luồng workflow toàn ứng dụng
+
+1. Người dùng tạo/mở dự án trên Desktop rồi chọn DXF đơn, thư mục DXF hoặc bản vẽ DXF tổng. Tệp dự án `.nest2d`, workspace và DXF nguồn nằm ở các vị trí riêng; nguồn DXF không bị sửa khi nhập.
+2. Desktop chuyển thao tác cho UI Core. `PartManagementService`/`PartItem` và `DxfReader` đọc hình học, metadata, đơn vị và layer, sau đó hiển thị danh sách chi tiết.
+3. Preflight kiểm tra contour, vật liệu, độ dày, khổ và thiết lập. Lỗi đầu vào được trả về để sửa thay vì lặng lẽ đưa chi tiết không hợp lệ vào lượt nesting.
+4. `NestingOrchestrator` nhóm công việc theo vật liệu/độ dày; `NestingService` chạy trên tác vụ nền, báo tiến độ và hỗ trợ hủy. `NestEngine`/`RasterNester` tìm vị trí rồi `Validator.Check` xác minh trước khi trả kết quả.
+5. Desktop trình bày tấm đã xếp, phần chưa xếp và cảnh báo. Các thao tác chỉnh tay được kiểm tra lại. Khi lưu, `ProjectStore` ghi workspace rồi cập nhật chỉ mục dự án.
+6. Xuất DXF/PDF xác minh nguồn và placement trước khi ghi file. DXF xuất theo layer gia công Cut/Mark; PDF dùng kết quả Cut. Hai nhánh đầu ra không thay thế tệp DXF nguồn hoặc dữ liệu workspace.
+
+Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html).
 
 ## Nhập DXF và trạng thái layer
 
@@ -91,6 +100,6 @@ dotnet format CycloneNest2D.sln --verify-no-changes --no-restore
 dotnet run --project tests/CycloneNest2D.Performance -c Release -- --quick --repeat 3 --max-seconds 1.5 --output artifacts/performance/quick
 ```
 
-GitHub Actions cấu hình kiểm thử Core/UI Core trên Ubuntu và Windows. Job Desktop trên Windows kiểm tra format, build WPF và publish win-x64 framework-dependent kèm manifest SHA-256. Job Performance lưu kết quả JSON/CSV. Bộ cài self-contained được [tạo bằng Windows Installer và MakeCAB](installer/README.md) từ script ở gốc. CI hiện chưa tạo và cài thử MSI.
+Bộ cài self-contained được [tạo bằng Windows Installer và MakeCAB](installer/README.md) từ script ở gốc; payload được nén vào MSI, không phân phối EXE bootstrapper hoặc thư mục publish rời. `Test-Msi.ps1` kiểm tra metadata, bảng và cabinet, đồng thời xác nhận Windows Installer đọc được gói mà không cài ứng dụng. Kiểm thử này không thay thế việc cài thử, nghiệm thu WPF và xác minh với CAD/CAM đích.
 
 Kiểm thử đọc lại DXF xác nhận nội dung mà parser nội bộ đọc được. Nghiệm thu cửa sổ WPF, bố trí trên màn hình và cách CAM đích ánh xạ Cut/Mark cần thực hiện trên máy sử dụng. Xem [quy tắc phát triển](DEVELOPMENT_RULES.md) và [checklist phát hành](PRODUCTION_RELEASE_CHECKLIST.md).

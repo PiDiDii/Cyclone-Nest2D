@@ -113,6 +113,7 @@ tests/CycloneNest2D.Tests → CycloneNest2D.Core
 
 - README dành cho cài đặt/chạy và thao tác người dùng; PROJECT_GUIDE dành cho kiến trúc/luồng; DEVELOPMENT_RULES là chuẩn thực thi cho thay đổi.
 - Khi thêm/xóa project, cập nhật solution, README, sơ đồ kiến trúc, publish/build docs và mọi tham chiếu liên quan.
+- Mỗi lần cập nhật chức năng hoặc sửa lỗi để phát hành phải tăng `Version` trong `src/CycloneNest2D.Desktop/CycloneNest2D.Desktop.csproj`; với bản tương thích, tăng phần vá (ví dụ `1.0.35` → `1.0.36`). Đồng thời cập nhật `ReleaseDate`, kiểm tra hồi quy nào cố định phiên bản/ngày và tài liệu phát hành. Không tái sử dụng một số phiên bản cho các bộ cài khác nhau; giữ nguyên MSI `UpgradeCode` trừ khi có quyết định chuyển đổi bộ cài riêng.
 - Không mô tả tính năng hoặc tương thích CAD đã kiểm chứng nếu chỉ suy ra từ mã nguồn.
 - Viết tiếng Việt rõ ràng cho tài liệu hướng dẫn hiện tại; giữ nguyên identifier/API tiếng Anh.
 - Báo cáo trung thực: phân biệt “đã đọc tĩnh”, “đã build”, “đã chạy test” và “đã xác minh trên Windows/CAD”.

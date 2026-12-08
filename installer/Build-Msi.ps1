@@ -14,10 +14,20 @@ $work = Join-Path $root ('artifacts\msi-' + [guid]::NewGuid().ToString('N'))
 $publish = Join-Path $work 'publish'
 New-Item -ItemType Directory -Force -Path $work,$out | Out-Null
 $packageName = "CycloneNest2D-$version-win-x64-Setup.msi"
-$msi = Join-Path $work $packageName
+$msi = Join-Path $out $packageName
 $env:DOTNET_CLI_UI_LANGUAGE = 'en'
 $options = @()
 if ($Offline) { $options = @('-p:NuGetAudit=false','--ignore-failed-sources') }
+$sha = $null
+function StableId([string]$key) {
+    $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($key.ToLowerInvariant()))
+    [BitConverter]::ToString($bytes,0,16).Replace('-','')
+}
+function StableGuid([string]$key) {
+    ([guid](StableId "CycloneNest2D.x64/$key")).ToString('B').ToUpperInvariant()
+}
+try {
+Write-Host "Publishing Cyclone Nest2D $version for Windows x64..."
 & dotnet publish $project -c Release -r win-x64 --self-contained true -o $publish -m:1 -p:UseSharedCompilation=false @options
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 foreach ($name in 'CycloneNest2D.exe','CycloneNest2D.dll','coreclr.dll','PresentationFramework.dll','LICENSE.txt','Licenses\PDFsharp-WPF.txt') {
@@ -31,13 +41,6 @@ $ddf = @('.OPTION EXPLICIT','.Set CabinetNameTemplate=app.cab','.Set DiskDirecto
          '.Set MaxDiskSize=0','.Set MaxCabinetSize=0','.Set FolderSizeThreshold=0',
          '.Set Cabinet=ON','.Set Compress=ON','.Set CompressionType=MSZIP')
 $sha = [Security.Cryptography.SHA256]::Create()
-function StableId([string]$key) {
-    $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($key.ToLowerInvariant()))
-    [BitConverter]::ToString($bytes,0,16).Replace('-','')
-}
-function StableGuid([string]$key) {
-    ([guid](StableId "CycloneNest2D.x64/$key")).ToString('B').ToUpperInvariant()
-}
 $manifest = foreach ($file in $files) {
     $path = $file.FullName.Substring($publish.Length+1)
     if ($path -match '[^\x20-\x7e]') { throw "Unsupported cabinet source name $path" }
@@ -46,6 +49,8 @@ $manifest = foreach ($file in $files) {
 }
 $ddf += @($manifest | ForEach-Object { '"{0}" {1}' -f $_.Path,$_.Key })
 $ddf | Set-Content -LiteralPath "$work\app.ddf" -Encoding Ascii
+Write-Host ("Compressing {0} files ({1:N0} MB) for the MSI. This may take a few minutes..." -f
+    $files.Count, (($files | Measure-Object -Property Length -Sum).Sum / 1MB))
 Push-Location $work
 try {
     & makecab.exe /F app.ddf /D "SourceDir=$publish" > cabinet.log
@@ -56,8 +61,8 @@ try {
 . "$PSScriptRoot\Dialogs.ps1"
 $db.Commit()
 [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)
+[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($installer)
 & "$PSScriptRoot\Test-Msi.ps1" -Path $msi -Payload $publish
-Copy-Item -LiteralPath $msi -Destination $out -Force
 $result = Join-Path $out $packageName
 $stream = [IO.File]::OpenRead($result)
 try {
@@ -65,6 +70,10 @@ try {
     Write-Host "$result`nSHA-256  $digest"
 } finally {
     $stream.Dispose()
-    $sha.Dispose()
 }
-
+} finally {
+    if ($sha) { $sha.Dispose() }
+    if (Test-Path -LiteralPath $work) {
+        Remove-Item -LiteralPath $work -Recurse -Force
+    }
+}

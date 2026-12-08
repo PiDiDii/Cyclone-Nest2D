@@ -1,0 +1,1908 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "browser-check",
+  "evidenceKind": "automated-browser",
+  "status": "fail",
+  "visualReview": "not-requested",
+  "provenance": "current",
+  "deliveryReceiptId": "2312ce3f-0940-4457-a3c5-6165c957211d",
+  "artifact": {
+    "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+    "sha256": "7cca68b7dfa84f4bd70fed4c47c01a5d82c5d1fd7ab74f158097ba00281e0ee2",
+    "bytes": 976856
+  },
+  "state": {
+    "detail": "read",
+    "motion": "still"
+  },
+  "chrome": {
+    "status": "available",
+    "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 1440x900 light viewport.",
+      "subject": {
+        "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1387,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 52,
+          "diagramChromePx": 78,
+          "svgPx": 1244,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight",
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 501,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 287,
+            "spaceAboveNodesPx": 211,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 88,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 26,
+            "spaceBelowNodesPx": 65
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 80,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 80,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          }
+        ],
+        "measurement": "CSS pixels; rendered node boxes geometrically contained in each lane frame; spaces include headers and routing, not guaranteed removable space"
+      },
+      "supportedFixes": [
+        "the page is 487px too tall (12px body padding + 52px header + 78px diagram chrome + 1244px SVG + 0px cards = 1387px against 900px); the Reader already narrowed the stage to its 1346px minimum, so the SVG height only follows meta.viewBox: keep every node and relationship and reduce the viewBox height to at most 982 (from 1614) by tightening vertical gaps and empty rows",
+        "run validate workflow <source.json> --layout-json and compare the tallest rendered lane frames with source lanes, col and yOffset; frame IDs are rendered indices, not source lane IDs",
+        "where ownership and explicit geometry permit, distribute stacked steps across logical columns and meaningful lanes before increasing yOffset; preserve nodes, branches, labels and hard pins",
+        "read references/authoring-contract.md#workflow-viewport-repair, then validate and deliver the changed source before rerunning browser-check on the new artifact; this is inspection guidance, not a verified coordinate fix"
+      ]
+    },
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 1600x1000 light viewport.",
+      "subject": {
+        "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 1601,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 60,
+          "diagramChromePx": 84,
+          "svgPx": 1392,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight",
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 561,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 321,
+            "spaceAboveNodesPx": 236,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 98,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 29,
+            "spaceBelowNodesPx": 72
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 90,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 90,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          }
+        ],
+        "measurement": "CSS pixels; rendered node boxes geometrically contained in each lane frame; spaces include headers and routing, not guaranteed removable space"
+      },
+      "supportedFixes": [
+        "the page is 601px too tall (64px body padding + 60px header + 84px diagram chrome + 1392px SVG + 0px cards = 1601px against 1000px); the Reader already narrowed the stage to its 1506px minimum, so the SVG height only follows meta.viewBox: keep every node and relationship and reduce the viewBox height to at most 917 (from 1614) by tightening vertical gaps and empty rows",
+        "run validate workflow <source.json> --layout-json and compare the tallest rendered lane frames with source lanes, col and yOffset; frame IDs are rendered indices, not source lane IDs",
+        "where ownership and explicit geometry permit, distribute stacked steps across logical columns and meaningful lanes before increasing yOffset; preserve nodes, branches, labels and hard pins",
+        "read references/authoring-contract.md#workflow-viewport-repair, then validate and deliver the changed source before rerunning browser-check on the new artifact; this is inspection guidance, not a verified coordinate fix"
+      ]
+    },
+    {
+      "code": "viewer/viewport-overflow",
+      "severity": "error",
+      "message": "The rendered artifact overflows the 1440x900 dark viewport.",
+      "subject": {
+        "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        }
+      },
+      "evidence": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1387,
+        "overflowX": false,
+        "overflowY": true,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 52,
+          "diagramChromePx": 78,
+          "svgPx": 1244,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "pageCompositionMeasurement": "CSS pixels at this viewport; body padding, header, diagram chrome, SVG and cards stack vertically and sum to scrollHeight",
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 501,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 287,
+            "spaceAboveNodesPx": 211,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 88,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 26,
+            "spaceBelowNodesPx": 65
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 80,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 80,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          }
+        ],
+        "measurement": "CSS pixels; rendered node boxes geometrically contained in each lane frame; spaces include headers and routing, not guaranteed removable space"
+      },
+      "supportedFixes": [
+        "the page is 487px too tall (12px body padding + 52px header + 78px diagram chrome + 1244px SVG + 0px cards = 1387px against 900px); the Reader already narrowed the stage to its 1346px minimum, so the SVG height only follows meta.viewBox: keep every node and relationship and reduce the viewBox height to at most 982 (from 1614) by tightening vertical gaps and empty rows",
+        "run validate workflow <source.json> --layout-json and compare the tallest rendered lane frames with source lanes, col and yOffset; frame IDs are rendered indices, not source lane IDs",
+        "where ownership and explicit geometry permit, distribute stacked steps across logical columns and meaningful lanes before increasing yOffset; preserve nodes, branches, labels and hard pins",
+        "read references/authoring-contract.md#workflow-viewport-repair, then validate and deliver the changed source before rerunning browser-check on the new artifact; this is inspection guidance, not a verified coordinate fix"
+      ]
+    },
+    {
+      "code": "viewer/projected-text-readability",
+      "severity": "error",
+      "message": "Projected context text is below the readability floor at 1440x900.",
+      "subject": {
+        "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "text": ".nest2d · lưu tệp dự án",
+        "detail": "context",
+        "owner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumProjectedNodeTextPx": 4.625429553264605,
+        "minimumRequiredNodeTextPx": 6
+      },
+      "supportedFixes": [
+        "increase projected node text to at least 6px at 1440x900, then rerun browser-check"
+      ]
+    },
+    {
+      "code": "viewer/projected-text-readability",
+      "severity": "error",
+      "message": "Projected context text is below the readability floor at 1600x1000.",
+      "subject": {
+        "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "viewport": {
+          "width": 1600,
+          "height": 1000,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "text": ".nest2d · lưu tệp dự án",
+        "detail": "context",
+        "owner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumProjectedNodeTextPx": 5.175257731958763,
+        "minimumRequiredNodeTextPx": 6
+      },
+      "supportedFixes": [
+        "increase projected node text to at least 6px at 1600x1000, then rerun browser-check"
+      ]
+    }
+  ],
+  "containment": {
+    "status": "fail",
+    "policy": "fit-or-reader-declared-readable-vertical-scroll",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "theme": "light",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1387,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": false,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": false,
+        "readerWidth": 1376,
+        "diagramWidth": 1346,
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 52,
+          "diagramChromePx": 78,
+          "svgPx": 1244,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 501,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 287,
+            "spaceAboveNodesPx": 211,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 88,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 26,
+            "spaceBelowNodesPx": 65
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 80,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 80,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          }
+        ],
+        "minimumProjectedNodeTextPx": 4.625429553264605,
+        "minimumProjectedNonEdgeTextPx": 4.625429553264605,
+        "minimumProjectedEdgeTextPx": 6.167239404352807,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "theme": "light",
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 1601,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": false,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": false,
+        "readerWidth": 1536,
+        "diagramWidth": 1506,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 60,
+          "diagramChromePx": 84,
+          "svgPx": 1392,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 561,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 321,
+            "spaceAboveNodesPx": 236,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 98,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 29,
+            "spaceBelowNodesPx": 72
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 90,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 90,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          }
+        ],
+        "minimumProjectedNodeTextPx": 5.175257731958763,
+        "minimumProjectedNonEdgeTextPx": 5.175257731958763,
+        "minimumProjectedEdgeTextPx": 6.900343642611684,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "light",
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 1896,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": true,
+        "readerWidth": 1856,
+        "diagramWidth": 1826,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 60,
+          "diagramChromePx": 84,
+          "svgPx": 1688,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 680,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 389,
+            "spaceAboveNodesPx": 287,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 261,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 138,
+            "spaceAboveNodesPx": 119,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 261,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 138,
+            "spaceAboveNodesPx": 36,
+            "spaceBelowNodesPx": 88
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 109,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 54,
+            "spaceAboveNodesPx": 43,
+            "spaceBelowNodesPx": 12
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 109,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 54,
+            "spaceAboveNodesPx": 43,
+            "spaceBelowNodesPx": 12
+          }
+        ],
+        "minimumProjectedNodeTextPx": 6,
+        "minimumProjectedNonEdgeTextPx": 6,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": true,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "theme": "light",
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 1955,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": true,
+        "readerWidth": 1920,
+        "diagramWidth": 1870,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 68,
+          "diagramChromePx": 94,
+          "svgPx": 1729,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 696,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 398,
+            "spaceAboveNodesPx": 293,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 268,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 141,
+            "spaceAboveNodesPx": 122,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 268,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 141,
+            "spaceAboveNodesPx": 36,
+            "spaceBelowNodesPx": 90
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 111,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 56,
+            "spaceAboveNodesPx": 44,
+            "spaceBelowNodesPx": 12
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 111,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 56,
+            "spaceAboveNodesPx": 44,
+            "spaceBelowNodesPx": 12
+          }
+        ],
+        "minimumProjectedNodeTextPx": 6,
+        "minimumProjectedNonEdgeTextPx": 6,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": true,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 44,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      }
+    ]
+  },
+  "themeStates": {
+    "status": "pass",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "requestedTheme": "light",
+        "resolvedTheme": "light",
+        "ok": true
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "requestedTheme": "dark",
+        "resolvedTheme": "dark",
+        "ok": true
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "requestedTheme": "dark",
+        "resolvedTheme": "dark",
+        "ok": true
+      }
+    ]
+  },
+  "readability": {
+    "status": "fail",
+    "minimumProjectedNodeTextPx": 6,
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "theme": "light",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1387,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": false,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": false,
+        "readerWidth": 1376,
+        "diagramWidth": 1346,
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 52,
+          "diagramChromePx": 78,
+          "svgPx": 1244,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 501,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 287,
+            "spaceAboveNodesPx": 211,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 88,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 26,
+            "spaceBelowNodesPx": 65
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 80,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 80,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          }
+        ],
+        "minimumProjectedNodeTextPx": 4.625429553264605,
+        "minimumProjectedNonEdgeTextPx": 4.625429553264605,
+        "minimumProjectedEdgeTextPx": 6.167239404352807,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "theme": "light",
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 1601,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": false,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": false,
+        "readerWidth": 1536,
+        "diagramWidth": 1506,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 60,
+          "diagramChromePx": 84,
+          "svgPx": 1392,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 561,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 321,
+            "spaceAboveNodesPx": 236,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 98,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 29,
+            "spaceBelowNodesPx": 72
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 90,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 90,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          }
+        ],
+        "minimumProjectedNodeTextPx": 5.175257731958763,
+        "minimumProjectedNonEdgeTextPx": 5.175257731958763,
+        "minimumProjectedEdgeTextPx": 6.900343642611684,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "light",
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 1896,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": true,
+        "readerWidth": 1856,
+        "diagramWidth": 1826,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 60,
+          "diagramChromePx": 84,
+          "svgPx": 1688,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 680,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 389,
+            "spaceAboveNodesPx": 287,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 261,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 138,
+            "spaceAboveNodesPx": 119,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 261,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 138,
+            "spaceAboveNodesPx": 36,
+            "spaceBelowNodesPx": 88
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 109,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 54,
+            "spaceAboveNodesPx": 43,
+            "spaceBelowNodesPx": 12
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 109,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 54,
+            "spaceAboveNodesPx": 43,
+            "spaceBelowNodesPx": 12
+          }
+        ],
+        "minimumProjectedNodeTextPx": 6,
+        "minimumProjectedNonEdgeTextPx": 6,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": true,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "theme": "light",
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 1955,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": true,
+        "readerWidth": 1920,
+        "diagramWidth": 1870,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 68,
+          "diagramChromePx": 94,
+          "svgPx": 1729,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 696,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 398,
+            "spaceAboveNodesPx": 293,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 268,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 141,
+            "spaceAboveNodesPx": 122,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 268,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 141,
+            "spaceAboveNodesPx": 36,
+            "spaceBelowNodesPx": 90
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 111,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 56,
+            "spaceAboveNodesPx": 44,
+            "spaceBelowNodesPx": 12
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 111,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 56,
+            "spaceAboveNodesPx": 44,
+            "spaceBelowNodesPx": 12
+          }
+        ],
+        "minimumProjectedNodeTextPx": 6,
+        "minimumProjectedNonEdgeTextPx": 6,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": true,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 44,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      }
+    ]
+  },
+  "viewerChrome": {
+    "status": "pass",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "theme": "light",
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1387,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": false,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": false,
+        "readerWidth": 1376,
+        "diagramWidth": 1346,
+        "pageComposition": {
+          "bodyPaddingPx": 12,
+          "headerPx": 52,
+          "diagramChromePx": 78,
+          "svgPx": 1244,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 501,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 287,
+            "spaceAboveNodesPx": 211,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 88,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 193,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 102,
+            "spaceAboveNodesPx": 26,
+            "spaceBelowNodesPx": 65
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 80,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 80,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 40,
+            "spaceAboveNodesPx": 32,
+            "spaceBelowNodesPx": 8
+          }
+        ],
+        "minimumProjectedNodeTextPx": 4.625429553264605,
+        "minimumProjectedNonEdgeTextPx": 4.625429553264605,
+        "minimumProjectedEdgeTextPx": 6.167239404352807,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1600,
+        "height": 1000,
+        "theme": "light",
+        "innerWidth": 1600,
+        "innerHeight": 1000,
+        "scrollWidth": 1600,
+        "scrollHeight": 1601,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": false,
+        "overflowDisposition": "unexpected-overflow",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": false,
+        "readerWidth": 1536,
+        "diagramWidth": 1506,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 60,
+          "diagramChromePx": 84,
+          "svgPx": 1392,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 561,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 321,
+            "spaceAboveNodesPx": 236,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 98,
+            "spaceBelowNodesPx": 3
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 216,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 114,
+            "spaceAboveNodesPx": 29,
+            "spaceBelowNodesPx": 72
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 90,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 90,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 45,
+            "spaceAboveNodesPx": 35,
+            "spaceBelowNodesPx": 9
+          }
+        ],
+        "minimumProjectedNodeTextPx": 5.175257731958763,
+        "minimumProjectedNonEdgeTextPx": 5.175257731958763,
+        "minimumProjectedEdgeTextPx": 6.900343642611684,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": false,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "theme": "light",
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 1896,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": true,
+        "readerWidth": 1856,
+        "diagramWidth": 1826,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 60,
+          "diagramChromePx": 84,
+          "svgPx": 1688,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 680,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 389,
+            "spaceAboveNodesPx": 287,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 261,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 138,
+            "spaceAboveNodesPx": 119,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 261,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 138,
+            "spaceAboveNodesPx": 36,
+            "spaceBelowNodesPx": 88
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 109,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 54,
+            "spaceAboveNodesPx": 43,
+            "spaceBelowNodesPx": 12
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 109,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 54,
+            "spaceAboveNodesPx": 43,
+            "spaceBelowNodesPx": 12
+          }
+        ],
+        "minimumProjectedNodeTextPx": 6,
+        "minimumProjectedNonEdgeTextPx": 6,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": true,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 54,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      },
+      {
+        "width": 2048,
+        "height": 1320,
+        "theme": "light",
+        "innerWidth": 2048,
+        "innerHeight": 1320,
+        "scrollWidth": 2048,
+        "scrollHeight": 1955,
+        "overflowX": false,
+        "overflowY": true,
+        "verticalScrollAccepted": true,
+        "overflowDisposition": "readable-vertical-scroll",
+        "readerLayout": "adaptive",
+        "readerOverflow": "authored",
+        "readerFit": "width-first",
+        "ok": true,
+        "readerWidth": 1920,
+        "diagramWidth": 1870,
+        "pageComposition": {
+          "bodyPaddingPx": 64,
+          "headerPx": 68,
+          "diagramChromePx": 94,
+          "svgPx": 1729,
+          "cardsPx": 0,
+          "viewBoxHeight": 1614
+        },
+        "viewBoxWidth": 1746,
+        "workflowLanes": [
+          {
+            "frameId": "lane-3",
+            "heightPx": 696,
+            "nodeCount": 7,
+            "nodeIds": [
+              "import",
+              "parts",
+              "preflight",
+              "grouping",
+              "save",
+              "nest_service",
+              "result_check"
+            ],
+            "nodeSpanPx": 398,
+            "spaceAboveNodesPx": 293,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-1",
+            "heightPx": 268,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project",
+              "export",
+              "result"
+            ],
+            "nodeSpanPx": 141,
+            "spaceAboveNodesPx": 122,
+            "spaceBelowNodesPx": 4
+          },
+          {
+            "frameId": "lane-2",
+            "heightPx": 268,
+            "nodeCount": 3,
+            "nodeIds": [
+              "project_files",
+              "dxf_source",
+              "saved_project_files"
+            ],
+            "nodeSpanPx": 141,
+            "spaceAboveNodesPx": 36,
+            "spaceBelowNodesPx": 90
+          },
+          {
+            "frameId": "lane-0",
+            "heightPx": 111,
+            "nodeCount": 3,
+            "nodeIds": [
+              "user",
+              "choose_dxf",
+              "repair"
+            ],
+            "nodeSpanPx": 56,
+            "spaceAboveNodesPx": 44,
+            "spaceBelowNodesPx": 12
+          },
+          {
+            "frameId": "lane-4",
+            "heightPx": 111,
+            "nodeCount": 1,
+            "nodeIds": [
+              "nest_engine"
+            ],
+            "nodeSpanPx": 56,
+            "spaceAboveNodesPx": 44,
+            "spaceBelowNodesPx": 12
+          }
+        ],
+        "minimumProjectedNodeTextPx": 6,
+        "minimumProjectedNonEdgeTextPx": 6,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": ".nest2d · lưu tệp dự án",
+        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeTextOwner": {
+          "kind": "node",
+          "id": "saved_project_files"
+        },
+        "minimumRequiredNodeTextPx": 6,
+        "readabilityOk": true,
+        "hasLegend": true,
+        "hasNavigationDock": true,
+        "legendDockIntersectionArea": 0,
+        "dockStageIntersectionArea": 0,
+        "dockStageGap": 10,
+        "requiredDockStageGap": 10,
+        "viewerChromeStageOk": true,
+        "viewerChromeReserve": 44,
+        "viewerChromeActive": true,
+        "viewerChromeOk": true,
+        "resolvedTheme": "light"
+      }
+    ]
+  },
+  "captures": {
+    "status": "not-requested",
+    "screenshots": [],
+    "contactSheet": null
+  },
+  "sidecars": {
+    "receipt": "workflow-cyclone-nest2d.browser-check.json",
+    "files": []
+  }
+}

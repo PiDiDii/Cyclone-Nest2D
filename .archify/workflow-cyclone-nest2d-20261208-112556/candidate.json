@@ -1,0 +1,272 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Luồng xử lý dự án Cyclone Nest2D",
+    "quality_profile": "standard",
+    "output": ".archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html",
+    "repository": {
+      "url": "https://github.com/PiDiDii/Nesting2D.git",
+      "provider": "github",
+      "revision": "1627cbe12074531c62dbc137915e42227ce58967",
+      "link_mode": "web"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": { "label": "Giao diện Desktop" },
+        "backend": { "label": "Điều phối / xử lý" },
+        "database": { "label": "Tệp dự án" },
+        "external": { "label": "Người dùng / tệp trao đổi" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "user", "label": "Người dùng" },
+    { "id": "desktop", "label": "Desktop WPF" },
+    { "id": "files", "label": "Tệp cục bộ" },
+    { "id": "ui_core", "label": "UI Core · điều phối" },
+    { "id": "nest_core", "label": "Core · hình học / nesting" }
+  ],
+  "phases": [
+    { "id": "input", "label": "Dự án & đầu vào", "fromCol": 0, "toCol": 2 },
+    { "id": "prepare", "label": "Chuẩn bị & kiểm tra", "fromCol": 3, "toCol": 3 },
+    { "id": "nest", "label": "Nesting · kết quả & xuất", "fromCol": 4, "toCol": 5, "variant": "emphasis" }
+  ],
+  "mainPath": [
+    "user",
+    "project",
+    "parts",
+    "preflight",
+    "grouping",
+    "nest_service",
+    "nest_engine",
+    "result_check",
+    "result"
+  ],
+  "nodes": [
+    {
+      "id": "user",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Người dùng",
+      "sublabel": "Bắt đầu phiên làm việc"
+    },
+    {
+      "id": "project",
+      "lane": "desktop",
+      "col": 0,
+      "type": "frontend",
+      "label": "Tạo mới / mở dự án",
+      "sublabel": "Workspace mới hoặc .nest2d",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1569, "end_line": 1588, "label": "Tạo dự án" },
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1615, "end_line": 1696, "label": "Mở dự án" },
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 190, "end_line": 253, "label": "Nạp workspace" }
+      ]
+    },
+    {
+      "id": "project_files",
+      "lane": "files",
+      "col": 0,
+      "type": "database",
+      "label": "Workspace đã lưu",
+      "sublabel": ".nest2d · mở dự án / nạp nhóm",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 79, "end_line": 110, "label": "Index dự án" },
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 116, "end_line": 168, "label": "Lưu workspace" },
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 190, "end_line": 253, "label": "Đọc workspace" }
+      ]
+    },
+    {
+      "id": "dxf_source",
+      "lane": "files",
+      "col": 2,
+      "type": "external",
+      "label": "DXF nguồn",
+      "sublabel": "Tệp hình học đầu vào",
+      "sources": [
+        { "path": "src/CycloneNest2D.Core/DxfReader.cs", "line": 76, "end_line": 104, "label": "Đọc DXF và layer" }
+      ]
+    },
+    {
+      "id": "import",
+      "lane": "ui_core",
+      "col": 1,
+      "type": "backend",
+      "label": "Nhập DXF → PartItem",
+      "sublabel": "Đọc hình học, layer, số lượng",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 617, "end_line": 655, "label": "Nhập đường dẫn" },
+        { "path": "src/CycloneNest2D.UI.Core/PartItem.cs", "line": 265, "end_line": 291, "label": "Tạo PartItem từ DXF" },
+        { "path": "src/CycloneNest2D.Core/DxfReader.cs", "line": 76, "end_line": 104, "label": "Đọc và phân loại layer" }
+      ]
+    },
+    {
+      "id": "parts",
+      "lane": "ui_core",
+      "col": 2,
+      "type": "backend",
+      "label": "Danh sách chi tiết",
+      "sublabel": "DXF đã nhập hoặc workspace đã nạp",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 716, "end_line": 740, "label": "Chọn chi tiết chạy" },
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 224, "end_line": 234, "label": "Khôi phục chi tiết DXF" }
+      ]
+    },
+    {
+      "id": "preflight",
+      "lane": "ui_core",
+      "col": 3,
+      "type": "backend",
+      "label": "Preflight",
+      "sublabel": "Contour · vật liệu/độ dày · khổ tấm",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 716, "end_line": 750, "label": "Kiểm tra trước khi chạy" },
+        { "path": "src/CycloneNest2D.UI.Core/NestingOrchestrator.cs", "line": 19, "end_line": 54, "label": "Điều kiện preflight" }
+      ]
+    },
+    {
+      "id": "repair",
+      "lane": "user",
+      "col": 3,
+      "type": "external",
+      "label": "Sửa / bổ sung cấu hình",
+      "sublabel": "Chọn layer, vật liệu hoặc khổ tấm",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 741, "end_line": 747, "label": "Báo preflight issues" },
+        { "path": "src/CycloneNest2D.UI.Core/NestingOrchestrator.cs", "line": 27, "end_line": 52, "label": "Phát hiện thiếu dữ liệu" }
+      ]
+    },
+    {
+      "id": "choose_dxf",
+      "lane": "user",
+      "col": 2,
+      "type": "external",
+      "label": "Chọn DXF",
+      "sublabel": "Tệp đơn hoặc thư mục",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 617, "end_line": 655, "label": "Nhập đường dẫn DXF" }
+      ]
+    },
+    {
+      "id": "grouping",
+      "lane": "ui_core",
+      "col": 4,
+      "type": "backend",
+      "label": "Gom vật liệu / độ dày",
+      "sublabel": "Thử khổ tấm tương ứng",
+      "yOffset": -40,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 775, "end_line": 820, "label": "Chọn nhóm và khổ thử" },
+        { "path": "src/CycloneNest2D.UI.Core/NestingOrchestrator.cs", "line": 10, "end_line": 17, "label": "Nhóm chi tiết hợp lệ" }
+      ]
+    },
+    {
+      "id": "nest_service",
+      "lane": "ui_core",
+      "col": 5,
+      "type": "backend",
+      "label": "NestingService",
+      "sublabel": "Task nền · tiến độ · hủy",
+      "yOffset": 40,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 829, "end_line": 830, "label": "Gọi từng lượt nesting" },
+        { "path": "src/CycloneNest2D.UI.Core/NestingService.cs", "line": 10, "end_line": 24, "label": "Chạy nền và trả kết quả" }
+      ]
+    },
+    {
+      "id": "nest_engine",
+      "lane": "nest_core",
+      "col": 5,
+      "type": "backend",
+      "label": "NestEngine → RasterNester",
+      "sublabel": "Kiểm tra request / contour rồi xếp",
+      "sources": [
+        { "path": "src/CycloneNest2D.Core/NestEngine.cs", "line": 82, "end_line": 122, "label": "Kiểm tra và chạy engine" }
+      ]
+    },
+    {
+      "id": "result_check",
+      "lane": "ui_core",
+      "col": 5,
+      "type": "backend",
+      "label": "Validator.Check",
+      "sublabel": "Kiểm tra kết quả trước khi trả NestRun",
+      "yOffset": -40,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/NestingService.cs", "line": 17, "end_line": 24, "label": "Validate NestResult" }
+      ]
+    },
+    {
+      "id": "result",
+      "lane": "desktop",
+      "col": 5,
+      "type": "frontend",
+      "label": "Kết quả + cảnh báo",
+      "sublabel": "Tấm · chi tiết chưa đặt · lỗi / giới hạn thời gian",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 922, "end_line": 949, "label": "Hiển thị kết quả" },
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1699, "end_line": 1728, "label": "Điều phối lưu" },
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 91, "end_line": 110, "label": "Ghi project index" }
+      ]
+    },
+    {
+      "id": "export",
+      "lane": "desktop",
+      "col": 5,
+      "type": "frontend",
+      "label": "Xuất DXF / PDF",
+      "sublabel": "Ghi tệp sau khi xác minh vị trí",
+      "yOffset": 80,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1533, "end_line": 1564, "label": "Xác minh và điều phối DXF" },
+        { "path": "src/CycloneNest2D.UI.Core/ExportService.cs", "line": 35, "end_line": 53, "label": "Ghi tệp DXF" },
+        { "path": "src/CycloneNest2D.Desktop/PdfReportWriter.cs", "line": 15, "end_line": 50, "label": "Tạo và lưu PDF" }
+      ]
+    },
+    {
+      "id": "saved_project_files",
+      "lane": "files",
+      "col": 5,
+      "type": "database",
+      "label": "Lưu workspace",
+      "sublabel": ".nest2d · dự án",
+      "yOffset": -80,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 91, "end_line": 110, "label": "Ghi project index" },
+        { "path": "src/CycloneNest2D.UI.Core/ProjectStore.cs", "line": 116, "end_line": 168, "label": "Ghi workspace" }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "start-project", "from": "user", "to": "project", "label": "Tạo mới / mở" },
+    { "id": "load-project", "from": "project_files", "to": "project", "label": "Đọc index / workspace", "role": "return" },
+    { "id": "project-parts", "from": "project", "to": "parts", "label": "Nạp dữ liệu hoặc workspace rỗng", "role": "main" },
+    { "id": "choose-input", "from": "user", "to": "choose_dxf", "label": "Nhập chi tiết", "role": "branch" },
+    { "id": "select-dxf", "from": "choose_dxf", "to": "dxf_source", "label": "Chọn tệp / thư mục", "role": "branch" },
+    { "id": "dxf-import", "from": "dxf_source", "to": "import", "label": "Hình học + layer", "route": "drop", "fromSide": "bottom", "toSide": "top" },
+    { "id": "import-parts", "from": "import", "to": "parts", "label": "PartItem + metadata" },
+    { "id": "parts-preflight", "from": "parts", "to": "preflight", "label": "Run nesting" },
+    { "id": "preflight-fix", "from": "preflight", "to": "repair", "label": "Lỗi contour / thiếu vật liệu hoặc khổ", "role": "error" },
+    { "id": "fix-retry", "from": "repair", "to": "preflight", "label": "Chạy kiểm tra lại", "role": "branch" },
+    { "id": "preflight-group", "from": "preflight", "to": "grouping", "label": "Đạt preflight", "role": "main" },
+    { "id": "group-run", "from": "grouping", "to": "nest_service", "label": "Chi tiết theo nhóm / khổ", "role": "main" },
+    { "id": "run-engine", "from": "nest_service", "to": "nest_engine", "label": "Chạy tác vụ nền", "role": "async" },
+    { "id": "engine-check", "from": "nest_engine", "to": "result_check", "label": "NestResult", "role": "return" },
+    { "id": "checked-result", "from": "result_check", "to": "result", "label": "NestRun + validation issues", "role": "main" },
+    { "id": "result-save-files", "from": "result", "to": "saved_project_files", "label": "Khi lưu: workspace rồi project index", "role": "branch" },
+    { "id": "result-export", "from": "result", "to": "export", "label": "Nếu vị trí hợp lệ", "role": "branch", "route": "straight", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Hai đường xuất tệp",
+      "items": [
+        "DXF: MainViewModel → ExportService → DxfWriter; lỗi vị trí sẽ chặn xuất.",
+        "PDF: ReportPreviewWindow → PdfReportWriter; xác minh kết quả trước khi mở báo cáo."
+      ]
+    }
+  ]
+}

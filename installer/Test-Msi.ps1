@@ -63,5 +63,5 @@ foreach ($action in 'AppSearch','CostInitialize','FileCost','CostFinalize') {
 if (!$session.Property('INSTALLFOLDER')) { throw 'No default target directory.' }
 Write-Host "OK: Windows Installer resolved $($session.Property('INSTALLFOLDER'))"
 [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($session)
-
+[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine)
 

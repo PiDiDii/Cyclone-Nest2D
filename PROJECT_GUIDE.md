@@ -1,0 +1,96 @@
+# Kiến trúc Cyclone Nest2D
+
+Mốc rà soát ngày 07/12/2026 là Desktop **1.0.34** (05/12/2026), schema **8**. Xem [báo cáo kiểm tra](PROJECT_AUDIT_2026-12-07.md) để phân biệt chức năng đã kiểm thử và các trường hợp dữ liệu lỗi. Cyclone Nest2D dùng .NET 10. Desktop nhắm `net10.0-windows` và dùng WPF. Core và UI Core chạy độc lập với WPF. Hướng dẫn thao tác và cài đặt nằm trong [README](README.md).
+
+## Cấu trúc dự án
+
+| Thư mục | Trách nhiệm | Điểm vào chính |
+| --- | --- | --- |
+| `src/CycloneNest2D.Core` | Đọc DXF, hình học, thuật toán xếp, kiểm tra và ghi DXF | `DxfReader`, `ShapeOps`, `NestEngine`, `RasterNester`, `Validator`, `DxfExportWriter` |
+| `src/CycloneNest2D.UI.Core` | Điều phối nghiệp vụ, dữ liệu dự án, thiết lập, trạng thái bản xếp và preview scene | `MainViewModel`, `PartItem`, `NestingOrchestrator`, `ManualPlacementService`, `ProjectStore`, `ExportCoordinator` |
+| `src/CycloneNest2D.Desktop` | Khởi động WPF, XAML, vẽ preview, thao tác chuột/phím, hộp thoại, báo cáo PDFsharp | `App`, `MainWindow`, `SheetView`, `WpfDialogService`, `DxfExportDialog`, `NestingReportBuilder`, `PdfReportWriter` |
+| `tests/CycloneNest2D.Tests` | Hồi quy DXF, hình học, nesting, validation và DXF xuất | xUnit |
+| `tests/CycloneNest2D.UI.Tests` | Hồi quy nghiệp vụ, migration, cấu hình, preview scene và kiểm tra tĩnh XAML | xUnit, `Category=EndToEnd` và `Domain=XamlRegression` |
+| `tests/CycloneNest2D.Performance` | Đo hiệu năng và chất lượng nesting trên dữ liệu tổng hợp hoặc DXF | Console benchmark, JSON/CSV |
+| `installer` | Đóng gói ứng dụng tự chứa runtime cho Windows x64 | `Build-Msi.ps1`, `Product.ps1`, `Dialogs.ps1` |
+| `.github/workflows` | Kiểm tra tự động và lưu artifact | `ci.yml` |
+| `dxf test` | DXF tùy chọn, không có trong bản sao rà soát | Nhập bằng tab **Chi tiết** hoặc benchmark |
+
+Phụ thuộc chính đi theo chiều `Desktop → UI.Core → Core`. UI Core nhận `IDialogService` để workflow có thể được kiểm tra với hộp thoại giả lập. `Preview UI.cmd` và `Package Project.cmd` chạy từ thư mục gốc. `artifacts` chứa đầu ra biên dịch, gói cài và kết quả đo.
+
+Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `DesignSystem.Dark.xaml` thay các màu khi người dùng chuyển sang chế độ tối. `ThemePalette` cung cấp cọ cho các bản xem trước tự vẽ. `UiMotion` dùng hiệu ứng ngắn khi chuyển tab, mở hộp thoại hoặc hiện thông báo và đọc tùy chọn hiệu ứng của Windows. `SheetView` lấy nét Mark đã chuyển sang tọa độ tấm từ `PreviewPart.Marks` để vẽ nét đứt trong bản xem trước.
+
+## Nhập DXF và trạng thái layer
+
+`PartManagementService` điều phối nhập file, thư mục và metadata tên. Các trường `T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN` và `_norot` được tách trong `DxfReader`. Catalog trong `NestSettings.SheetPresets` là nguồn đối chiếu vật liệu, độ dày và khổ.
+
+`CombinedDrawing` gom các cụm chữ và hình theo tọa độ của bản vẽ tổng. `CombinedDrawingWindow` cho người dùng sửa nhãn và liên kết. Sau khi xác nhận, `PartManagementService.ExtractDrawing` dùng netDxf (MIT) ghi tài liệu CAD chỉnh sửa được cho từng hình theo đơn vị mm, ghi dưới `<tên dự án>.data/DXF/<GUID>/`, giữ layer nguồn rồi nạp thành `PartItem` và dò khổ tấm.
+
+`DxfReader` đọc LINE, CIRCLE, ARC, LWPOLYLINE (gồm bulge), POLYLINE, ELLIPSE, SPLINE, INSERT, TEXT và MTEXT. Ellipse và spline được xấp xỉ thành đoạn thẳng. INSERT mở rộng block với phép biến đổi và kế thừa layer. Hình học được đưa về mm và dời gốc theo hộp bao Cut. Với file Inventor có layer `OUTER_PROFILE`, lớp đó quyết định khung kích thước nếu ở trạng thái Cut.
+
+`PartItem` giữ trạng thái riêng cho mỗi layer và tải lại từ cùng DXF khi trạng thái đổi. `DxfShape.Segments` chứa đường Cut. `MarkSegments` và `MarkTexts` giữ Attach theo cùng gốc tọa độ. `ShapeOps.Rotate`, `ShapeOps.MirrorHorizontal` và phép đặt theo `Placement` biến đổi đường khắc đồng bộ với đường cắt. Nesting, va chạm, hit-test, diện tích và preview dùng để dựng PDF chỉ lấy biên Cut. Văn bản nguồn có anchor trong biên bao và layer Attach được xuất cùng dấu khắc DXF.
+
+| Giới hạn DXF ASCII | Mức |
+| --- | --- |
+| Dung lượng | 32 MiB |
+| Dòng / cặp group code | 1.200.000 / 500.000 |
+| Entity sau mở rộng / instance INSERT | 250.000 / 50.000 |
+| Điểm polyline | 50.000 |
+| Điểm điều khiển spline / bậc / knot | 4.096 / 16 / 4.113 |
+| Đoạn xấp xỉ ellipse | 100.000 |
+
+DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được nhưng bộ lọc mặc định loại hết lớp hình học, ứng dụng vẫn liệt kê lớp để người dùng chỉ định Cut. **Quét lại DXF** đối chiếu SHA-256 trên mọi nhóm trong dự án, chỉ dựng lại hình học cho nguồn đã đổi hoặc thiếu dấu kiểm tra và giữ lựa chọn theo tên layer còn tồn tại.
+
+## Từ danh sách chi tiết đến bản xếp
+
+1. `MainViewModel` lấy các dòng được chọn và số lượng còn thiếu. Preflight kiểm tra biên dạng, vật liệu, độ dày, khổ tấm, lề và thiết lập. Các dòng phù hợp được nhóm theo vật liệu và độ dày. Những tấm đặt tự động được thêm sau các tấm đã xếp.
+2. `NestingOrchestrator` điều phối thử các khổ tấm. `NestingService` chạy engine ở tác vụ nền, báo tiến độ, hỗ trợ hủy và kiểm tra kết quả bằng `Validator`.
+3. `ShapeOps` nối đoạn thành loop với dung sai nối 0,02 mm và sai số dây cung 0,05 mm. Quy tắc chẵn/lẻ xác định lỗ và diện tích vật liệu. Contour DXF không đáng tin cậy bị từ chối ở bước kiểm tra.
+4. `RasterNester` dùng mặt nạ raster để sinh ứng viên rồi xác minh bằng contour thật. Heuristic thử các thứ tự chi tiết và biến thể xoay trong ngân sách của chế độ Nhanh, Cân bằng hoặc Chất lượng. Mỗi lượt hỗ trợ tối đa 250.000 bản sao. Raster giới hạn 8.192 ô mỗi chiều và 16.777.216 ô tổng. Với contour thật, ngưỡng khe hở xác minh là `max(0, Spacing - 0,1 mm)`. Cặp chữ nhật thuần dùng spacing chính xác.
+5. `NestResult` chứa các tấm và bản sao đã đặt. `NestingPatternGrouping` nhóm theo vật liệu, độ dày, khổ và bố trí, bao gồm hình học khắc. Số lượng đã xếp được đếm từ các placement trên mọi tấm của workspace. Mã mẫu tăng theo các nhóm trong một dự án.
+
+### Chọn khổ và giới hạn của engine
+
+- Với nhiều khổ phù hợp, `MainViewModel` chia thời gian còn lại cho các lượt thử. Trên tấm đầu mỗi phương án, số bản đặt được có ưu tiên cao nhất, sau đó đến hiệu suất rồi diện tích tấm nhỏ hơn. Khi có nhiều khổ, chỉ tấm đầu của phương án thắng được áp dụng trước lượt thử mới. Với một khổ, có thể nhận nhiều tấm trong giới hạn còn lại. Cách chọn cục bộ này chưa bảo đảm tối thiểu tổng diện tích hoặc giá thành.
+- `NestSettings.ToOptions` truyền hướng, xoay, xếp vào lỗ, thời gian, mục tiêu và chế độ. `UsePortfolio` mặc định tắt. Nhánh thử nghiệm trong `NestingPortfolio.cs` tạo tùy chọn riêng cho mỗi chiến lược. Cần bảo toàn khóa xoay và cách tính số bản còn thiếu trước khi bật cho Desktop.
+- `Validator.Check` lấy lề và khe từ đối số `SheetDefinition`. Khi các tấm dùng thiết lập khác nhau, `ExportCoordinator.ValidateResult` gọi riêng cho từng tấm với định nghĩa tương ứng. Kiểm tra hình học hiện chưa kiểm tra đầy đủ quan hệ giữa bản sao đã lưu và dữ liệu đơn hàng.
+
+### Chỉnh bản xếp và lịch sử
+
+`SheetView` chuyển chuột/phím thành tọa độ và thao tác. Với phím mũi tên, `ManualPlacementService` dùng `PlacementSweep` kiểm tra vùng các đường biên đi qua khi tịnh tiến. Khi một chi tiết trong nhóm gặp vật cản, cả nhóm dừng cùng lúc. `Validator.CheckPlacement` kiểm tra lại vị trí cuối trước khi ghi. Kéo thả chỉ ghi vị trí hợp lệ. Ctrl + mũi tên lặp cả nhóm theo khoảng cách giữa các chi tiết, kiểm tra quãng trượt và số lượng còn lại, rồi ghi chung một bước hoàn tác. Xoay và lật vẫn đánh dấu vị trí cần chỉnh tiếp. `Validator` chạy lại trước xuất. Chỉnh sửa đánh dấu tấm tương ứng qua `SheetResult.IsModified`.
+
+`MainViewModel.NestingHistory.cs` lưu tối đa 30 bước undo/redo bằng snapshot của bản xếp, vị trí, tấm và placement được chọn, cờ chỉnh sửa và lỗi vị trí. Lịch sử chỉ ở trong phiên của nhóm đang làm việc. Việc đổi nhóm/dự án, đổi dữ liệu chi tiết hay thêm kết quả nesting tự động bắt đầu lịch sử mới. Lưu dự án giữ bố trí hiện tại.
+
+Khi xóa dòng hoặc đổi thuộc tính đã ảnh hưởng đến bản xếp, ViewModel tìm mọi bản sao, liệt kê tên mẫu/tấm và gỡ các bản sao đó sau khi xác nhận. Vị trí của các chi tiết còn lại được giữ. Đổi số lượng chấp nhận tổng mới từ số đã xếp trở lên. `IsStale` báo dữ liệu chi tiết cần đồng bộ, chẳng hạn DXF nguồn thiếu khi mở dự án. Tấm đã chỉnh sửa vẫn có thể xuất sau xác nhận nếu vượt qua kiểm tra hình học.
+
+Mỗi tấm giữ lề và khe hở lúc tạo. Preview, chỉnh vị trí, xác minh trước xuất và số liệu PDF dùng thông số của tấm tương ứng. Lượt xếp tiếp theo dùng thiết lập hiện tại cho các tấm mới. Khi thêm tấm thủ công, `NestingOrchestrator` lọc danh mục theo vật liệu, độ dày, kích thước và khả năng xoay của những chi tiết còn cần xếp.
+
+## Dự án, cấu hình và dữ liệu trên máy
+
+- File `.nest2d` cấp dự án là chỉ mục JSON giữ ID, tên, đường dẫn tương đối và số liệu tóm tắt của các nhóm. Thư mục `<tên dự án>.data` giữ workspace độc lập. DXF nguồn vẫn là file ngoài.
+- Workspace giữ danh sách chi tiết, thiết lập, kết quả, thông tin lần nesting và cờ theo tấm. Schema **8** thêm tỷ lệ kích thước phụ của mẫu hình thang và vành khuyên. `ProjectFormatMigrator` đọc schema 1–8. Khi đọc file cũ, các tấm dùng lề và khe hở của bản xếp đã lưu và trạng thái cũ được xác định lại từ dữ liệu chi tiết. Danh sách layer bật ở file đời cũ được hiểu là Cut. Cờ chỉnh sửa cấp workspace ở các phiên bản cũ được áp dụng cho tất cả tấm hiện có khi di chuyển dữ liệu.
+- `ProjectStore` ghi JSON qua file tạm rồi thay file đích. Khi nguồn DXF thiếu hoặc lỗi, thông tin lỗi được đưa vào báo cáo mở dự án. Khi mở chỉ mục, ứng dụng thử từng nhóm hiện hữu tới khi mở được nhóm đầu tiên. Nhóm có số liệu tổng hợp lưu sẵn có thể chưa được nạp đầy đủ lúc này. Nếu không có nhóm nào mở được, phải xem thông báo và khôi phục trước khi sửa.
+- Dữ liệu cá nhân của ứng dụng nằm trong `%APPDATA%\Nesting2D`, gồm `settings.json`, `project-history.json` `notification-history.json`, `theme.txt`, `part-grid-alignment.json`, `report-preview.json` và `startup-error.log` khi có lỗi khởi động hoặc lỗi WPF chưa được xử lý.
+
+- Khi lưu dự án, `PrepareSave` tạo đường dẫn nhóm từ SHA-256 của ID và số thứ tự, tránh file mà chỉ mục đích đang dùng. Ứng dụng ghi nhóm trước, thay chỉ mục sau và giữ khóa `.saving` trong lúc ghi. Hai phiên mở trước rồi lưu nối tiếp vẫn có thể xung đột. `CopyWorkspace` tính lại đường dẫn tương đối của DXF, không sao chép nội dung DXF.
+- Khi quét nguồn, dữ liệu của nhóm đang mở được thay trong bộ nhớ. Với nhóm khác, `SaveRescannedWorkspace` đối chiếu nội dung cũ rồi ghi trực tiếp từng file con. Đây là điểm ghi riêng, nằm ngoài lần lưu chỉ mục thông thường.
+
+## Đường đi xuất
+
+`MainViewModel.ExportDxf` chọn phạm vi vật liệu và độ dày, xác minh nguồn/placement và cảnh báo theo các tấm đã chỉnh sửa. `ExportCoordinator` gọi `ExportService` để ghi từng mẫu theo tên dạng `0001-ZAM 1.2-1.dxf`. `DxfExportWriter` ghi DXF theo mm với phiên bản được chọn (R12, 2000, 2007, 2010 hoặc 2018). Cut và Mark có tên người dùng đặt, phân biệt theo vai trò. Layer chuẩn `0` phục vụ cấu trúc DXF và block. Nội dung gia công nằm trong hai layer đã đặt. Tùy chọn xóa cạnh chung áp dụng lên hình học Cut. Khi ghi DXF gộp có nhãn mẫu, writer tạo thêm layer chú thích `NEST_INFO` và nối dấu gạch dưới nếu tên trùng. Khi gộp theo vật liệu, nhiều độ dày có thể nằm trong cùng file. Lô nhiều mẫu riêng hoặc xuất theo vật liệu được tạo trong thư mục tạm rồi đổi tên thành `Nest-…`. File đơn được ghi tạm trước khi chuyển tới đích.
+
+`NestingReportBuilder` tạo báo cáo theo vật liệu và độ dày. `ReportPreviewWindow` và `PdfReportWriter` dùng khung tấm, sơ đồ Cut, nhãn tùy chọn, số lượng tấm và danh mục chi tiết. Lỗi va chạm hoặc vượt mép vẫn chặn xuất. Xác nhận chỉnh sửa áp dụng khi phạm vi xuất có tấm mang cờ `IsModified`.
+
+## Biên dịch và xác minh
+
+```powershell
+dotnet build CycloneNest2D.sln -c Release
+dotnet test CycloneNest2D.sln -c Release --filter 'Domain!=XamlRegression'
+dotnet test tests/CycloneNest2D.UI.Tests -c Release --filter 'Category=EndToEnd'
+dotnet format CycloneNest2D.sln --verify-no-changes --no-restore
+dotnet run --project tests/CycloneNest2D.Performance -c Release -- --quick --repeat 3 --max-seconds 1.5 --output artifacts/performance/quick
+```
+
+GitHub Actions cấu hình kiểm thử Core/UI Core trên Ubuntu và Windows. Job Desktop trên Windows kiểm tra format, build WPF và publish win-x64 framework-dependent kèm manifest SHA-256. Job Performance lưu kết quả JSON/CSV. Bộ cài self-contained được [tạo bằng Windows Installer và MakeCAB](installer/README.md) từ script ở gốc. CI hiện chưa tạo và cài thử MSI.
+
+Kiểm thử đọc lại DXF xác nhận nội dung mà parser nội bộ đọc được. Nghiệm thu cửa sổ WPF, bố trí trên màn hình và cách CAM đích ánh xạ Cut/Mark cần thực hiện trên máy sử dụng. Xem [quy tắc phát triển](DEVELOPMENT_RULES.md) và [checklist phát hành](PRODUCTION_RELEASE_CHECKLIST.md).

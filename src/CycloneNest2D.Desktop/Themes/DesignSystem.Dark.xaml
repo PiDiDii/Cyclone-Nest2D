@@ -1,0 +1,100 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- ========== COLOR TOKENS (Dark Theme) ========== -->
+  <Color x:Key="PrimaryColor">#3858DE</Color>
+  <Color x:Key="PrimaryDarkColor">#A6B9FF</Color>
+  <Color x:Key="PrimaryLightColor">#748EEB</Color>
+  <Color x:Key="AccentColor">#A6B9FF</Color>
+  <Color x:Key="BgColor">#121923</Color>
+  <Color x:Key="SurfaceColor">#202B39</Color>
+  <Color x:Key="BorderColor">#2B3A56</Color>
+  <Color x:Key="BorderHoverColor">#52688F</Color>
+  <Color x:Key="TextPrimaryColor">#F0F4FF</Color>
+  <Color x:Key="TextSecondaryColor">#C1CFDE</Color>
+  <Color x:Key="TextMutedColor">#AFC0DF</Color>
+  <Color x:Key="SidebarBgColor">#19222E</Color>
+  <Color x:Key="SidebarActiveBgColor">#253A68</Color>
+  <Color x:Key="DangerColor">#FF9AB1</Color>
+  <Color x:Key="SuccessColor">#73E2C2</Color>
+  <Color x:Key="WarningColor">#FFC782</Color>
+
+  <!-- Core semantic brushes -->
+  <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+  <SolidColorBrush x:Key="PrimaryDarkBrush" Color="{StaticResource PrimaryDarkColor}"/>
+  <SolidColorBrush x:Key="PrimaryLightBrush" Color="{StaticResource PrimaryLightColor}"/>
+  <SolidColorBrush x:Key="OnPrimaryBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
+  <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}"/>
+  <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+  <SolidColorBrush x:Key="AppBorderBrush" Color="{StaticResource BorderColor}"/>
+  <SolidColorBrush x:Key="BorderHoverBrush" Color="{StaticResource BorderHoverColor}"/>
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
+  <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}"/>
+  <SolidColorBrush x:Key="SidebarBgBrush" Color="{StaticResource SidebarBgColor}"/>
+  <SolidColorBrush x:Key="SidebarActiveBgBrush" Color="{StaticResource SidebarActiveBgColor}"/>
+  <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
+  <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
+  <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
+
+  <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#2848CA"/>
+  <SolidColorBrush x:Key="SuccessTintBrush" Color="#194741"/>
+  <SolidColorBrush x:Key="SuccessTextBrush" Color="#9DF3D9"/>
+  <SolidColorBrush x:Key="VioletTintBrush" Color="#382D58"/>
+  <SolidColorBrush x:Key="VioletTextBrush" Color="#D9CBFF"/>
+  <SolidColorBrush x:Key="InfoTintBrush" Color="#203C4C"/>
+  <SolidColorBrush x:Key="InfoTextBrush" Color="#A9DDED"/>
+  <SolidColorBrush x:Key="OnSuccessBrush" Color="#112A26"/>
+  <SolidColorBrush x:Key="MarkStrokeBrush" Color="#F5C477"/>
+
+  <!-- Extended UI state brushes (Dark overrides) -->
+  <SolidColorBrush x:Key="IconStrokeBrush" Color="#AFBFDD"/>
+  <SolidColorBrush x:Key="IconFillBrush" Color="#AFBFDD"/>
+  <SolidColorBrush x:Key="CardBgBrush" Color="#202B39"/>
+  <SolidColorBrush x:Key="CardBgAltBrush" Color="#25303F"/>
+  <SolidColorBrush x:Key="CardBgHoverBrush" Color="#2C3A4C"/>
+  <SolidColorBrush x:Key="PartListBorderBrush" Color="#344662"/>
+  <SolidColorBrush x:Key="PartSelectionBgBrush" Color="#304572"/>
+  <SolidColorBrush x:Key="PartSelectionTextBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="PartSelectionBorderBrush" Color="#809BFF"/>
+  <SolidColorBrush x:Key="AccentTintBrush" Color="#263A65"/>
+  <SolidColorBrush x:Key="AccentTintAltBrush" Color="#202F4F"/>
+  <SolidColorBrush x:Key="WindowBtnHoverBrush" Color="#233452"/>
+  <SolidColorBrush x:Key="WindowBtnPressedBrush" Color="#2D4266"/>
+  <SolidColorBrush x:Key="OverlayBgBrush" Color="#C90A1220"/>
+  <SolidColorBrush x:Key="OverlayCardBrush" Color="#1C2A42"/>
+  <SolidColorBrush x:Key="FieldBgBrush" Color="#141F32"/>
+  <SolidColorBrush x:Key="ProgressTrackBrush" Color="#2A3853"/>
+  <SolidColorBrush x:Key="WarningBadgeBgBrush" Color="#422C1C"/>
+  <SolidColorBrush x:Key="WarningBadgeBorderBrush" Color="#765131"/>
+  <SolidColorBrush x:Key="WarningBadgeTextBrush" Color="#FFD39F"/>
+  <SolidColorBrush x:Key="StaleBadgeBgBrush" Color="#422C1C"/>
+  <SolidColorBrush x:Key="StaleBadgeTextBrush" Color="#FFD39F"/>
+  <SolidColorBrush x:Key="SelectedErrorBgBrush" Color="#673C55"/>
+  <SolidColorBrush x:Key="DangerBtnBgBrush" Color="#38243B"/>
+  <SolidColorBrush x:Key="DangerBtnBorderBrush" Color="#7D465F"/>
+  <SolidColorBrush x:Key="DangerTextBrush" Color="#FFB0C1"/>
+  <SolidColorBrush x:Key="CanvasGridMinorBrush" Color="#155C789C"/>
+  <SolidColorBrush x:Key="CanvasGridMajorBrush" Color="#385C789C"/>
+
+
+  <!-- ===== Token bổ sung: thanh trên, thanh công cụ, canvas ===== -->
+  <SolidColorBrush x:Key="TopBarBgBrush" Color="#172134"/>
+  <SolidColorBrush x:Key="ToolbarBgBrush" Color="#202B39"/>
+  <SolidColorBrush x:Key="CanvasBgBrush" Color="#111C2D"/>
+  <SolidColorBrush x:Key="SheetFillBrush" Color="#1B2940"/>
+  <SolidColorBrush x:Key="SheetBorderBrush" Color="#849CC3"/>
+  <SolidColorBrush x:Key="PartOutlineBrush" Color="#C1D5F8"/>
+  <SolidColorBrush x:Key="CanvasTextBrush" Color="#B5C8EE"/>
+  <SolidColorBrush x:Key="ThumbBgBrush" Color="#142035"/>
+  <LinearGradientBrush x:Key="ProjectHeroBgBrush" StartPoint="0,0" EndPoint="1,0.35">
+    <GradientStop Color="#172848" Offset="0"/>
+    <GradientStop Color="#203F8A" Offset="0.72"/>
+    <GradientStop Color="#22407B" Offset="1"/>
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="ProjectHeroTextBrush" Color="#F2F7FA"/>
+  <SolidColorBrush x:Key="ProjectHeroMutedBrush" Color="#DCE7FF"/>
+  <SolidColorBrush x:Key="ProjectHeroChipBrush" Color="#1D504C"/>
+
+</ResourceDictionary>

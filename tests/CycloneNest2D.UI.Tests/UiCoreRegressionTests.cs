@@ -114,6 +114,34 @@ public sealed class UiCoreRegressionTests
     }
 
     [Fact]
+    public void DeletingPlacementRefreshesRemainingPartsList()
+    {
+        var settings = new NestSettings { SheetWidth = 100, SheetHeight = 80, Margin = 5, Spacing = 3 };
+        var preset = new SheetPreset("SS400", 100, 80, "SS400", 2);
+        settings.SheetPresets.Clear();
+        settings.SheetPresets.Add(preset);
+        var vm = new MainViewModel(new FakeDialogs(), settings);
+        var part = PartItem.NewRect("Manual", 20, 20, 1);
+        part.AssignPreset(preset);
+        vm.Parts.Add(part);
+
+        Assert.True(vm.TryPlaceManually(part, 40, 30));
+        Assert.Empty(vm.PartGroups);
+        bool partGroupsChanged = false;
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(vm.PartGroups)) partGroupsChanged = true;
+        };
+        vm.SetSelectedPlacements(new[] { 0 });
+
+        Assert.Equal(1, vm.DeleteSelectedPlacements());
+
+        Assert.True(partGroupsChanged);
+        Assert.Same(part, Assert.Single(Assert.Single(vm.PartGroups).Parts));
+        Assert.Equal(1, part.RemainingQuantity);
+    }
+
+    [Fact]
     [Trait("Domain", "ManualPlacement")]
     public void DragMove_RejectsInvalidPosition()
     {
@@ -1319,7 +1347,7 @@ public sealed class UiCoreRegressionTests
                   partAlignmentCode.Contains("Normalize(alignment)", StringComparison.Ordinal) &&
                   mainWindowCode.Contains("PartColumnAlignment_Click", StringComparison.Ordinal),
                 "không tự đo cột; menu căn tiêu đề/nội dung chỉ có trái/giữa và lưu thiết lập");
-            Check(desktopProject.Contains("<Version>1.0.35</Version>", StringComparison.Ordinal) &&
+            Check(desktopProject.Contains("<Version>1.0.44</Version>", StringComparison.Ordinal) &&
                   desktopProject.Contains("<ReleaseDate>08/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
             var presetColumns = presetsGrid.Descendants(wpf + "DataGridTextColumn").ToArray();

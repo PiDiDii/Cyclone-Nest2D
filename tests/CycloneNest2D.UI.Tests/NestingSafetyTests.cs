@@ -48,6 +48,71 @@ public sealed class NestingSafetyTests : IDisposable
     }
 
     [Fact]
+    public async Task AutoNestPlacesOnePointFiveMillimeterPartsOnMatchingStock()
+    {
+        var settings = new NestSettings { Margin = 5, Spacing = 3, MaxSeconds = 3 };
+        settings.SheetPresets.Clear();
+        var stock = new SheetPreset("ZAM 1.5", 3000, 1219, "ZAM", 1.5);
+        settings.SheetPresets.Add(stock);
+        var vm = new MainViewModel(new FakeDialogs(), settings);
+        var part = PartItem.NewRect("ZAM bracket", 400, 300, 2);
+        part.AssignPreset(stock);
+        vm.Parts.Add(part);
+
+        await vm.RunSelectedAsync([part], () => true);
+
+        Assert.Equal(2, part.PlacedQuantity);
+        Assert.NotEmpty(vm.Sheets);
+        Assert.All(vm.Sheets, sheet =>
+        {
+            Assert.Equal("ZAM", sheet.Material);
+            Assert.Equal(1.5, sheet.Thickness);
+            Assert.NotEmpty(sheet.Sheet.Placements);
+        });
+        Assert.DoesNotContain(vm.Messages, message => message.StartsWith("Chưa đặt được:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AppendingAutomaticNestingRemovesEmptyCarryOverSheetsAndKeepsPlacements()
+    {
+        var settings = new NestSettings
+        {
+            SheetWidth = 100, SheetHeight = 100, Margin = 0, Spacing = 0,
+            SearchMode = NestSearchMode.Fast, MaxSeconds = 5
+        };
+        settings.SheetPresets.Clear();
+        var stock = new SheetPreset("Steel", 100, 100, "SS400", 2);
+        var otherStock = new SheetPreset("Zinc", 100, 100, "ZAM", 1.5);
+        settings.SheetPresets.Add(stock);
+        settings.SheetPresets.Add(otherStock);
+        var vm = new MainViewModel(new FakeDialogs(), settings);
+        var part = PartItem.NewRect("Bracket", 90, 90, 3, false);
+        part.AssignPreset(stock);
+        vm.Parts.Add(part);
+
+        Assert.True(vm.TryPlaceManually(part, 50, 50));
+        var existingSheet = Assert.Single(vm.Result!.Sheets);
+        var existingPlacement = Assert.Single(existingSheet.Placements);
+        Assert.True(vm.AddManualSheet());
+        Assert.Empty(Assert.Single(vm.Result.Sheets.Skip(1)).Placements);
+        Assert.True(vm.AddManualSheet(otherStock));
+        var unrelatedEmptySheet = Assert.Single(vm.Result.Sheets.Skip(2));
+
+        await vm.RunSelectedAsync([part], () => true);
+
+        Assert.DoesNotContain(vm.Result!.Sheets, sheet =>
+            sheet.Placements.Count == 0 && sheet.Material == stock.Material && sheet.Thickness == stock.Thickness);
+        Assert.Contains(unrelatedEmptySheet, vm.Result.Sheets);
+        Assert.Same(existingSheet, vm.Result.Sheets[0]);
+        Assert.Equal(existingPlacement, Assert.Single(existingSheet.Placements));
+        Assert.Equal(3, part.PlacedQuantity);
+        Assert.Equal(3, vm.Result.Sheets.Sum(sheet => sheet.Placements.Count));
+        Assert.Equal(vm.Result.Sheets.Count, vm.Sheets.Count);
+        Assert.All(vm.SheetGroups.Where(group => group.Material == stock.Material).SelectMany(group => group.Patterns),
+            pattern => Assert.All(pattern.Sheets, sheet => Assert.NotEmpty(sheet.Sheet.Placements)));
+    }
+
+    [Fact]
     public void ChangedNestingSettingsPreserveExistingSheetsAndTheirExportRulesAfterReopen()
     {
         var (vm, _, _) = CreateProject();

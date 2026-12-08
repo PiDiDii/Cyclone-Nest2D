@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.35** (08/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10; Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác; [sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.44** (08/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10; Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác; [sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
@@ -33,7 +33,7 @@ Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclon
 
 `PartManagementService` điều phối nhập file, thư mục và metadata tên. Các trường `T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN` và `_norot` được tách trong `DxfReader`. Catalog trong `NestSettings.SheetPresets` là nguồn đối chiếu vật liệu, độ dày và khổ.
 
-`CombinedDrawing` gom các cụm chữ và hình theo tọa độ của bản vẽ tổng. `CombinedDrawingWindow` cho người dùng sửa nhãn và liên kết. Sau khi xác nhận, `PartManagementService.ExtractDrawing` dùng netDxf (MIT) ghi tài liệu CAD chỉnh sửa được cho từng hình theo đơn vị mm, ghi dưới `<tên dự án>.data/DXF/<GUID>/`, giữ layer nguồn rồi nạp thành `PartItem` và dò khổ tấm.
+`CombinedDrawing` chỉ nhận metadata trên `DXF_INFO` xanh lá, gom chữ và hình theo tọa độ bản vẽ tổng, đồng thời đưa thiếu/sai mã khắc, màu layer và vị trí khắc thành cảnh báo không chặn nhập. Contour khép kín vẫn được kiểm tra; các nhánh hở phụ được bỏ qua khi có thể khôi phục biên ngoài tin cậy. `CombinedDrawingWindow` cho người dùng sửa nhãn, liên kết và xem cảnh báo. Sau khi xác nhận, `PartManagementService.ExtractDrawing` dùng netDxf (MIT) ghi tài liệu CAD chỉnh sửa được cho từng hình theo đơn vị mm, ghi dưới `<tên dự án>.data/DXF/<GUID>/`, giữ layer nguồn và mã khắc rồi nạp thành `PartItem` và dò khổ tấm.
 
 `DxfReader` đọc LINE, CIRCLE, ARC, LWPOLYLINE (gồm bulge), POLYLINE, ELLIPSE, SPLINE, INSERT, TEXT và MTEXT. Ellipse và spline được xấp xỉ thành đoạn thẳng. INSERT mở rộng block với phép biến đổi và kế thừa layer. Hình học được đưa về mm và dời gốc theo hộp bao Cut. Với file Inventor có layer `OUTER_PROFILE`, lớp đó quyết định khung kích thước nếu ở trạng thái Cut.
 

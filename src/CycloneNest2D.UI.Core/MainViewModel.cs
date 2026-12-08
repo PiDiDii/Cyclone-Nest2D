@@ -1157,10 +1157,15 @@ public sealed partial class MainViewModel : ObservableObject
         var progressClock = RefreshProgressClockAsync(wallClock);
         try
         {
+            var groups = usable.GroupBy(p => (Material: MaterialKey(p.Material), Thickness: Math.Round(p.Thickness, 4)))
+                .OrderBy(g => g.Key.Material).ThenBy(g => g.Key.Thickness).ToList();
+            var processedGroups = groups.Select(group => group.Key).ToHashSet();
             var combined = new NestResult { Strategy = "Nesting theo vật liệu và độ dày" };
             if (previous != null)
             {
-                combined.Sheets.AddRange(previous.Sheets);
+                combined.Sheets.AddRange(previous.Sheets.Where(sheet =>
+                    sheet.Placements.Count > 0 ||
+                    !processedGroups.Contains((MaterialKey(sheet.Material), Math.Round(sheet.Thickness, 4)))));
                 combined.Notes.AddRange(previous.Notes);
             }
             var previousInstances = combined.Sheets.SelectMany(sheet => sheet.Placements)
@@ -1168,8 +1173,6 @@ public sealed partial class MainViewModel : ObservableObject
                 .ToDictionary(group => group.Key, group => group.Max(placement => placement.Instance), StringComparer.OrdinalIgnoreCase);
             long completedPlacements = 0;
             var errors = new List<string>();
-            var groups = usable.GroupBy(p => (Material: MaterialKey(p.Material), Thickness: Math.Round(p.Thickness, 4)))
-                .OrderBy(g => g.Key.Material).ThenBy(g => g.Key.Thickness).ToList();
             int nextSheetIndex = combined.Sheets.Count == 0 ? 1 : combined.Sheets.Max(sheet => sheet.Index) + 1;
             bool cancelled = false;
             bool timeLimitReached = false;
@@ -1314,7 +1317,7 @@ public sealed partial class MainViewModel : ObservableObject
             _workspaceNestSeconds += wallClock.Elapsed.TotalSeconds;
             LastNestAt = DateTime.Now;
             var run = new NestRun(combined, Settings.ToSheet(), errors, cancelled, wallClock.Elapsed, timeLimitReached);
-            ShowResult(run, previous, append);
+            ShowResult(run, previous, append, processedGroups);
             UpdateActiveGroupSummary();
             lock (_progressSync)
             {
@@ -1335,13 +1338,22 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static string MaterialKey(string? material) => (material ?? "").Trim().ToUpperInvariant();
 
-    private void ShowResult(NestRun run, NestResult? previous, bool append)
+    private void ShowResult(
+        NestRun run,
+        NestResult? previous,
+        bool append,
+        IReadOnlySet<(string Material, double Thickness)> processedGroups)
     {
         var r = run.Result;
-        int priorSheetCount = previous?.Sheets.Count ?? 0;
+        var selectedSheetBeforeRun = SelectedSheet;
+        bool IsPreservedSheet(SheetResult sheet) =>
+            sheet.Placements.Count > 0 ||
+            !processedGroups.Contains((MaterialKey(sheet.Material), Math.Round(sheet.Thickness, 4)));
+        int priorSheetCount = previous?.Sheets.Count(IsPreservedSheet) ?? 0;
+        bool removedEmptySheets = previous != null && priorSheetCount != previous.Sheets.Count;
         int addedSheets = r.Sheets.Count - priorSheetCount;
         var batchUnplaced = r.Unplaced.ToArray();
-        if (previous == null || addedSheets > 0)
+        if (previous == null || addedSheets > 0 || removedEmptySheets)
         {
             ResetNestingHistory();
             IsProjectDirty = true;
@@ -1355,11 +1367,24 @@ public sealed partial class MainViewModel : ObservableObject
             }
             Result = r;
             IsStale = false;
+            if (removedEmptySheets)
+            {
+                foreach (var emptySheet in previous!.Sheets.Where(sheet =>
+                             sheet.Placements.Count == 0 &&
+                             processedGroups.Contains((MaterialKey(sheet.Material), Math.Round(sheet.Thickness, 4)))))
+                {
+                    var item = Sheets.FirstOrDefault(sheet => ReferenceEquals(sheet.Sheet, emptySheet));
+                    if (item != null) Sheets.Remove(item);
+                }
+            }
             foreach (var sheet in r.Sheets.Skip(priorSheetCount)) Sheets.Add(new SheetItem(sheet));
             RefreshSheetGroups();
             if (append) UpdateUnplacedFromRemaining();
             Summary = ReportBuilder.Summary(r, _resultSheet ?? run.Sheet);
-            SelectedSheet = addedSheets > 0 ? Sheets[priorSheetCount] : null;
+            SelectedSheet = addedSheets > 0
+                ? Sheets[priorSheetCount]
+                : Sheets.FirstOrDefault(sheet => ReferenceEquals(sheet, selectedSheetBeforeRun))
+                    ?? Sheets.FirstOrDefault();
             if (Sheets.Count == 0) Scene = PreviewScene.Empty(run.Sheet);
             ResetViewRequested?.Invoke();
         }
@@ -1642,6 +1667,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (_manualPlacementErrors.TryGetValue(sheet, out var errors)) RefreshPlacementErrors(sheet, errors.Keys);
         RenumberInstances();
         UpdateUnplacedFromRemaining();
+        OnPropertyChanged(nameof(PartGroups));
         OnPropertyChanged(nameof(PlacedCount));
         OnPropertyChanged(nameof(RemainingCount));
         RefreshSheetItems();
@@ -1680,6 +1706,7 @@ public sealed partial class MainViewModel : ObservableObject
         RememberNestingEdit(history);
         IsEdited = true;
         IsProjectDirty = true;
+        OnPropertyChanged(nameof(PartGroups));
         Status = $"Đã xóa nesting của tấm {deletedNumber}; danh sách chi tiết vẫn được giữ lại.";
         UpdateActiveGroupSummary();
         RaiseCommands();

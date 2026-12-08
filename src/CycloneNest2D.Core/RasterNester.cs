@@ -28,7 +28,7 @@ internal static class RasterNester
 
     // ---------- Cấu trúc dữ liệu ----------
 
-    private sealed class Variant
+    internal sealed class Variant
     {
         public double Angle;
         public DxfShape Shape = null!;
@@ -60,9 +60,9 @@ internal static class RasterNester
         List<(int Type, int Inst)> BestOrder,
         string BestName);
 
-    private sealed record Placed(int Type, int Instance, Variant V, double X, double Y);
+    internal sealed record Placed(int Type, int Instance, Variant V, double X, double Y);
 
-    private class PlacementIndex
+    internal class PlacementIndex
     {
         public readonly List<Placed> Items = new();
         public readonly List<Placed> ItemsByX = new();
@@ -1132,28 +1132,40 @@ internal static class RasterNester
         }
     }
 
-    private static void CompactZeroSpacing(Sheet sh, SheetDefinition sheet, NestOptions opt, Stopwatch sw,
+    internal static void CompactZeroSpacing(PlacementIndex sh, SheetDefinition sheet, NestOptions opt, Stopwatch sw,
         NestDiagnostics? diagnostics)
     {
-        for (int i = 0; i < sh.Items.Count && !IsStopped(opt, sw); i++)
+        int maxPasses = Math.Min(sh.Items.Count, 8);
+        for (int pass = 0; pass < maxPasses && !IsStopped(opt, sw); pass++)
         {
-            var item = sh.Items[i];
-            double leftTravel = Math.Max(0, item.X - sheet.Margin);
-            double leftMove = FindSafeTravel(sh, i, item, -leftTravel, 0, sheet, opt, sw, diagnostics);
-            if (leftMove > 1e-7)
+            bool moved = false;
+            // A later part can move after it has temporarily blocked an earlier part.
+            for (int offset = 0; offset < sh.Items.Count && !IsStopped(opt, sw); offset++)
             {
-                item = item with { X = item.X - leftMove };
-                sh.Items[i] = item;
-            }
+                int i = pass % 2 == 0 ? offset : sh.Items.Count - 1 - offset;
+                var item = sh.Items[i];
+                double leftTravel = Math.Max(0, item.X - sheet.Margin);
+                double leftMove = FindSafeTravel(sh, i, item, -leftTravel, 0, sheet, opt, sw, diagnostics);
+                if (leftMove > 1e-7)
+                {
+                    item = item with { X = item.X - leftMove };
+                    sh.Items[i] = item;
+                    moved = true;
+                }
 
-            double downTravel = Math.Max(0, item.Y - sheet.Margin);
-            double downMove = FindSafeTravel(sh, i, item, 0, -downTravel, sheet, opt, sw, diagnostics);
-            if (downMove > 1e-7)
-                sh.Items[i] = item with { Y = item.Y - downMove };
+                double downTravel = Math.Max(0, item.Y - sheet.Margin);
+                double downMove = FindSafeTravel(sh, i, item, 0, -downTravel, sheet, opt, sw, diagnostics);
+                if (downMove > 1e-7)
+                {
+                    sh.Items[i] = item with { Y = item.Y - downMove };
+                    moved = true;
+                }
+            }
+            if (!moved) break;
         }
     }
 
-    private static double FindSafeTravel(Sheet sh, int movingIndex, Placed moving, double dx, double dy,
+    private static double FindSafeTravel(PlacementIndex sh, int movingIndex, Placed moving, double dx, double dy,
         SheetDefinition sheet, NestOptions opt, Stopwatch sw, NestDiagnostics? diagnostics)
     {
         double maxTravel = Math.Sqrt(dx * dx + dy * dy);
@@ -1185,7 +1197,6 @@ internal static class RasterNester
                     exactNeighbors.Add(other);
             }
         }
-
         bool CanTravel(double distance)
         {
             double x = moving.X + dx / maxTravel * distance;

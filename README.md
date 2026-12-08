@@ -1,6 +1,6 @@
 # Cyclone Nest2D
 
-Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản hiện tại: **1.0.35** · cập nhật **08/12/2026**.
+Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản hiện tại: **1.0.44** · cập nhật **08/12/2026**.
 
 Phần mềm dùng nội bộ. Xem [LICENSE.txt](LICENSE.txt) về bản quyền và phạm vi sử dụng.
 
@@ -37,7 +37,9 @@ Xem [sơ đồ luồng xử lý dự án](.archify/workflow-cyclone-nest2d-20261
 
 ### DXF tổng
 
-Trong **Chi tiết → Nhập DXF tổng**, có thể đọc nhiều hình và nhãn trong cùng bản vẽ. Nhãn dạng trường cần có `PART NUMBER`, `SO LUONG`, `DO DAY` và `VAT LIEU`, mỗi trường theo dạng `TÊN: giá trị`. Với bố cục theo hàng, mã và số lượng có thể đặt trong hình dưới dạng `mã - số lượng`, còn vật liệu/độ dày đặt ở đầu hàng.
+Trong **Chi tiết → Nhập DXF tổng**, có thể đọc nhiều hình và nhãn trong cùng bản vẽ. Chỉ đọc thông tin nhãn từ layer `DXF_INFO` màu xanh lá (ACI 3 hoặc RGB xanh lá). Nhãn dạng trường cần có `PART NUMBER`, `SO LUONG`, `DO DAY` và `VAT LIEU`, mỗi trường theo dạng `TÊN: giá trị`. Với bố cục theo hàng, mã và số lượng có thể đặt trong hình dưới dạng `mã - số lượng`, còn vật liệu/độ dày đặt ở đầu hàng.
+
+Layer `TEXT_MARK` màu đỏ (ACI 1 hoặc RGB đỏ) dùng cho chữ khắc. Thiếu mã khắc, mã khác tên chi tiết, có nhiều mã, sai màu hoặc nằm ngoài biên dạng sẽ hiện cảnh báo màu vàng nhưng không tự chặn nhập. Lỗi ghép hình hoặc thông tin nhãn cần sửa được báo riêng màu đỏ. Kiểm tra lại các cảnh báo trước khi xác nhận và đối chiếu mã khắc cần giữ trên chi tiết.
 
 Ở cửa sổ đối chiếu, chọn dòng để xem hình được ghép, sửa thông tin hoặc gán hình thủ công. Dòng thiếu trường, ghép không duy nhất, mã trùng và hình có biên dạng cần kiểm tra sẽ không được tự chọn để nhập. Xem toàn cảnh để đối chiếu hình và nhãn trước khi xác nhận. Mỗi hình được nhập sẽ lưu thành DXF riêng trong dữ liệu dự án.
 
@@ -73,7 +75,7 @@ Script publish ứng dụng tự chứa cho Windows x64, nén payload và kiểm
 
 ## Quy ước phiên bản
 
-Mỗi lần cập nhật chức năng hoặc sửa lỗi để phát hành, tăng `Version` trong `src/CycloneNest2D.Desktop/CycloneNest2D.Desktop.csproj` trước khi đóng gói; tăng phần vá cho bản cập nhật tương thích, ví dụ `1.0.35` → `1.0.36`. Cập nhật `ReleaseDate`, các kiểm tra phiên bản cố định và ghi chú phát hành tương ứng. Không phát hành hai bộ cài khác nhau cùng một phiên bản. Giữ nguyên `UpgradeCode` để Windows Installer nhận biết các bản nâng cấp.
+Mỗi lần cập nhật chức năng hoặc sửa lỗi để phát hành, tăng `Version` trong `src/CycloneNest2D.Desktop/CycloneNest2D.Desktop.csproj` trước khi đóng gói; tăng phần vá cho bản cập nhật tương thích, ví dụ `1.0.43` → `1.0.44`. Cập nhật `ReleaseDate`, các kiểm tra phiên bản cố định và ghi chú phát hành tương ứng. Không phát hành hai bộ cài khác nhau cùng một phiên bản. Giữ nguyên `UpgradeCode` để Windows Installer nhận biết các bản nâng cấp.
 
 ## Tài liệu dự án
 

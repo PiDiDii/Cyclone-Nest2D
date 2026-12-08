@@ -427,14 +427,80 @@ public static class ShapeOps
             adj[edges[e].N1].Add((e, 1));
         }
 
-        bool junction = adj.Any(a => a.Count > 2);
-        if (junction) result.Problem = "có điểm giao của hơn 2 đường (đường chồng nhau hoặc cắt nhau)";
+        var active = Enumerable.Repeat(true, edges.Count).ToArray();
+        var pruned = new bool[edges.Count];
+        var degree = adj.Select(a => a.Count).ToArray();
+        var leaves = new Queue<int>(Enumerable.Range(0, degree.Length).Where(node => degree[node] <= 1));
+        while (leaves.TryDequeue(out int node))
+        {
+            if (degree[node] > 1) continue;
+            foreach (var (edge, _) in adj[node])
+            {
+                if (!active[edge]) continue;
+                active[edge] = false;
+                pruned[edge] = true;
+                var segment = edges[edge];
+                int other = segment.N0 == node ? segment.N1 : segment.N0;
+                degree[node]--;
+                degree[other]--;
+                if (degree[other] <= 1) leaves.Enqueue(other);
+            }
+        }
 
+        bool junction = false;
+        var visited = new bool[nodes.Count];
+        for (int start = 0; start < nodes.Count; start++)
+        {
+            if (visited[start] || degree[start] == 0) continue;
+            var componentEdges = new HashSet<int>();
+            var pending = new Queue<int>();
+            pending.Enqueue(start);
+            visited[start] = true;
+            bool branched = false;
+            while (pending.TryDequeue(out int current))
+            {
+                branched |= degree[current] > 2;
+                foreach (var (edge, _) in adj[current])
+                {
+                    if (!active[edge]) continue;
+                    componentEdges.Add(edge);
+                    var segment = edges[edge];
+                    int other = segment.N0 == current ? segment.N1 : segment.N0;
+                    if (visited[other]) continue;
+                    visited[other] = true;
+                    pending.Enqueue(other);
+                }
+            }
+            if (!branched) continue;
+            junction = true;
+            foreach (int edge in componentEdges) active[edge] = false;
+        }
+        if (junction) result.Problem = "có điểm giao của hơn 2 đường (đường chồng nhau hoặc cắt nhau)";
         var used = new bool[edges.Count];
         int open = 0;
-        for (int e0 = 0; e0 < edges.Count && !junction; e0++)
+        var countedPruned = new bool[edges.Count];
+        for (int edge = 0; edge < edges.Count; edge++)
         {
-            if (used[e0]) continue;
+            if (!pruned[edge] || countedPruned[edge]) continue;
+            open++;
+            var pending = new Queue<int>();
+            var segment = edges[edge];
+            pending.Enqueue(segment.N0);
+            countedPruned[edge] = true;
+            while (pending.TryDequeue(out int current))
+            {
+                foreach (var (linkedEdge, _) in adj[current])
+                {
+                    if (!pruned[linkedEdge] || countedPruned[linkedEdge]) continue;
+                    countedPruned[linkedEdge] = true;
+                    var linked = edges[linkedEdge];
+                    pending.Enqueue(linked.N0 == current ? linked.N1 : linked.N0);
+                }
+            }
+        }
+        for (int e0 = 0; e0 < edges.Count; e0++)
+        {
+            if (!active[e0] || used[e0]) continue;
             var e = edges[e0];
             used[e0] = true;
             var xs = new List<double>(e.Px);
@@ -447,11 +513,11 @@ public static class ShapeOps
                 int pick = -1, pickEnd = 0;
                 foreach (var (ed, end) in adj[cur])
                 {
-                    if (ed == prev) continue;
+                    if (ed == prev || !active[ed] || used[ed]) continue;
                     pick = ed; pickEnd = end;
                     break;
                 }
-                if (pick < 0 || used[pick]) { ok = false; break; }
+                if (pick < 0) { ok = false; break; }
 
                 used[pick] = true;
                 var f = edges[pick];
@@ -504,7 +570,6 @@ public static class ShapeOps
         result.Area = area;
         result.Finish();
 
-        if (junction) { result.Reliable = false; return result; }
         if (nl == 0) { result.Problem ??= "không tìm thấy contour kín nào"; result.Reliable = false; return result; }
 
         double dw = Math.Abs((maxX - minX) - expectW), dh = Math.Abs((maxY - minY) - expectH);

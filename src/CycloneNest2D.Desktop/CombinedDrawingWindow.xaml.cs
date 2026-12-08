@@ -23,8 +23,10 @@ public partial class CombinedDrawingWindow : Window
         Rows.CurrentCellChanged += (_, _) => RefreshPart();
         Rows.SelectedIndex = 0;
         int ready = drawing.Labels.Count(l => l.Include);
+        int warnings = drawing.Labels.Count(l => l.HasWarning);
+        int issues = drawing.Labels.Count(l => l.HasBlockingIssue);
         int matched = drawing.Labels.Where(l => l.GroupId.HasValue).Select(l => l.GroupId).Distinct().Count();
-        Summary.Text = $"{drawing.Labels.Count} nhãn · {matched}/{drawing.Groups.Count} hình đã ghép · {drawing.Labels.Count - ready} nhãn cần kiểm tra";
+        Summary.Text = $"{drawing.Labels.Count} nhãn · {matched}/{drawing.Groups.Count} hình đã ghép · {ready} dòng có thể nhập · {warnings} cảnh báo · {issues} dòng cần sửa";
         Hint.Text = "Chọn dòng để xem hình. Có thể đổi số hình, sửa nhãn hoặc bỏ chọn. GBV_Label: Not Cut · IV_MARK_THROUGH: Attach.";
         if (drawing.Warnings.Count > 0) Hint.Text += " " + string.Join(" ", drawing.Warnings.Distinct().Take(3));
     }

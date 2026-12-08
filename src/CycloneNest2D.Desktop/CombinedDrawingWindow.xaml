@@ -26,14 +26,19 @@
     <DataGrid.CellStyle>
      <Style TargetType="DataGridCell" BasedOn="{StaticResource ModernTableCell}">
       <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/><Style.Triggers>
-       <DataTrigger Binding="{Binding NeedsReview}" Value="True">
+       <DataTrigger Binding="{Binding HasWarning}" Value="True">
+        <Setter Property="Background" Value="{DynamicResource WarningBadgeBgBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource WarningBadgeTextBrush}"/>
+        <Setter Property="ToolTip" Value="{Binding Note}"/>
+       </DataTrigger>
+       <DataTrigger Binding="{Binding HasBlockingIssue}" Value="True">
         <Setter Property="Background" Value="{DynamicResource DangerBtnBgBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
         <Setter Property="ToolTip" Value="{Binding Note}"/>
        </DataTrigger>
        <MultiDataTrigger>
         <MultiDataTrigger.Conditions>
-         <Condition Binding="{Binding NeedsReview}" Value="True"/>
+         <Condition Binding="{Binding HasBlockingIssue}" Value="True"/>
          <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/>
         </MultiDataTrigger.Conditions>
         <Setter Property="Background" Value="{DynamicResource SelectedErrorBgBrush}"/>

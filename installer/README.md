@@ -20,7 +20,7 @@ Trên Windows x64 có .NET 10 SDK, chạy `Package Project.cmd` ở gốc dự �
 
 Nếu máy ngoại tuyến đã có đủ gói NuGet và runtime win-x64 trong cache, chạy `Package Project.cmd -Offline` để tắt NuGet Audit cho riêng lượt đóng gói đó. Kiểm tra lại cảnh báo NuGet trước khi phát hành.
 
-Phiên bản và tác giả lấy từ dự án Desktop. Mỗi lần cập nhật chức năng hoặc sửa lỗi để phát hành, tăng `Version` và cập nhật `ReleaseDate`; với bản tương thích, tăng phần vá (ví dụ `1.0.35` → `1.0.36`). Giữ nguyên UpgradeCode trong `Product.ps1`. Tránh phát hành hai gói khác nhau cho cùng một phiên bản.
+Phiên bản và tác giả lấy từ dự án Desktop. Mỗi lần cập nhật chức năng hoặc sửa lỗi để phát hành, tăng `Version` và cập nhật `ReleaseDate`; với bản tương thích, tăng phần vá (ví dụ `1.0.43` → `1.0.44`). Giữ nguyên UpgradeCode trong `Product.ps1`. Tránh phát hành hai gói khác nhau cho cùng một phiên bản.
 
 ## Kiểm tra
 

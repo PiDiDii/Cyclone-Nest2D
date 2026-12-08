@@ -266,9 +266,17 @@ public sealed class ApplicationWorkflowTests : IDisposable
     public async Task CombinedDrawingKeepsHoleLabelsAndIndependentSourcesOnReopen()
     {
         const string end = "0\nENDSEC\n0\nEOF\n";
-        string input = CreateDxfRectangle(60, 30).Replace(end, "", StringComparison.Ordinal);
+        const string section = "0\nSECTION\n2\nENTITIES\n";
+        const string layers = "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n3\n" +
+            "0\nLAYER\n2\nDXF_INFO\n70\n0\n62\n3\n6\nCONTINUOUS\n" +
+            "0\nLAYER\n2\nTEXT_MARK\n70\n0\n62\n1\n6\nCONTINUOUS\n" +
+            "0\nLAYER\n2\nIV_MARK_THROUGH\n70\n0\n62\n7\n6\nCONTINUOUS\n" +
+            "0\nENDTAB\n0\nENDSEC\n";
+        string input = CreateDxfRectangle(60, 30).Replace(section, layers + section, StringComparison.Ordinal)
+            .Replace(end, "", StringComparison.Ordinal);
         input += "0\nCIRCLE\n8\nCUT\n10\n12\n20\n12\n40\n3\n";
         input += "0\nLINE\n8\nIV_MARK_THROUGH\n10\n4\n20\n5\n11\n8\n21\n5\n";
+        input += "0\nTEXT\n8\nTEXT_MARK\n10\n20\n20\n15\n40\n2\n1\nA-01\n";
         int y = -4;
         foreach (var label in new[] { "VẬT LIỆU: SS400", "PART NUMBER: A-01", "SỐ LƯỢNG: 3", "ĐỘ DÀY: 1,5 mm" })
         {
@@ -296,7 +304,7 @@ public sealed class ApplicationWorkflowTests : IDisposable
         Assert.Equal(4, Assert.Single(item.Geometry!.Segments.OfType<CircleSeg>()).R);
         Assert.Equal(2, ShapeOps.Build(item.Geometry!).Loops.Count);
         Assert.Single(item.Geometry!.MarkSegments);
-        Assert.Empty(item.Geometry.Texts);
+        Assert.Equal("A-01", Assert.Single(item.Geometry.MarkTexts).Content);
         Assert.True(vm.SaveProject(false));
         var restored = new MainViewModel(new FakeDialogs());
         Assert.True(restored.OpenProject(project));

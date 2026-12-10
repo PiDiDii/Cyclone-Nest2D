@@ -1,6 +1,6 @@
 # Cyclone Nest2D
 
-Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản hiện tại: **1.0.44** · cập nhật **08/12/2026**.
+Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản hiện tại: **1.0.45** · cập nhật **09/12/2026**.
 
 Phần mềm dùng nội bộ. Xem [LICENSE.txt](LICENSE.txt) về bản quyền và phạm vi sử dụng.
 

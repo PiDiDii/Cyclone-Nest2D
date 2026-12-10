@@ -4,17 +4,17 @@
   "command": "finalize",
   "status": "fail",
   "type": "workflow",
-  "quality": "standard",
-  "startedAt": "2026-12-08T04:58:14.727Z",
+  "quality": "showcase",
+  "startedAt": "2026-12-10T02:59:58.531Z",
   "specification": {
-    "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\candidate.json",
-    "sha256": "6aa365922d434d3a872fdeb9be5cc2e78e2e6b2b83ea9071400c0a17fd677048",
-    "bytes": 12478
+    "path": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\candidate.json",
+    "sha256": "da9fd55005ee795e7bf6af545b7d35afc57d0d2181baf777de19564698fe3c7c",
+    "bytes": 11779
   },
   "artifact": {
-    "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
-    "sha256": "fca8209547da84a6662b2b05721473703ff8a8d80cc9c24358e3d84015140a33",
-    "bytes": 976879
+    "path": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+    "sha256": "1572672271f0cd5db221c2158e594f692f35c7ed6190af4fffa962b3b49bd13c",
+    "bytes": 970306
   },
   "stages": {
     "validate": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "C:\\Program Files\\nodejs\\node.exe",
-        "C:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "c:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
         "deliver",
         "workflow",
-        "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\candidate.json",
-        "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\candidate.json",
+        "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "--quality",
-        "standard",
+        "showcase",
         "--repo-root",
-        "E:\\Cyclone Nest2D",
+        "e:\\Cyclone Nest2D",
         "--json"
       ],
       "receipt": {
@@ -40,820 +40,66 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "6aa365922d434d3a872fdeb9be5cc2e78e2e6b2b83ea9071400c0a17fd677048",
-          "bytes": 12478
+          "sha256": "da9fd55005ee795e7bf6af545b7d35afc57d0d2181baf777de19564698fe3c7c",
+          "bytes": 11779
         },
         "validation": {
           "checksPassed": 9,
           "checkCount": 9,
-          "compositionProfile": "standard",
+          "compositionProfile": "showcase",
           "compositionStatus": "pass",
           "errors": 0,
-          "warnings": 9,
-          "compositionIssues": [
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "engine-check",
-                "from": "nest_engine",
-                "to": "result_check",
-                "label": "NestResult",
-                "collectionIndex": 3,
-                "artifactIndex": 4
-              },
-              "otherRelationship": {
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files",
-                "label": "Workspace rồi project index",
-                "collectionIndex": 15,
-                "artifactIndex": 16
-              },
-              "point": [
-                1316.4,
-                898
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "fix-retry",
-                "from": "repair",
-                "to": "preflight",
-                "label": "Chạy kiểm tra lại",
-                "collectionIndex": 4,
-                "artifactIndex": 5
-              },
-              "otherRelationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "point": [
-                792.4,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "load-project",
-                "from": "project_files",
-                "to": "project",
-                "label": "Đọc index / workspace",
-                "collectionIndex": 7,
-                "artifactIndex": 8
-              },
-              "otherRelationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "point": [
-                166,
-                512
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "preflight-fix",
-                "from": "preflight",
-                "to": "repair",
-                "label": "Lỗi contour / thiếu vật liệu hoặc khổ",
-                "collectionIndex": 9,
-                "artifactIndex": 10
-              },
-              "otherRelationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "point": [
-                880.4,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "run-engine",
-                "from": "nest_service",
-                "to": "nest_engine",
-                "label": "Chạy tác vụ nền",
-                "collectionIndex": 14,
-                "artifactIndex": 15
-              },
-              "otherRelationship": {
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files",
-                "label": "Workspace rồi project index",
-                "collectionIndex": 15,
-                "artifactIndex": 16
-              },
-              "point": [
-                1180.4,
-                898
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "otherRelationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "segmentIndex": 2,
-              "otherSegmentIndex": 2,
-              "overlapLength": 222,
-              "from": [
-                20,
-                282
-              ],
-              "to": [
-                20,
-                504
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "otherRelationship": {
-                "id": "start-project",
-                "from": "user",
-                "to": "project",
-                "label": "Tạo mới / mở",
-                "collectionIndex": 17,
-                "artifactIndex": 18
-              },
-              "segmentIndex": 1,
-              "otherSegmentIndex": 2,
-              "overlapLength": 66,
-              "from": [
-                28,
-                274
-              ],
-              "to": [
-                94,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "otherRelationship": {
-                "id": "start-project",
-                "from": "user",
-                "to": "project",
-                "label": "Tạo mới / mở",
-                "collectionIndex": 17,
-                "artifactIndex": 18
-              },
-              "segmentIndex": 2,
-              "otherSegmentIndex": 1,
-              "overlapLength": 97,
-              "from": [
-                20,
-                169
-              ],
-              "to": [
-                20,
-                266
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/desktop-readability",
-              "nodeId": "user",
-              "owner": {
-                "kind": "node",
-                "id": "user"
-              },
-              "viewportWidth": 1440,
-              "viewportHeight": 900,
-              "availableDiagramWidth": 930,
-              "budgetBasis": "legacy-930",
-              "readerContract": "declared-wide-v1",
-              "requestedTargetPx": null,
-              "requestedTargetMet": null,
-              "budgetLimit": "legacy",
-              "viewBoxWidth": 1814,
-              "scale": 0.5126791620727673,
-              "text": "Bắt đầu phiên làm việc",
-              "detail": "context",
-              "sourceFontPx": 6.3,
-              "projectedFontPx": 3.229878721058434,
-              "minimumProjectedFontPx": 6
-            }
-          ]
+          "warnings": 0
         }
       }
     },
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1616,
+      "durationMs": 1055,
       "command": [
         "C:\\Program Files\\nodejs\\node.exe",
-        "C:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "c:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
         "deliver",
         "workflow",
-        "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\candidate.json",
-        "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\candidate.json",
+        "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "--quality",
-        "standard",
+        "showcase",
         "--repo-root",
-        "E:\\Cyclone Nest2D",
+        "e:\\Cyclone Nest2D",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "7397c57c-2497-4ddd-948d-cf369b83f241",
+        "receiptId": "386e5db7-39ec-40a2-bb79-4b289bbdcbd8",
         "ok": true,
         "command": "deliver",
         "type": "workflow",
-        "input": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\candidate.json",
+        "input": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\candidate.json",
         "output": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "specification": {
-          "sha256": "6aa365922d434d3a872fdeb9be5cc2e78e2e6b2b83ea9071400c0a17fd677048",
-          "bytes": 12478
+          "sha256": "da9fd55005ee795e7bf6af545b7d35afc57d0d2181baf777de19564698fe3c7c",
+          "bytes": 11779
         },
         "artifact": {
-          "sha256": "fca8209547da84a6662b2b05721473703ff8a8d80cc9c24358e3d84015140a33",
-          "bytes": 976879
+          "sha256": "1572672271f0cd5db221c2158e594f692f35c7ed6190af4fffa962b3b49bd13c",
+          "bytes": 970306
         },
         "validation": {
           "checksPassed": 9,
           "checkCount": 9,
-          "compositionProfile": "standard",
+          "compositionProfile": "showcase",
           "compositionStatus": "pass",
           "errors": 0,
-          "warnings": 9,
-          "compositionIssues": [
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "engine-check",
-                "from": "nest_engine",
-                "to": "result_check",
-                "label": "NestResult",
-                "collectionIndex": 3,
-                "artifactIndex": 4
-              },
-              "otherRelationship": {
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files",
-                "label": "Workspace rồi project index",
-                "collectionIndex": 15,
-                "artifactIndex": 16
-              },
-              "point": [
-                1316.4,
-                898
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "fix-retry",
-                "from": "repair",
-                "to": "preflight",
-                "label": "Chạy kiểm tra lại",
-                "collectionIndex": 4,
-                "artifactIndex": 5
-              },
-              "otherRelationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "point": [
-                792.4,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "load-project",
-                "from": "project_files",
-                "to": "project",
-                "label": "Đọc index / workspace",
-                "collectionIndex": 7,
-                "artifactIndex": 8
-              },
-              "otherRelationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "point": [
-                166,
-                512
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "preflight-fix",
-                "from": "preflight",
-                "to": "repair",
-                "label": "Lỗi contour / thiếu vật liệu hoặc khổ",
-                "collectionIndex": 9,
-                "artifactIndex": 10
-              },
-              "otherRelationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "point": [
-                880.4,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "run-engine",
-                "from": "nest_service",
-                "to": "nest_engine",
-                "label": "Chạy tác vụ nền",
-                "collectionIndex": 14,
-                "artifactIndex": 15
-              },
-              "otherRelationship": {
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files",
-                "label": "Workspace rồi project index",
-                "collectionIndex": 15,
-                "artifactIndex": 16
-              },
-              "point": [
-                1180.4,
-                898
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "otherRelationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "segmentIndex": 2,
-              "otherSegmentIndex": 2,
-              "overlapLength": 222,
-              "from": [
-                20,
-                282
-              ],
-              "to": [
-                20,
-                504
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "otherRelationship": {
-                "id": "start-project",
-                "from": "user",
-                "to": "project",
-                "label": "Tạo mới / mở",
-                "collectionIndex": 17,
-                "artifactIndex": 18
-              },
-              "segmentIndex": 1,
-              "otherSegmentIndex": 2,
-              "overlapLength": 66,
-              "from": [
-                28,
-                274
-              ],
-              "to": [
-                94,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "otherRelationship": {
-                "id": "start-project",
-                "from": "user",
-                "to": "project",
-                "label": "Tạo mới / mở",
-                "collectionIndex": 17,
-                "artifactIndex": 18
-              },
-              "segmentIndex": 2,
-              "otherSegmentIndex": 1,
-              "overlapLength": 97,
-              "from": [
-                20,
-                169
-              ],
-              "to": [
-                20,
-                266
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/desktop-readability",
-              "nodeId": "user",
-              "owner": {
-                "kind": "node",
-                "id": "user"
-              },
-              "viewportWidth": 1440,
-              "viewportHeight": 900,
-              "availableDiagramWidth": 930,
-              "budgetBasis": "legacy-930",
-              "readerContract": "declared-wide-v1",
-              "requestedTargetPx": null,
-              "requestedTargetMet": null,
-              "budgetLimit": "legacy",
-              "viewBoxWidth": 1814,
-              "scale": 0.5126791620727673,
-              "text": "Bắt đầu phiên làm việc",
-              "detail": "context",
-              "sourceFontPx": 6.3,
-              "projectedFontPx": 3.229878721058434,
-              "minimumProjectedFontPx": 6
-            }
-          ]
+          "warnings": 0
         },
         "evidence": {
           "verified": true,
           "repository": "https://github.com/PiDiDii/Nesting2D",
-          "revision": "1627cbe12074531c62dbc137915e42227ce58967",
-          "references": 32
+          "revision": "3af528e06f222f7d04d5c4dbd65cc2d0bc717b89",
+          "references": 27
         },
-        "diagnostics": [
-          {
-            "code": "composition/proper-crossing",
-            "severity": "warning",
-            "message": "[composition/proper-crossing] standard workflow edges[1] id \"load-project\" \"project_files\" -> \"project\" crosses edges[4] id \"select-dxf\" \"choose_dxf\" -> \"dxf_source\" at [166, 512] (segments 0 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 1,
-              "id": "load-project",
-              "from": "project_files",
-              "to": "project"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 4,
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source"
-              },
-              "point": [
-                166,
-                512
-              ],
-              "segmentIndex": 0,
-              "otherSegmentIndex": 3
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
-            ]
-          },
-          {
-            "code": "composition/proper-crossing",
-            "severity": "warning",
-            "message": "[composition/proper-crossing] standard workflow edges[8] id \"preflight-fix\" \"preflight\" -> \"repair\" crosses edges[15] id \"result-save\" \"result\" -> \"save\" at [880.4, 274] (segments 3 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 8,
-              "id": "preflight-fix",
-              "from": "preflight",
-              "to": "repair"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 15,
-                "id": "result-save",
-                "from": "result",
-                "to": "save"
-              },
-              "point": [
-                880.3999999999999,
-                274
-              ],
-              "segmentIndex": 3,
-              "otherSegmentIndex": 1
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
-            ]
-          },
-          {
-            "code": "composition/proper-crossing",
-            "severity": "warning",
-            "message": "[composition/proper-crossing] standard workflow edges[9] id \"fix-retry\" \"repair\" -> \"preflight\" crosses edges[15] id \"result-save\" \"result\" -> \"save\" at [792.4, 274] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 9,
-              "id": "fix-retry",
-              "from": "repair",
-              "to": "preflight"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 15,
-                "id": "result-save",
-                "from": "result",
-                "to": "save"
-              },
-              "point": [
-                792.3999999999999,
-                274
-              ],
-              "segmentIndex": 0,
-              "otherSegmentIndex": 1
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
-            ]
-          },
-          {
-            "code": "composition/proper-crossing",
-            "severity": "warning",
-            "message": "[composition/proper-crossing] standard workflow edges[12] id \"run-engine\" \"nest_service\" -> \"nest_engine\" crosses edges[16] id \"save-files\" \"save\" -> \"saved_project_files\" at [1180.4, 898] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 12,
-              "id": "run-engine",
-              "from": "nest_service",
-              "to": "nest_engine"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 16,
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files"
-              },
-              "point": [
-                1180.3999999999983,
-                898
-              ],
-              "segmentIndex": 0,
-              "otherSegmentIndex": 1
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
-            ]
-          },
-          {
-            "code": "composition/proper-crossing",
-            "severity": "warning",
-            "message": "[composition/proper-crossing] standard workflow edges[13] id \"engine-check\" \"nest_engine\" -> \"result_check\" crosses edges[16] id \"save-files\" \"save\" -> \"saved_project_files\" at [1316.4, 898] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 13,
-              "id": "engine-check",
-              "from": "nest_engine",
-              "to": "result_check"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 16,
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files"
-              },
-              "point": [
-                1316.4000000000008,
-                897.9999999999999
-              ],
-              "segmentIndex": 1,
-              "otherSegmentIndex": 1
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
-            ]
-          },
-          {
-            "code": "composition/ambiguous-corridor",
-            "severity": "warning",
-            "message": "[composition/ambiguous-corridor] standard workflow edges[0] id \"start-project\" \"user\" -> \"project\" shares a 113px corridor with edges[4] id \"select-dxf\" \"choose_dxf\" -> \"dxf_source\" at [20, 161] -> [20, 274] (segments 1 and 2; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 0,
-              "id": "start-project",
-              "from": "user",
-              "to": "project"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 4,
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source"
-              },
-              "overlapLengthPx": 113,
-              "minimumPx": 8,
-              "from": [
-                20,
-                161
-              ],
-              "to": [
-                20,
-                274
-              ],
-              "segmentIndex": 1,
-              "otherSegmentIndex": 2
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
-            ]
-          },
-          {
-            "code": "composition/ambiguous-corridor",
-            "severity": "warning",
-            "message": "[composition/ambiguous-corridor] standard workflow edges[0] id \"start-project\" \"user\" -> \"project\" shares a 82px corridor with edges[15] id \"result-save\" \"result\" -> \"save\" at [20, 274] -> [102, 274] (segments 2 and 1; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 0,
-              "id": "start-project",
-              "from": "user",
-              "to": "project"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 15,
-                "id": "result-save",
-                "from": "result",
-                "to": "save"
-              },
-              "overlapLengthPx": 82,
-              "minimumPx": 8,
-              "from": [
-                20,
-                274
-              ],
-              "to": [
-                102,
-                274
-              ],
-              "segmentIndex": 2,
-              "otherSegmentIndex": 1
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
-            ]
-          },
-          {
-            "code": "composition/ambiguous-corridor",
-            "severity": "warning",
-            "message": "[composition/ambiguous-corridor] standard workflow edges[4] id \"select-dxf\" \"choose_dxf\" -> \"dxf_source\" shares a 238px corridor with edges[15] id \"result-save\" \"result\" -> \"save\" at [20, 274] -> [20, 512] (segments 2 and 2; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
-            "subject": {
-              "diagramType": "workflow",
-              "collection": "edges",
-              "index": 4,
-              "id": "select-dxf",
-              "from": "choose_dxf",
-              "to": "dxf_source"
-            },
-            "evidence": {
-              "otherRelationship": {
-                "diagramType": "workflow",
-                "collection": "edges",
-                "index": 15,
-                "id": "result-save",
-                "from": "result",
-                "to": "save"
-              },
-              "overlapLengthPx": 238,
-              "minimumPx": 8,
-              "from": [
-                20,
-                274
-              ],
-              "to": [
-                20,
-                512
-              ],
-              "segmentIndex": 2,
-              "otherSegmentIndex": 2
-            },
-            "supportedFixes": [
-              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
-            ]
-          }
-        ],
         "update": {
           "status": "unavailable",
           "installedVersion": null,
@@ -865,26 +111,25 @@
           "noticeText": null,
           "reason": "disabled"
         }
-      },
-      "stderr": "archify: [composition/proper-crossing] standard workflow edges[1] id \"load-project\" \"project_files\" -> \"project\" crosses edges[4] id \"select-dxf\" \"choose_dxf\" -> \"dxf_source\" at [166, 512] (segments 0 and 3) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\narchify: [composition/proper-crossing] standard workflow edges[8] id \"preflight-fix\" \"preflight\" -> \"repair\" crosses edges[15] id \"result-save\" \"result\" -> \"save\" at [880.4, 274] (segments 3 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\narchify: [composition/proper-crossing] standard workflow edges[9] id \"fix-retry\" \"repair\" -> \"preflight\" crosses edges[15] id \"result-save\" \"result\" -> \"save\" at [792.4, 274] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\narchify: [composition/proper-crossing] standard workflow edges[12] id \"run-engine\" \"nest_service\" -> \"nest_engine\" crosses edges[16] id \"save-files\" \"save\" -> \"saved_project_files\" at [1180.4, 898] (segments 0 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\narchify: [composition/proper-crossing] standard workflow edges[13] id \"engine-check\" \"nest_engine\" -> \"result_check\" crosses edges[16] id \"save-files\" \"save\" -> \"saved_project_files\" at [1316.4, 898] (segments 1 and 1) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\narchify: [composition/ambiguous-corridor] standard workflow edges[0] id \"start-project\" \"user\" -> \"project\" shares a 113px corridor with edges[4] id \"select-dxf\" \"choose_dxf\" -> \"dxf_source\" at [20, 161] -> [20, 274] (segments 1 and 2; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.\narchify: [composition/ambiguous-corridor] standard workflow edges[0] id \"start-project\" \"user\" -> \"project\" shares a 82px corridor with edges[15] id \"result-save\" \"result\" -> \"save\" at [20, 274] -> [102, 274] (segments 2 and 1; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.\narchify: [composition/ambiguous-corridor] standard workflow edges[4] id \"select-dxf\" \"choose_dxf\" -> \"dxf_source\" shares a 238px corridor with edges[15] id \"result-save\" \"result\" -> \"save\" at [20, 274] -> [20, 512] (segments 2 and 2; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge."
+      }
     },
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 252,
+      "durationMs": 270,
       "command": [
         "C:\\Program Files\\nodejs\\node.exe",
-        "C:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "c:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
         "check",
-        "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "file": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "artifact": {
-          "sha256": "fca8209547da84a6662b2b05721473703ff8a8d80cc9c24358e3d84015140a33",
-          "bytes": 976879
+          "sha256": "1572672271f0cd5db221c2158e594f692f35c7ed6190af4fffa962b3b49bd13c",
+          "bytes": 970306
         },
         "checks": [
           {
@@ -912,22 +157,12 @@
           {
             "name": "relationship_crossings",
             "ok": true,
-            "details": [
-              "[composition/proper-crossing] standard relationship id \"engine-check\" (\"nest_engine\" -> \"result_check\") crosses relationship id \"save-files\" (\"save\" -> \"saved_project_files\") at [1316.4, 898]",
-              "[composition/proper-crossing] standard relationship id \"fix-retry\" (\"repair\" -> \"preflight\") crosses relationship id \"result-save\" (\"result\" -> \"save\") at [792.4, 274]",
-              "[composition/proper-crossing] standard relationship id \"load-project\" (\"project_files\" -> \"project\") crosses relationship id \"select-dxf\" (\"choose_dxf\" -> \"dxf_source\") at [166, 512]",
-              "[composition/proper-crossing] standard relationship id \"preflight-fix\" (\"preflight\" -> \"repair\") crosses relationship id \"result-save\" (\"result\" -> \"save\") at [880.4, 274]",
-              "[composition/proper-crossing] standard relationship id \"run-engine\" (\"nest_service\" -> \"nest_engine\") crosses relationship id \"save-files\" (\"save\" -> \"saved_project_files\") at [1180.4, 898]"
-            ]
+            "details": []
           },
           {
             "name": "relationship_corridors",
             "ok": true,
-            "details": [
-              "[composition/ambiguous-corridor] standard relationship id \"result-save\" (\"result\" -> \"save\") shares a 222px corridor with relationship id \"select-dxf\" (\"choose_dxf\" -> \"dxf_source\") at [20, 282] -> [20, 504]",
-              "[composition/ambiguous-corridor] standard relationship id \"result-save\" (\"result\" -> \"save\") shares a 66px corridor with relationship id \"start-project\" (\"user\" -> \"project\") at [28, 274] -> [94, 274]",
-              "[composition/ambiguous-corridor] standard relationship id \"select-dxf\" (\"choose_dxf\" -> \"dxf_source\") shares a 97px corridor with relationship id \"start-project\" (\"user\" -> \"project\") at [20, 169] -> [20, 266]"
-            ]
+            "details": []
           },
           {
             "name": "container_border_runs",
@@ -947,32 +182,32 @@
         ],
         "composition": {
           "schemaVersion": 1,
-          "profile": "standard",
+          "profile": "showcase",
           "status": "pass",
           "summary": {
             "errors": 0,
-            "warnings": 9
+            "warnings": 0
           },
           "metrics": {
-            "properCrossings": 5,
+            "properCrossings": 0,
             "resolvedCrossovers": 0,
-            "ambiguousCorridors": 3,
+            "ambiguousCorridors": 0,
             "arrowheadCollisions": 0,
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 4,
-            "desktopReadabilityIssues": 1,
+            "minLabelRouteClearance": 22,
+            "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 3.229878721058434,
+            "minProjectedNodeTextPx": 6.135416666666666,
             "maxBends": 0,
             "routesOverSuggestedBends": 0,
             "maxStretch": 1,
             "routesOverSuggestedStretch": 0,
             "minSegmentPx": 8,
             "minInteriorSegmentPx": null,
-            "shortSegmentCount": 11,
-            "shortEndpointSegmentCount": 11,
+            "shortSegmentCount": 3,
+            "shortEndpointSegmentCount": 3,
             "shortInteriorSegmentCount": 0,
             "microSegmentCount": 0
           },
@@ -999,268 +234,30 @@
             "requestedTargetPx": null,
             "requestedTargetMet": null,
             "hardFloorPx": 6,
-            "hardFloorMet": false,
+            "hardFloorMet": true,
             "minimumOwner": {
               "kind": "node",
-              "id": "user"
+              "id": "configure"
             },
-            "minimumSourceTextPx": 6.3,
-            "minimumProjectedTextPx": 3.229878721058434,
-            "semanticTextCount": 52
+            "minimumSourceTextPx": 7.6,
+            "minimumProjectedTextPx": 6.135416666666666,
+            "semanticTextCount": 45
           },
-          "issues": [
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "engine-check",
-                "from": "nest_engine",
-                "to": "result_check",
-                "label": "NestResult",
-                "collectionIndex": 3,
-                "artifactIndex": 4
-              },
-              "otherRelationship": {
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files",
-                "label": "Workspace rồi project index",
-                "collectionIndex": 15,
-                "artifactIndex": 16
-              },
-              "point": [
-                1316.4,
-                898
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "fix-retry",
-                "from": "repair",
-                "to": "preflight",
-                "label": "Chạy kiểm tra lại",
-                "collectionIndex": 4,
-                "artifactIndex": 5
-              },
-              "otherRelationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "point": [
-                792.4,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "load-project",
-                "from": "project_files",
-                "to": "project",
-                "label": "Đọc index / workspace",
-                "collectionIndex": 7,
-                "artifactIndex": 8
-              },
-              "otherRelationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "point": [
-                166,
-                512
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "preflight-fix",
-                "from": "preflight",
-                "to": "repair",
-                "label": "Lỗi contour / thiếu vật liệu hoặc khổ",
-                "collectionIndex": 9,
-                "artifactIndex": 10
-              },
-              "otherRelationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "point": [
-                880.4,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/proper-crossing",
-              "relationship": {
-                "id": "run-engine",
-                "from": "nest_service",
-                "to": "nest_engine",
-                "label": "Chạy tác vụ nền",
-                "collectionIndex": 14,
-                "artifactIndex": 15
-              },
-              "otherRelationship": {
-                "id": "save-files",
-                "from": "save",
-                "to": "saved_project_files",
-                "label": "Workspace rồi project index",
-                "collectionIndex": 15,
-                "artifactIndex": 16
-              },
-              "point": [
-                1180.4,
-                898
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "otherRelationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "segmentIndex": 2,
-              "otherSegmentIndex": 2,
-              "overlapLength": 222,
-              "from": [
-                20,
-                282
-              ],
-              "to": [
-                20,
-                504
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "result-save",
-                "from": "result",
-                "to": "save",
-                "label": "Lưu trạng thái dự án",
-                "collectionIndex": 13,
-                "artifactIndex": 14
-              },
-              "otherRelationship": {
-                "id": "start-project",
-                "from": "user",
-                "to": "project",
-                "label": "Tạo mới / mở",
-                "collectionIndex": 17,
-                "artifactIndex": 18
-              },
-              "segmentIndex": 1,
-              "otherSegmentIndex": 2,
-              "overlapLength": 66,
-              "from": [
-                28,
-                274
-              ],
-              "to": [
-                94,
-                274
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/ambiguous-corridor",
-              "relationship": {
-                "id": "select-dxf",
-                "from": "choose_dxf",
-                "to": "dxf_source",
-                "label": "Chọn tệp / thư mục",
-                "collectionIndex": 16,
-                "artifactIndex": 17
-              },
-              "otherRelationship": {
-                "id": "start-project",
-                "from": "user",
-                "to": "project",
-                "label": "Tạo mới / mở",
-                "collectionIndex": 17,
-                "artifactIndex": 18
-              },
-              "segmentIndex": 2,
-              "otherSegmentIndex": 1,
-              "overlapLength": 97,
-              "from": [
-                20,
-                169
-              ],
-              "to": [
-                20,
-                266
-              ]
-            },
-            {
-              "severity": "warning",
-              "code": "composition/desktop-readability",
-              "nodeId": "user",
-              "owner": {
-                "kind": "node",
-                "id": "user"
-              },
-              "viewportWidth": 1440,
-              "viewportHeight": 900,
-              "availableDiagramWidth": 930,
-              "budgetBasis": "legacy-930",
-              "readerContract": "declared-wide-v1",
-              "requestedTargetPx": null,
-              "requestedTargetMet": null,
-              "budgetLimit": "legacy",
-              "viewBoxWidth": 1814,
-              "scale": 0.5126791620727673,
-              "text": "Bắt đầu phiên làm việc",
-              "detail": "context",
-              "sourceFontPx": 6.3,
-              "projectedFontPx": 3.229878721058434,
-              "minimumProjectedFontPx": 6
-            }
-          ]
+          "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "7397c57c-2497-4ddd-948d-cf369b83f241"
+        "deliveryReceiptId": "386e5db7-39ec-40a2-bb79-4b289bbdcbd8"
       }
     },
     "browser-check": {
       "status": "fail",
       "exitCode": 1,
-      "durationMs": 32,
+      "durationMs": 39,
       "command": [
         "C:\\Program Files\\nodejs\\node.exe",
-        "C:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "c:\\Users\\ptqn9\\.agents\\skills\\archify\\bin\\archify.mjs",
         "browser-check",
-        "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "--json",
         "--require-provenance"
       ],
@@ -1273,11 +270,11 @@
         "status": "fail",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "7397c57c-2497-4ddd-948d-cf369b83f241",
+        "deliveryReceiptId": "386e5db7-39ec-40a2-bb79-4b289bbdcbd8",
         "artifact": {
-          "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
-          "sha256": "fca8209547da84a6662b2b05721473703ff8a8d80cc9c24358e3d84015140a33",
-          "bytes": 976879
+          "path": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+          "sha256": "1572672271f0cd5db221c2158e594f692f35c7ed6190af4fffa962b3b49bd13c",
+          "bytes": 970306
         },
         "state": {
           "detail": "read",
@@ -1293,7 +290,7 @@
             "severity": "error",
             "message": "browser-check will not replace the existing unowned evidence path \"E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json\".",
             "subject": {
-              "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+              "artifact": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
               "evidencePath": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json"
             },
             "evidence": {
@@ -1347,7 +344,7 @@
       "severity": "error",
       "message": "browser-check will not replace the existing unowned evidence path \"E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json\".",
       "subject": {
-        "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "artifact": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "evidencePath": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json"
       },
       "evidence": {
@@ -1363,18 +360,18 @@
   "evidence": {
     "receipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.finalize.json",
     "summaryReceipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.finalize-summary.json",
-    "browserCheckReceipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json"
+    "browserCheckReceipt": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json"
   },
   "visualReview": "not-requested",
   "failedStage": "browser-check",
-  "finishedAt": "2026-12-08T04:58:17.388Z",
-  "durationMs": 2661,
+  "finishedAt": "2026-12-10T03:00:00.644Z",
+  "durationMs": 2113,
   "update": {
     "status": "current",
     "installedVersion": "3.3.5",
     "availableVersion": "3.3.5",
     "releaseNotes": null,
-    "checkedAt": "2026-12-08T04:33:59.870Z",
+    "checkedAt": "2026-12-10T02:51:12.814Z",
     "source": "cache",
     "noticeRequired": false,
     "noticeText": null

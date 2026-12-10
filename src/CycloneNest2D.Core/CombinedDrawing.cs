@@ -170,7 +170,7 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
             if (loops != null) outlines[groups.Count] = loops;
         }
         // Label baselines identify the row. Resolve nearby geometry by the
-        // closest horizontal boundary rather than assigning one label to each
+        // nearest geometry bounds rather than assigning one label to each
         // overlapping tolerance window.
         var matchesByLabel = new Dictionary<DrawingLabel, List<(DrawingGroup Group, double Distance)>>();
         foreach (var group in groups)
@@ -182,8 +182,11 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
                 l.X >= b.MinX - 4 * l.Height && l.X <= b.MaxX + l.Height).ToList();
             foreach (var label in matches)
             {
-                double distance = label.X < b.MinX ? b.MinX - label.X
+                double horizontalDistance = label.X < b.MinX ? b.MinX - label.X
                     : label.X > b.MaxX ? label.X - b.MaxX : 0;
+                double verticalDistance = label.Y < b.MinY ? b.MinY - label.Y
+                    : label.Y > b.MaxY ? label.Y - b.MaxY : 0;
+                double distance = Math.Sqrt(horizontalDistance * horizontalDistance + verticalDistance * verticalDistance);
                 if (!matchesByLabel.TryGetValue(label, out var candidates))
                     matchesByLabel[label] = candidates = [];
                 candidates.Add((group, distance));

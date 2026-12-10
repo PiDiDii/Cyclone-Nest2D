@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\candidate.json",
+    "sha256": "584b5a7b700366ca8b40cbfc8f2819088821dbb174a64d68fa5d8278a71393ae",
+    "bytes": 11795
+  },
+  "artifact": {
+    "path": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\workflow-cyclone-nesting-detail.html",
+    "sha256": "1572672271f0cd5db221c2158e594f692f35c7ed6190af4fffa962b3b49bd13c",
+    "bytes": 970306
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\workflow-cyclone-nesting-detail.finalize.json",
+    "summaryReceipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\workflow-cyclone-nesting-detail.finalize-summary.json",
+    "browserCheckReceipt": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\workflow-cyclone-nesting-detail.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "3af528e06f222f7d04d5c4dbd65cc2d0bc717b89",
+    "count": 27
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-10T02:51:12.814Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3771,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

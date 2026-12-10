@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.44** (08/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10; Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác; [sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.45** (09/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10; Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác; [sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 

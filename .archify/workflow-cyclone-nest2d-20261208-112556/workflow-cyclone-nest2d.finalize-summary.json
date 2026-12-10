@@ -4,16 +4,16 @@
   "command": "finalize",
   "status": "fail",
   "type": "workflow",
-  "quality": "standard",
+  "quality": "showcase",
   "specification": {
-    "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\candidate.json",
-    "sha256": "6aa365922d434d3a872fdeb9be5cc2e78e2e6b2b83ea9071400c0a17fd677048",
-    "bytes": 12478
+    "path": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\candidate.json",
+    "sha256": "da9fd55005ee795e7bf6af545b7d35afc57d0d2181baf777de19564698fe3c7c",
+    "bytes": 11779
   },
   "artifact": {
-    "path": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
-    "sha256": "fca8209547da84a6662b2b05721473703ff8a8d80cc9c24358e3d84015140a33",
-    "bytes": 976879
+    "path": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+    "sha256": "1572672271f0cd5db221c2158e594f692f35c7ed6190af4fffa962b3b49bd13c",
+    "bytes": 970306
   },
   "gates": {
     "validate": "pass",
@@ -28,7 +28,7 @@
       "severity": "error",
       "message": "browser-check will not replace the existing unowned evidence path \"E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json\".",
       "subject": {
-        "artifact": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
+        "artifact": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.html",
         "evidencePath": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json"
       },
       "evidence": {
@@ -49,20 +49,20 @@
   "evidence": {
     "receipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.finalize.json",
     "summaryReceipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.finalize-summary.json",
-    "browserCheckReceipt": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json"
+    "browserCheckReceipt": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nest2d-20261208-112556\\workflow-cyclone-nest2d.browser-check.json"
   },
   "update": {
     "status": "current",
     "installedVersion": "3.3.5",
     "availableVersion": "3.3.5",
     "releaseNotes": null,
-    "checkedAt": "2026-12-08T04:33:59.870Z",
+    "checkedAt": "2026-12-10T02:51:12.814Z",
     "source": "cache",
     "noticeRequired": false,
     "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 2661,
+  "durationMs": 2113,
   "browserCheck": {
     "requested": true,
     "ran": false

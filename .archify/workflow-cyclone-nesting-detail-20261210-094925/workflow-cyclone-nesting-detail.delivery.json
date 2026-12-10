@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f6ee0627-2244-4195-bf46-ef5d4cddf927",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "e:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\candidate.json",
+  "output": "E:\\Cyclone Nest2D\\.archify\\workflow-cyclone-nesting-detail-20261210-094925\\workflow-cyclone-nesting-detail.html",
+  "specification": {
+    "sha256": "584b5a7b700366ca8b40cbfc8f2819088821dbb174a64d68fa5d8278a71393ae",
+    "bytes": 11795
+  },
+  "artifact": {
+    "sha256": "1572672271f0cd5db221c2158e594f692f35c7ed6190af4fffa962b3b49bd13c",
+    "bytes": 970306
+  }
+}

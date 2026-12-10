@@ -300,6 +300,17 @@ public sealed class CombinedDrawingSafetyTests
     }
 
     [Fact]
+    public void MetadataLabelChoosesNearestVerticallyAlignedShape()
+    {
+        var drawing = Scan(Circle(20, 60, 10) + Circle(20, 20, 10) + Label(20, 5, "LOWER", "2"));
+
+        var label = Assert.Single(drawing.Labels);
+        Assert.True(label.Include, label.Note);
+        Assert.Equal(2, label.GroupId);
+        Assert.Equal(10, drawing.Groups[label.GroupId!.Value - 1].Bounds.MinY);
+    }
+
+    [Fact]
     public void DuplicatePartNumbersAndUnlabelledGeometryRemainVisibleForReview()
     {
         var drawing = Scan(Circle(10, 20, 5) + Circle(50, 20, 5) + Circle(90, 20, 5) +

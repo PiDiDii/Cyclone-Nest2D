@@ -1,0 +1,290 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Luồng nesting tự động Cyclone Nest2D",
+    "output": ".archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/PiDiDii/Nesting2D.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "3af528e06f222f7d04d5c4dbd65cc2d0bc717b89"
+    }
+  },
+  "lanes": [
+    { "id": "desktop", "label": "Desktop" },
+    { "id": "control", "label": "Điều phối" },
+    { "id": "pipeline", "label": "Engine" },
+    { "id": "partial", "label": "Kết quả", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "request", "label": "Yêu cầu", "fromCol": 0, "toCol": 0 },
+    { "id": "preflight", "label": "Kiểm tra", "fromCol": 1, "toCol": 2 },
+    { "id": "groups", "label": "Nhóm", "fromCol": 3, "toCol": 3 },
+    { "id": "search", "label": "Thử + áp dụng", "fromCol": 4, "toCol": 4, "variant": "emphasis" }
+  ],
+  "groups": [
+    { "id": "group_loop", "label": "Lặp theo vật liệu / độ dày", "lane": "control", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
+    { "id": "trial_loop", "label": "Một lượt cho từng khổ tấm phù hợp", "lane": "pipeline", "fromCol": 4, "toCol": 4, "variant": "dashed" }
+  ],
+  "mainPath": [
+    "start",
+    "configure",
+    "quantities",
+    "preflight",
+    "groups",
+    "preset",
+    "worker",
+    "engine",
+    "raster",
+    "validator",
+    "compare",
+    "apply_sheet",
+    "remaining",
+    "complete"
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "lane": "desktop",
+      "col": 0,
+      "type": "frontend",
+      "label": "Chạy Nesting",
+      "sublabel": "dòng chọn / tất cả",
+      "yOffset": -50,
+      "sources": [
+        { "path": "src/CycloneNest2D.Desktop/MainWindow.xaml.cs", "line": 1093, "end_line": 1093 }
+      ]
+    },
+    {
+      "id": "configure",
+      "lane": "desktop",
+      "col": 0,
+      "type": "frontend",
+      "label": "Thiết lập",
+      "sublabel": "khổ · lề · khe · xoay",
+      "yOffset": 50,
+      "sources": [
+        { "path": "src/CycloneNest2D.Desktop/MainWindow.xaml.cs", "line": 1093, "end_line": 1093 },
+        { "path": "src/CycloneNest2D.UI.Core/NestSettings.cs", "line": 65, "end_line": 144 }
+      ]
+    },
+    {
+      "id": "quantities",
+      "lane": "control",
+      "col": 1,
+      "type": "backend",
+      "label": "Số lượng cần xếp",
+      "sublabel": "chọn: còn thiếu · mới: tất cả",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1068, "end_line": 1074 },
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1093, "end_line": 1094 }
+      ]
+    },
+    {
+      "id": "preflight",
+      "lane": "control",
+      "col": 2,
+      "type": "security",
+      "label": "Preflight",
+      "sublabel": "DXF · contour · settings · khổ",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1076, "end_line": 1134 },
+        { "path": "src/CycloneNest2D.UI.Core/NestingOrchestrator.cs", "line": 34, "end_line": 66 },
+        { "path": "src/CycloneNest2D.Core/NestEngine.cs", "line": 69, "end_line": 96 }
+      ]
+    },
+    {
+      "id": "groups",
+      "lane": "control",
+      "col": 3,
+      "type": "backend",
+      "label": "Nhóm theo vật liệu + độ dày",
+      "sublabel": "vật liệu / độ dày; tiếp tục lượng dư",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1168, "end_line": 1205 },
+        { "path": "src/CycloneNest2D.UI.Core/NestingOrchestrator.cs", "line": 24, "end_line": 32 }
+      ]
+    },
+    {
+      "id": "preset",
+      "lane": "control",
+      "col": 4,
+      "type": "backend",
+      "label": "Chọn khổ để thử",
+      "sublabel": "preset theo diện tích · phần dư",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1194, "end_line": 1226 }
+      ]
+    },
+    {
+      "id": "worker",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "messagebus",
+      "label": "NestingService",
+      "sublabel": "Task.Run · nền · hủy được",
+      "yOffset": -270,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/NestingService.cs", "line": 7, "end_line": 24 }
+      ]
+    },
+    {
+      "id": "engine",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "backend",
+      "label": "NestEngine",
+      "sublabel": "request + contour hợp lệ",
+      "yOffset": -180,
+      "sources": [
+        { "path": "src/CycloneNest2D.Core/NestEngine.cs", "line": 71, "end_line": 131 }
+      ]
+    },
+    {
+      "id": "raster",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "backend",
+      "label": "RasterNester",
+      "sublabel": "raster sinh · contour xác minh",
+      "yOffset": -90,
+      "sources": [
+        { "path": "src/CycloneNest2D.Core/RasterNester.cs", "line": 14, "end_line": 22 },
+        { "path": "src/CycloneNest2D.Core/RasterNester.cs", "line": 153, "end_line": 205 },
+        { "path": "src/CycloneNest2D.Core/RasterNester.cs", "line": 805, "end_line": 835 }
+      ]
+    },
+    {
+      "id": "validator",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "security",
+      "label": "Validator",
+      "sublabel": "check sau engine",
+      "yOffset": 0,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/NestingService.cs", "line": 18, "end_line": 24 },
+        { "path": "src/CycloneNest2D.Core/Validator.cs", "line": 13, "end_line": 42 }
+      ]
+    },
+    {
+      "id": "compare",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "backend",
+      "label": "Chấm khổ tấm",
+      "sublabel": "số đặt → hiệu suất → diện tích",
+      "yOffset": 90,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1218, "end_line": 1253 }
+      ]
+    },
+    {
+      "id": "apply_sheet",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "backend",
+      "label": "Áp dụng tấm thắng",
+      "sublabel": "áp dụng tấm thắng",
+      "yOffset": 180,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1255, "end_line": 1288 }
+      ]
+    },
+    {
+      "id": "remaining",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "backend",
+      "icon": "decision",
+      "label": "Còn việc trong nhóm?",
+      "sublabel": "còn bản? kiểm tra limit",
+      "yOffset": 270,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1255, "end_line": 1325 }
+      ]
+    },
+    {
+      "id": "complete",
+      "lane": "partial",
+      "col": 4,
+      "type": "backend",
+      "icon": "success",
+      "label": "Kết quả đủ xếp · cập nhật UI",
+      "sublabel": "đủ số lượng · không Unplaced",
+      "yOffset": -110,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1292, "end_line": 1325 },
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1341, "end_line": 1390 }
+      ]
+    },
+    {
+      "id": "partial_result",
+      "lane": "partial",
+      "col": 4,
+      "type": "security",
+      "icon": "failure",
+      "label": "Kết quả một phần · cập nhật UI",
+      "sublabel": "hủy · hết giờ · còn thiếu",
+      "yOffset": -10,
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1289, "end_line": 1338 },
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1341, "end_line": 1390 }
+      ]
+    },
+    {
+      "id": "blocked",
+      "lane": "partial",
+      "col": 2,
+      "type": "security",
+      "icon": "failure",
+      "label": "Preflight lỗi",
+      "sublabel": "sửa dữ liệu rồi chạy lại",
+      "sources": [
+        { "path": "src/CycloneNest2D.UI.Core/MainViewModel.cs", "line": 1076, "end_line": 1140 },
+        { "path": "src/CycloneNest2D.UI.Core/NestingOrchestrator.cs", "line": 34, "end_line": 66 }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "invoke-settings", "from": "start", "to": "configure", "label": "thiết lập", "variant": "emphasis", "role": "main" },
+    { "id": "settings-quantities", "from": "configure", "to": "quantities", "label": "chạy", "role": "main" },
+    { "id": "quantities-preflight", "from": "quantities", "to": "preflight", "role": "main" },
+    { "id": "preflight-groups", "from": "preflight", "to": "groups", "label": "hợp lệ", "variant": "emphasis", "role": "main" },
+    { "id": "preflight-blocked", "from": "preflight", "to": "blocked", "label": "lỗi / stale / thiếu khổ", "variant": "security", "role": "error" },
+    { "id": "group-preset", "from": "groups", "to": "preset", "label": "mỗi nhóm", "role": "main" },
+    { "id": "preset-worker", "from": "preset", "to": "worker", "label": "thử khổ", "variant": "emphasis", "role": "main" },
+    { "id": "worker-engine", "from": "worker", "to": "engine", "role": "main" },
+    { "id": "engine-raster", "from": "engine", "to": "raster", "label": "contour OK", "variant": "emphasis", "role": "main" },
+    { "id": "raster-validator", "from": "raster", "to": "validator", "role": "main" },
+    { "id": "validator-compare", "from": "validator", "to": "compare", "label": "kết quả", "role": "main" },
+    { "id": "compare-next-preset", "from": "compare", "to": "preset", "label": "còn khổ", "variant": "dashed", "role": "return" },
+    { "id": "compare-apply", "from": "compare", "to": "apply_sheet", "label": "hết khổ", "variant": "emphasis", "role": "main" },
+    { "id": "apply-remaining", "from": "apply_sheet", "to": "remaining", "role": "main" },
+    { "id": "remaining-next-group", "from": "remaining", "to": "groups", "label": "còn bản / nhóm kế", "variant": "dashed", "role": "return" },
+    { "id": "remaining-complete", "from": "remaining", "to": "complete", "label": "đã đủ", "variant": "emphasis", "role": "branch" },
+    { "id": "remaining-partial", "from": "remaining", "to": "partial_result", "label": "dừng / thiếu", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Hai tầng chọn phương án",
+      "items": [
+        "Trong RasterNester: ưu tiên ít chi tiết chưa đặt, ít tấm, đoạn lấp ngắn hơn rồi diện tích chi tiết đã đặt lớn hơn.",
+        "Giữa các khổ: app so số placement trên tấm đầu, utilization, rồi diện tích khổ; đây là lựa chọn cục bộ, không tối ưu tổng chi phí toàn đơn.",
+        "Nếu có nhiều khổ, app chỉ áp dụng tấm đầu thắng và chạy lại với phần còn thiếu; nếu chỉ một khổ, có thể nhận nhiều tấm từ cùng lượt."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Cách engine tìm vị trí",
+      "items": [
+        "Lưới raster tạo vị trí ứng viên; kiểm tra contour thật xác nhận va chạm và khe hở. Hộp bao không thay thế contour lỗi.",
+        "Nhanh giới hạn tối đa 5 giây; Cân bằng và Chất lượng cho thêm lượt sắp thứ tự/tìm kiếm cục bộ.",
+        "Hủy hoặc hết giờ có thể trả về phương án tốt nhất đã tìm được, nhưng các chi tiết còn lại vẫn được báo là chưa xếp."
+      ]
+    }
+  ]
+}

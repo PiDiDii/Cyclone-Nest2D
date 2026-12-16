@@ -1,6 +1,6 @@
 # Cyclone Nest2D
 
-Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản hiện tại: **1.0.45** · cập nhật **09/12/2026**.
+Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản **1.0.46** cập nhật ngày **16/12/2026**.
 
 Phần mềm dùng nội bộ. Xem [LICENSE.txt](LICENSE.txt) về bản quyền và phạm vi sử dụng.
 
@@ -37,9 +37,12 @@ Xem [sơ đồ luồng xử lý dự án](.archify/workflow-cyclone-nest2d-20261
 
 ### DXF tổng
 
-Trong **Chi tiết → Nhập DXF tổng**, có thể đọc nhiều hình và nhãn trong cùng bản vẽ. Chỉ đọc thông tin nhãn từ layer `DXF_INFO` màu xanh lá (ACI 3 hoặc RGB xanh lá). Nhãn dạng trường cần có `PART NUMBER`, `SO LUONG`, `DO DAY` và `VAT LIEU`, mỗi trường theo dạng `TÊN: giá trị`. Với bố cục theo hàng, mã và số lượng có thể đặt trong hình dưới dạng `mã - số lượng`, còn vật liệu/độ dày đặt ở đầu hàng.
+Trong **Chi tiết → Nhập DXF tổng**, ứng dụng đọc nhãn từ layer `DXF_INFO` màu xanh lá (ACI 3 hoặc RGB xanh lá).
 
-Layer `TEXT_MARK` màu đỏ (ACI 1 hoặc RGB đỏ) dùng cho chữ khắc. Thiếu mã khắc, mã khác tên chi tiết, có nhiều mã, sai màu hoặc nằm ngoài biên dạng sẽ hiện cảnh báo màu vàng nhưng không tự chặn nhập. Lỗi ghép hình hoặc thông tin nhãn cần sửa được báo riêng màu đỏ. Kiểm tra lại các cảnh báo trước khi xác nhận và đối chiếu mã khắc cần giữ trên chi tiết.
+- Với nhãn riêng cho từng hình, ghi đủ `PART NUMBER`, `SO LUONG`, `DO DAY` và `VAT LIEU` theo dạng `TÊN: giá trị`.
+- Với nhãn `mã - số lượng` trong hình, đặt `DO DAY` và `VAT LIEU` bên trái hàng. Nếu cả bản vẽ dùng chung vật liệu và độ dày, chỉ cần ghi một lần bên trái hàng trên cùng. Khi có nhiều tiêu đề, ứng dụng chỉ gán thông tin cho hàng ghép được với đúng một tiêu đề.
+
+Ứng dụng không yêu cầu hay kiểm tra mã khắc. Chữ và nét thuộc `TEXT_MARK` hoặc `IV_MARK_THROUGH` đi theo chi tiết ở chế độ **Attach**. Cảnh báo nhãn nằm ngoài biên dạng áp dụng cho nhãn nhập liệu trên `DXF_INFO`.
 
 Ở cửa sổ đối chiếu, chọn dòng để xem hình được ghép, sửa thông tin hoặc gán hình thủ công. Dòng thiếu trường, ghép không duy nhất, mã trùng và hình có biên dạng cần kiểm tra sẽ không được tự chọn để nhập. Xem toàn cảnh để đối chiếu hình và nhãn trước khi xác nhận. Mỗi hình được nhập sẽ lưu thành DXF riêng trong dữ liệu dự án.
 

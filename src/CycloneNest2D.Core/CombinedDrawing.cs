@@ -164,8 +164,13 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
                     Height = t.Height * scale, Width = t.Width * scale }).ToList();
             var cut = segments.Where(s => CutLayer(s.Layer)).ToList();
             var loops = cut.Count == 0 ? null : ShapeOps.Build(new DxfShape("DXF", cut, 1, new Dictionary<string, int>(), [], 0));
-            string? issue = loops is { Reliable: true, OuterContours: 1 } ? null : "Kiểm tra đường biên hoặc layer";
-            if (loops is { OuterContours: > 1 }) issue = "Nhiều biên ngoài trong cùng hình";
+            string? issue = loops switch
+            {
+                { Reliable: true, OuterContours: 1 } => null,
+                { Reliable: true, OuterContours: > 1 } => "Nhiều biên ngoài trong cùng hình",
+                { Problem: { } problem } => $"Cần kiểm tra vì {problem}",
+                _ => "Kiểm tra đường biên hoặc layer"
+            };
             groups.Add(new DrawingGroup(groups.Count + 1, b, segments, texts, raw.LayerColors, issue));
             if (loops != null) outlines[groups.Count] = loops;
         }
@@ -210,7 +215,6 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
         if (!rowLayout) MatchUnassignedMetadataLabels(labels, groups);
         if (rowLayout)
             MatchRowLabels(headers, inlineTexts, groups, labels, ambiguous, raw.Warnings, outlines, scale);
-        var markWarnings = CollectMarkWarnings(raw.Texts, groups, labels, outlines, scale, raw.LayerColors);
         var duplicateNames = labels.GroupBy(l => l.Name.Trim(), StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Key.Length > 0 && g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var label in labels)
@@ -225,7 +229,6 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
             else if (label.Issue.Length == 0) label.Issue = groups[label.GroupId.Value - 1].ContourIssue ?? "";
             if (duplicateNames.Contains(label.Name.Trim()))
                 label.Issue = label.Issue.Length == 0 ? "Trùng mã chi tiết" : $"{label.Issue} · Trùng mã chi tiết";
-            label.Warning = markWarnings.GetValueOrDefault(label, "");
             label.Note = string.Join(" · ", new[] { label.Issue, label.Warning }.Where(note => note.Length > 0));
             label.Include = label.Issue.Length == 0;
         }
@@ -241,55 +244,8 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
         colors.TryGetValue(layer, out var color) &&
         (color.TrueColor is int trueColor ? trueColor == rgb : color.Aci == aci);
 
-    private static Dictionary<DrawingLabel, string> CollectMarkWarnings(
-        IReadOnlyList<DxfTextEntity> allTexts, List<DrawingGroup> groups, List<DrawingLabel> labels,
-        IReadOnlyDictionary<int, LoopSet> outlines, double scale,
-        IReadOnlyDictionary<string, DxfLayerColor> colors)
-    {
-        var warnings = new Dictionary<DrawingLabel, string>();
-        var marks = allTexts.Where(text => IsLayer(text.Layer, MarkTextLayer)).ToArray();
-        bool redLayer = HasLayerColor(colors, MarkTextLayer, 1, 0xFF0000);
-
-        foreach (var label in labels.Where(label => label.GroupId is int groupId && groupId >= 1 && groupId <= groups.Count))
-        {
-            var group = groups[label.GroupId!.Value - 1];
-            var marksInBounds = marks.Where(text => IsWithinBounds(text.AnchorX, text.AnchorY, group.Bounds))
-                .ToArray();
-            var marksWithMatchingCode = marks.Where(text =>
-                TextCode(text.Content).Equals(label.Name.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
-            var groupMarks = marksInBounds.Concat(marksWithMatchingCode).Distinct().ToArray();
-            var messages = new List<string>();
-            if (groupMarks.Length == 0)
-                messages.Add("Thiếu mã khắc trên layer TEXT_MARK");
-            else
-            {
-                if (!redLayer) messages.Add("Layer TEXT_MARK không có màu đỏ");
-                if (marksInBounds.Length > 0 && marksInBounds.All(mark =>
-                        !TextCode(mark.Content).Equals(label.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
-                    messages.Add("Mã khắc không khớp mã chi tiết");
-                if (groupMarks.Length > 1) messages.Add("Có nhiều mã khắc trong một chi tiết");
-                if (outlines.TryGetValue(group.Id, out var outline) &&
-                    outline.Reliable && outline.OuterContours == 1)
-                {
-                    if (groupMarks.Any(mark => !outline.ContainsMaterial(
-                            (mark.AnchorX - group.Bounds.MinX) * scale,
-                            (mark.AnchorY - group.Bounds.MinY) * scale)))
-                        messages.Add("Có mã khắc nằm ngoài biên dạng kín");
-                }
-                else messages.Add("Chưa kiểm tra được vị trí mã khắc do biên dạng cần rà soát");
-            }
-            if (messages.Count > 0) warnings[label] = string.Join(" · ", messages);
-        }
-
-        return warnings;
-    }
-
-    private static string TextCode(string text) => Regex.Replace(text.Trim(), @"\s+", " ");
-
-    private static bool IsWithinBounds(double x, double y, Bbox bounds) =>
-        x >= bounds.MinX && x <= bounds.MaxX && y >= bounds.MinY && y <= bounds.MaxY;
-
-    private static void MatchUnassignedMetadataLabels(List<DrawingLabel> labels, List<DrawingGroup> groups)
+    // A row ends where a horizontal line can pass between all its outlines.
+    private static List<List<DrawingGroup>> HorizontalBands(List<DrawingGroup> groups)
     {
         var bands = new List<List<DrawingGroup>>();
         double top = double.NegativeInfinity;
@@ -304,7 +260,12 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
             top = Math.Max(top, group.Bounds.MaxY);
         }
 
-        foreach (var band in bands)
+        return bands;
+    }
+
+    private static void MatchUnassignedMetadataLabels(List<DrawingLabel> labels, List<DrawingGroup> groups)
+    {
+        foreach (var band in HorizontalBands(groups))
         {
             double bottom = band.Min(g => g.Bounds.MinY);
             double upper = band.Max(g => g.Bounds.MaxY);
@@ -331,20 +292,7 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
         List<DrawingLabel> labels, HashSet<DrawingLabel> ambiguous, List<string> warnings,
         Dictionary<int, LoopSet> outlines, double scale)
     {
-        // Parts in one horizontal band can have very different heights. A band
-        // ends only where a horizontal line can pass between all its outlines.
-        var bands = new List<List<DrawingGroup>>();
-        double top = double.NegativeInfinity;
-        foreach (var group in groups.OrderBy(g => g.Bounds.MinY))
-        {
-            if (bands.Count == 0 || group.Bounds.MinY > top)
-            {
-                bands.Add([]);
-                top = group.Bounds.MaxY;
-            }
-            bands[^1].Add(group);
-            top = Math.Max(top, group.Bounds.MaxY);
-        }
+        var bands = HorizontalBands(groups);
         var stock = new Dictionary<int, DrawingLabel>();
         foreach (var band in bands)
         {
@@ -352,8 +300,12 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
             double bottom = band.Min(g => g.Bounds.MinY), upper = band.Max(g => g.Bounds.MaxY);
             var candidates = headers.Where(h => h.X < left && (h.Y + h.Bottom) / 2 >= bottom &&
                 (h.Y + h.Bottom) / 2 <= upper).ToArray();
-            if (candidates.Length == 1 && !candidates[0].NeedsReview)
-                foreach (var group in band) stock[group.Id] = candidates[0];
+            if (candidates.Length != 1 || candidates[0].HasBlockingIssue) continue;
+
+            // A single heading beside the top row can describe the entire drawing.
+            // Never propagate stock past conflicting or incomplete headings.
+            bool shared = headers.Count == 1 && band == bands[^1] && labels.Count == 0;
+            foreach (var group in shared ? groups : band) stock[group.Id] = candidates[0];
         }
         foreach (var text in texts)
         {
@@ -369,7 +321,7 @@ public sealed record CombinedDrawing(List<DrawingLabel> Labels, List<DrawingGrou
                 var bounds = owners[0].Bounds;
                 if (outlines.TryGetValue(owners[0].Id, out var outline) && outline.Reliable &&
                     !outline.ContainsInsideOutline((row.X - bounds.MinX) * scale, (row.Y - bounds.MinY) * scale))
-                    row.Note = "Nhãn nằm ngoài biên dạng";
+                    row.Warning = "Nhãn nằm ngoài biên dạng";
                 if (stock.TryGetValue(owners[0].Id, out var header))
                 {
                     row.Material = header.Material;

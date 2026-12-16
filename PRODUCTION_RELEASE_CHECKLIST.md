@@ -2,9 +2,9 @@
 
 Dùng checklist này cho từng ứng viên phát hành Windows x64. Gắn kết quả với commit, phiên bản, hash gói và máy đã kiểm tra.
 
-## Ứng viên hiện tại 1.0.45 · 09/12/2026
+## Ứng viên hiện tại 1.0.46 · 16/12/2026
 
-Phiên bản Desktop **1.0.45**, schema dự án **8**. Đây là ứng viên sửa lỗi ghép nhãn với hình trong luồng nhập DXF tổng, chưa đóng gói MSI. Gói hiện chưa ký số; kiểm tra MSI tự động không thay thế nghiệm thu cài đặt/gỡ trên máy Windows thử nghiệm hoặc kiểm tra DXF bằng CAD/CAM đích.
+Phiên bản Desktop **1.0.46**, schema dự án **8**. Bản này bỏ kiểm tra mã khắc, đọc tiêu đề vật liệu và độ dày dùng chung khi nhập DXF tổng, đồng thời nhận diện góc có hai đoạn thẳng cắt nhau sát đầu mút. Chưa đóng gói MSI hoặc nghiệm thu trên CAD/CAM đích.
 
 - [ ] Publish self-contained Windows x64 và kiểm tra metadata, bảng MSI, payload/cabinet, đường dẫn cài mặc định bằng Windows Installer.
 - [x] Chạy kiểm thử `CombinedDrawingSafetyTests` và `UiCoreRegressionTests` sau khi cập nhật phiên bản.

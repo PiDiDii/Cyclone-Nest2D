@@ -208,8 +208,9 @@ public static class DxfReader
         }).ToList();
         var markTexts = texts.Where(text => attach.Contains(text.Layer)).ToList();
         var geometry = new DxfShape(name, segs, scale, layerCounts, warnings, raw.Approximated, raw.LayerColors, texts, marks, markTexts);
-        var loops = texts.Count > 0 ? ShapeOps.Build(geometry) : null;
-        var innerTexts = texts.Where(text => ShapeOps.ContainsInnerContour(loops!, text.AnchorX, text.AnchorY)).ToList();
+        var loops = texts.Count > markTexts.Count ? ShapeOps.Build(geometry) : null;
+        var innerTexts = texts.Where(text => loops != null && !attach.Contains(text.Layer) &&
+            ShapeOps.ContainsInnerContour(loops, text.AnchorX, text.AnchorY)).ToList();
         if (innerTexts.Count > 0)
         {
             int textCount = innerTexts.Count(text => text.Type == "TEXT");

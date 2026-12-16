@@ -418,8 +418,22 @@ public static class ShapeOps
             }
         }
 
+        int circles = result.Loops.Count;
+        TraceLoops(result, edges, nodes.Count, expectW, expectH, out var adjacency);
+        if (result.Reliable || result.OpenChains == 0 || !JoinCrossingCorners(edges, adjacency, nodes, grid))
+            return result;
+
+        var retry = new LoopSet();
+        retry.Loops.AddRange(result.Loops.Take(circles));
+        TraceLoops(retry, edges, nodes.Count, expectW, expectH, out _);
+        return retry is { Reliable: true, OuterContours: 1, Problem: null } ? retry : result;
+    }
+
+    private static void TraceLoops(LoopSet result, List<Edge> edges, int nodeCount,
+        double expectW, double expectH, out List<(int Edge, int End)>[] adj)
+    {
         // Danh sách kề: mỗi nút -> (cạnh, đầu 0/1)
-        var adj = new List<(int Edge, int End)>[nodes.Count];
+        adj = new List<(int Edge, int End)>[nodeCount];
         for (int i = 0; i < adj.Length; i++) adj[i] = new List<(int, int)>();
         for (int e = 0; e < edges.Count; e++)
         {
@@ -448,8 +462,8 @@ public static class ShapeOps
         }
 
         bool junction = false;
-        var visited = new bool[nodes.Count];
-        for (int start = 0; start < nodes.Count; start++)
+        var visited = new bool[nodeCount];
+        for (int start = 0; start < nodeCount; start++)
         {
             if (visited[start] || degree[start] == 0) continue;
             var componentEdges = new HashSet<int>();
@@ -570,18 +584,92 @@ public static class ShapeOps
         result.Area = area;
         result.Finish();
 
-        if (nl == 0) { result.Problem ??= "không tìm thấy contour kín nào"; result.Reliable = false; return result; }
+        if (nl == 0) { result.Problem ??= "không tìm thấy contour kín nào"; return; }
 
         double dw = Math.Abs((maxX - minX) - expectW), dh = Math.Abs((maxY - minY) - expectH);
         if (dw > 0.5 || dh > 0.5)
         {
             result.Problem = "biên ngoài không kín (hở) nên không khớp hộp bao";
-            result.Reliable = false;
-            return result;
+            return;
         }
 
         result.Reliable = true;
-        return result;
+    }
+
+    // Some flat patterns have two straight cuts that cross just before their
+    // endpoints. Use the actual intersection in the temporary contour graph.
+    // No cut is extended, and the source segments used for export stay intact.
+    private static bool JoinCrossingCorners(List<Edge> edges, List<(int Edge, int End)>[] adj,
+        List<(double X, double Y)> nodes, Dictionary<(long, long), List<int>> grid)
+    {
+        const double maxOverrun = 2 * JoinTol;
+        const int searchCells = (int)(2 * maxOverrun / JoinTol);
+        var ends = new Dictionary<int, (Edge Line, int End)>();
+        for (int node = 0; node < adj.Length; node++)
+        {
+            if (adj[node].Count is not (1 or 2)) continue;
+            var (id, end) = adj[node][0];
+            // Only a short stroke with a free tip can be ignored. A short
+            // chamfer connecting two cuts is part of the contour.
+            if (adj[node].Count == 2)
+            {
+                var (other, tip) = adj[node][1];
+                if (IsSpur(edges[id], end)) (id, end) = (other, tip);
+                else if (!IsSpur(edges[other], tip)) continue;
+            }
+            var line = edges[id];
+            if (line.Px.Length == 2 && Length(line) > maxOverrun) ends[node] = (line, end);
+        }
+
+        static double Length(Edge e) => double.Hypot(e.Px[1] - e.Px[0], e.Py[1] - e.Py[0]);
+        bool IsSpur(Edge edge, int end) => edge.Px.Length == 2 &&
+            adj[end == 0 ? edge.N1 : edge.N0].Count == 1 && Length(edge) <= maxOverrun;
+
+        var crossings = new List<(int A, int B, double X, double Y)>();
+        var matched = new HashSet<int>();
+        foreach (var (a, (first, p)) in ends)
+        {
+            // Both ends may overshoot, so search up to 2 * maxOverrun.
+            long gx = (long)Math.Floor(nodes[a].X / JoinTol), gy = (long)Math.Floor(nodes[a].Y / JoinTol);
+            for (long ix = gx - searchCells; ix <= gx + searchCells; ix++)
+            for (long iy = gy - searchCells; iy <= gy + searchCells; iy++)
+            {
+                if (!grid.TryGetValue((ix, iy), out var nearby)) continue;
+                foreach (int b in nearby)
+                {
+                    if (b <= a || !ends.TryGetValue(b, out var second)) continue;
+                    if (!TryCrossing(first, p, second.Line, second.End, out double x, out double y)) continue;
+                    if (!matched.Add(a) || !matched.Add(b)) return false; // ambiguous corner
+                    crossings.Add((a, b, x, y));
+                }
+            }
+        }
+        foreach (var (a, b, x, y) in crossings)
+        {
+            var (first, p) = ends[a];
+            var (second, q) = ends[b];
+            first.Px[p] = second.Px[q] = x;
+            first.Py[p] = second.Py[q] = y;
+            if (q == 0) second.N0 = a;
+            else second.N1 = a;
+        }
+        return crossings.Count > 0;
+
+        static bool TryCrossing(Edge a, int p, Edge b, int q, out double x, out double y)
+        {
+            x = y = 0;
+            double ax = a.Px[1 - p] - a.Px[p], ay = a.Py[1 - p] - a.Py[p];
+            double bx = b.Px[1 - q] - b.Px[q], by = b.Py[1 - q] - b.Py[q];
+            double det = ax * by - ay * bx;
+            if (!double.IsFinite(det) || det == 0) return false;
+            double dx = b.Px[q] - a.Px[p], dy = b.Py[q] - a.Py[p];
+            double t = (dx * by - dy * bx) / det, u = (dx * ay - dy * ax) / det;
+            if (!(t >= 0 && t < 0.5 && u >= 0 && u < 0.5) ||
+                t * Length(a) > maxOverrun || u * Length(b) > maxOverrun) return false;
+            x = a.Px[p] + t * ax;
+            y = a.Py[p] + t * ay;
+            return true;
+        }
     }
 
     /// <summary>Diện tích vật liệu thật của chi tiết (mm²); caller phải từ chối contour không tin cậy.</summary>

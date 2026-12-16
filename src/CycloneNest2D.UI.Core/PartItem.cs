@@ -527,9 +527,7 @@ public sealed class PartItem : ObservableObject
         {
             int textCount = texts.Count(text => text.Type == "TEXT");
             int mtextCount = texts.Count(text => text.Type == "MTEXT");
-            int innerCount = texts.Count(text => ShapeOps.ContainsInnerContour(loops, text.AnchorX, text.AnchorY));
-            TextInfo = $"Khắc dấu {textCount} TEXT, {mtextCount} MTEXT khi xuất DXF" +
-                       (innerCount > 0 ? $" · {innerCount} chữ nằm trong biên dạng trong." : ".");
+            TextInfo = $"Khắc dấu {textCount} TEXT, {mtextCount} MTEXT khi xuất DXF.";
         }
         Error = loops.Reliable ? null : $"contour DXF lỗi — {loops.Problem ?? "không tìm thấy đường biên kín"}.";
         Info = Error == null ? $"{p.Width:0.##} x {p.Height:0.##} mm" : $"Lỗi DXF · {Error}";

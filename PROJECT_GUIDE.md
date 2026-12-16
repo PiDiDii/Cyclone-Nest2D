@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.45** (09/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10; Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác; [sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.46** (16/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
@@ -33,7 +33,9 @@ Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclon
 
 `PartManagementService` điều phối nhập file, thư mục và metadata tên. Các trường `T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN` và `_norot` được tách trong `DxfReader`. Catalog trong `NestSettings.SheetPresets` là nguồn đối chiếu vật liệu, độ dày và khổ.
 
-`CombinedDrawing` chỉ nhận metadata trên `DXF_INFO` xanh lá, gom chữ và hình theo tọa độ bản vẽ tổng, đồng thời đưa thiếu/sai mã khắc, màu layer và vị trí khắc thành cảnh báo không chặn nhập. Contour khép kín vẫn được kiểm tra; các nhánh hở phụ được bỏ qua khi có thể khôi phục biên ngoài tin cậy. `CombinedDrawingWindow` cho người dùng sửa nhãn, liên kết và xem cảnh báo. Sau khi xác nhận, `PartManagementService.ExtractDrawing` dùng netDxf (MIT) ghi tài liệu CAD chỉnh sửa được cho từng hình theo đơn vị mm, ghi dưới `<tên dự án>.data/DXF/<GUID>/`, giữ layer nguồn và mã khắc rồi nạp thành `PartItem` và dò khổ tấm.
+`CombinedDrawing` chỉ nhận thông tin chi tiết trên `DXF_INFO` xanh lá và ghép nhãn với hình theo tọa độ. Với nhãn `mã - số lượng` trong hình, một tiêu đề duy nhất bên trái hàng trên cùng cung cấp vật liệu và độ dày cho các hàng bên dưới. Nếu có nhiều tiêu đề, mỗi hàng phải khớp duy nhất với tiêu đề riêng. Nhãn nhập liệu nằm ngoài biên dạng có cảnh báo riêng. Ứng dụng không kiểm tra sự hiện diện, nội dung, màu, số lượng hay vị trí của mã khắc.
+
+`CombinedDrawingWindow` cho người dùng sửa nhãn, liên kết và xem cảnh báo. Sau khi xác nhận, `PartManagementService.ExtractDrawing` dùng netDxf (MIT) ghi từng hình theo đơn vị mm dưới `<tên dự án>.data/DXF/<GUID>/`, giữ layer nguồn và nội dung khắc, rồi nạp thành `PartItem` và dò khổ tấm.
 
 `DxfReader` đọc LINE, CIRCLE, ARC, LWPOLYLINE (gồm bulge), POLYLINE, ELLIPSE, SPLINE, INSERT, TEXT và MTEXT. Ellipse và spline được xấp xỉ thành đoạn thẳng. INSERT mở rộng block với phép biến đổi và kế thừa layer. Hình học được đưa về mm và dời gốc theo hộp bao Cut. Với file Inventor có layer `OUTER_PROFILE`, lớp đó quyết định khung kích thước nếu ở trạng thái Cut.
 
@@ -54,7 +56,7 @@ DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được n
 
 1. `MainViewModel` lấy các dòng được chọn và số lượng còn thiếu. Preflight kiểm tra biên dạng, vật liệu, độ dày, khổ tấm, lề và thiết lập. Các dòng phù hợp được nhóm theo vật liệu và độ dày. Những tấm đặt tự động được thêm sau các tấm đã xếp.
 2. `NestingOrchestrator` điều phối thử các khổ tấm. `NestingService` chạy engine ở tác vụ nền, báo tiến độ, hỗ trợ hủy và kiểm tra kết quả bằng `Validator`.
-3. `ShapeOps` nối đoạn thành loop với dung sai nối 0,02 mm và sai số dây cung 0,05 mm. Quy tắc chẵn/lẻ xác định lỗ và diện tích vật liệu. Contour DXF không đáng tin cậy bị từ chối ở bước kiểm tra.
+3. `ShapeOps` nối đoạn thành loop với dung sai nối 0,02 mm và sai số dây cung 0,05 mm. Khi biên ngoài chưa kín, bộ dựng biên thử dùng giao điểm thật của các đoạn thẳng hở nếu mỗi đầu đoạn vượt giao điểm tối đa 0,04 mm. Bước này chỉ thay đổi đồ thị tạm, giữ nguyên các đoạn DXF và chỉ nhận kết quả có một biên ngoài tin cậy. Quy tắc chẵn/lẻ xác định lỗ và diện tích vật liệu. Contour DXF không đáng tin cậy bị từ chối ở bước kiểm tra.
 4. `RasterNester` dùng mặt nạ raster để sinh ứng viên rồi xác minh bằng contour thật. Heuristic thử các thứ tự chi tiết và biến thể xoay trong ngân sách của chế độ Nhanh, Cân bằng hoặc Chất lượng. Mỗi lượt hỗ trợ tối đa 250.000 bản sao. Raster giới hạn 8.192 ô mỗi chiều và 16.777.216 ô tổng. Với contour thật, ngưỡng khe hở xác minh là `max(0, Spacing - 0,1 mm)`. Cặp chữ nhật thuần dùng spacing chính xác.
 5. `NestResult` chứa các tấm và bản sao đã đặt. `NestingPatternGrouping` nhóm theo vật liệu, độ dày, khổ và bố trí, bao gồm hình học khắc. Số lượng đã xếp được đếm từ các placement trên mọi tấm của workspace. Mã mẫu tăng theo các nhóm trong một dự án.
 

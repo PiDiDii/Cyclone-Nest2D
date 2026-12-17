@@ -1,6 +1,6 @@
 # Cyclone Nest2D
 
-Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản **1.0.46** cập nhật ngày **16/12/2026**.
+Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản **1.0.47** cập nhật ngày **17/12/2026**.
 
 Phần mềm dùng nội bộ. Xem [LICENSE.txt](LICENSE.txt) về bản quyền và phạm vi sử dụng.
 
@@ -52,6 +52,15 @@ Trong **Chi tiết → Nhập DXF tổng**, ứng dụng đọc nhãn từ layer
 - DXF gia công có các layer Cut và Mark; tùy chọn xóa cạnh chung chỉ áp dụng cho Cut. PDF gồm sơ đồ tấm, thông tin vật liệu và danh mục chi tiết. Tấm đã chỉnh sửa hoặc kết quả không hợp lệ có thể cần xác nhận hay xử lý trước khi xuất.
 - DXF/PDF xuất theo lô được lưu trong thư mục kết quả hiển thị sau khi xuất. Kiểm tra tệp bằng phần mềm CAD/CAM đích trước khi đưa vào sản xuất; kiểm thử nội bộ không thay thế bước nghiệm thu CAM.
 - Thiết lập và lịch sử gần đây lưu riêng trong `%APPDATA%\Nesting2D`.
+
+### Báo cáo cắt PDF
+
+Trong cửa sổ xem trước, chọn nhóm vật liệu và độ dày ở bên trái. Bấm hình thu nhỏ để chuyển trang. Chọn một hình trên sơ đồ hoặc một dòng trong danh mục để tô sáng các chi tiết cùng ID trên tấm. Bấm lại hoặc nhấn **Esc** để bỏ chọn. Vùng tô sáng chỉ xuất hiện khi xem trước.
+
+- **1 tấm / trang** là mặc định khi chưa có tùy chọn đã lưu. Sơ đồ có đường kích thước khổ tấm, bên dưới là bảng mã và số lượng trên mỗi tấm.
+- **2 tấm / trang** đặt bảng bên phải sơ đồ trên A4 ngang và bên dưới sơ đồ trên A4 dọc. Tấm cuối lẻ dùng cả trang. Danh mục dài có trang tiếp theo.
+- Chọn **ID và tên**, **Chỉ ID**, **Tên chi tiết** hoặc **Không nhãn**. Với **ID và tên**, chi tiết hẹp được rút gọn còn ID hoặc có đường dẫn đến nhãn ở phần dư nếu đủ chỗ.
+- Dùng **Ctrl + lăn chuột** để phóng to, kéo để xem vùng khác và nhấn **0** để xem vừa trang. Chọn **Xuất PDF** để xuất tất cả, trang lẻ hoặc một khoảng trang. Số trang in trên báo cáo giữ theo bản xem trước.
 
 ## Cài đặt từ mã nguồn
 

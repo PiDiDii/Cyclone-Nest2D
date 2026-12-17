@@ -133,7 +133,8 @@ internal sealed class PdfExportOptionsWindow : Window
         _preferences.PageSelection = pageSelection;
         _preferences.FromPage = from;
         _preferences.ToPage = to;
-        _preferences.Save();
+        if (_preferences.Save() is string reason)
+            ConfirmationDialog.Warn(this, "Không lưu được tùy chọn báo cáo", reason);
         DialogResult = true;
     }
 

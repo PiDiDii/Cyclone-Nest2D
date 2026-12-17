@@ -1290,6 +1290,8 @@ public sealed class UiCoreRegressionTests
             string reportSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "NestingReport.cs"));
             string pdfWriterSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "PdfReportWriter.cs"));
             string reportPreviewSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "ReportPreviewWindow.cs"));
+            string reportDrawing = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "ReportPageRenderer.cs"));
+            string reportDiagram = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "ReportSheetDiagram.cs"));
             string appSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "App.xaml"));
             string desktopProject = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "CycloneNest2D.Desktop.csproj"));
             string dxfDialogSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "DxfExportDialog.cs"));
@@ -1298,32 +1300,21 @@ public sealed class UiCoreRegressionTests
                   reportSource.Contains("ForGroup(NestingReportMaterialGroup group)", StringComparison.Ordinal) &&
                   reportSource.Contains("PlateName = pattern.Name", StringComparison.Ordinal) &&
                   reportSource.Contains("PlateQuantity = pattern.Quantity", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("Tên tấm: {model.PlateName}", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("Số lượng tấm: {model.PlateQuantity}", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("Dự án: {report.ProjectName}", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("Tên tấm: {model.PlateName}", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("Số lượng tấm: {model.PlateQuantity}", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("Vật liệu: {model.Sheet.Material}", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("string sheetThickness =", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("string sheetSize =", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("new XRect(rightColumnLeft, metadataTop + P(metadataLineHeight), rightColumnWidth, P(metadataLineHeight))", StringComparison.Ordinal) &&
-                  reportPreviewSource.Contains("Dự án: {_report.ProjectName}", StringComparison.Ordinal) &&
-                  reportPreviewSource.Contains("Tên tấm: {model.PlateName}", StringComparison.Ordinal) &&
-                  reportPreviewSource.Contains("Số lượng tấm: {model.PlateQuantity}", StringComparison.Ordinal) &&
-                  reportPreviewSource.Contains("Độ dày: {model.Sheet.Thickness:0.##} mm", StringComparison.Ordinal) &&
-                  reportPreviewSource.Contains("Khổ tấm: {model.Sheet.Width:0.##} × {model.Sheet.Height:0.##} mm", StringComparison.Ordinal) &&
-                  reportPreviewSource.Contains("MetadataRightColumnStartRatio", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("MetadataRightColumnStartRatio", StringComparison.Ordinal) &&
-                  reportSource.Contains("MetadataLeftColumnRatio = 0.23", StringComparison.Ordinal) &&
-                  reportSource.Contains("MetadataRightColumnStartRatio = 0.25", StringComparison.Ordinal) &&
-                  reportSource.Contains("MetricsTopDip(layout) + MetricsCellHeightDip(layout) + 8", StringComparison.Ordinal) &&
-                  reportSource.Contains("MetricsCellHeightDip(NestingPageLayout layout)", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("compact ? 6.5 : 7.8, XFontStyleEx.Bold", StringComparison.Ordinal) &&
-                  pdfWriterSource.Contains("compact ? 7.5 : 9.2, XFontStyleEx.Bold", StringComparison.Ordinal) &&
-                  reportPreviewSource.Contains("FontWeight = FontWeights.Bold", StringComparison.Ordinal) &&
-                  !reportPreviewSource.Contains("Nest {model.NestNumber} / {model.NestCount}", StringComparison.Ordinal) &&
-                  reportSource.Contains("ContentMarginRatio = 0.02", StringComparison.Ordinal) &&
-                  reportSource.Contains("ContentVerticalMarginRatio = 0.02", StringComparison.Ordinal) &&
+                  reportSource.Contains("Definition = definition", StringComparison.Ordinal) &&
+                  reportSource.Contains("ReportPagination.Build(", StringComparison.Ordinal) &&
+                  pdfWriterSource.Contains("ReportPageRenderer.Draw(", StringComparison.Ordinal) &&
+                  reportPreviewSource.Contains("ReportPageRenderer.CreatePreview(", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("report.ProjectName", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("model.PlateName", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("model.PlateQuantity", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("model.Sheet.Material", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("model.Sheet.Thickness", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("model.Definition.Margin", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("model.Definition.Spacing", StringComparison.Ordinal) &&
+                  reportDrawing.Contains("ReportSheetDiagram.Draw(", StringComparison.Ordinal) &&
+                  reportDiagram.Contains("ShapeOps.Build(", StringComparison.Ordinal) &&
+                  reportDiagram.Contains("XFillMode.Alternate", StringComparison.Ordinal) &&
+                  !reportDiagram.Contains("PlaceMarks(", StringComparison.Ordinal) &&
                   reportPreviewSource.Contains("MaterialGroups.Select", StringComparison.Ordinal) &&
                   appSource.Contains("Assets/CycloneNest.ico", StringComparison.Ordinal) &&
                   appSource.Contains("Property=\"Icon\"", StringComparison.Ordinal) &&
@@ -1347,8 +1338,8 @@ public sealed class UiCoreRegressionTests
                   partAlignmentCode.Contains("Normalize(alignment)", StringComparison.Ordinal) &&
                   mainWindowCode.Contains("PartColumnAlignment_Click", StringComparison.Ordinal),
                 "không tự đo cột; menu căn tiêu đề/nội dung chỉ có trái/giữa và lưu thiết lập");
-            Check(desktopProject.Contains("<Version>1.0.46</Version>", StringComparison.Ordinal) &&
-                  desktopProject.Contains("<ReleaseDate>16/12/2026</ReleaseDate>", StringComparison.Ordinal),
+            Check(desktopProject.Contains("<Version>1.0.47</Version>", StringComparison.Ordinal) &&
+                  desktopProject.Contains("<ReleaseDate>17/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
             var presetColumns = presetsGrid.Descendants(wpf + "DataGridTextColumn").ToArray();
             Check((string?)presetsGrid.Attribute("SelectionMode") == "Extended" &&

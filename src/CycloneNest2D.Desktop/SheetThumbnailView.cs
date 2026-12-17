@@ -11,7 +11,8 @@ public enum PartLabelMode
 {
     None,
     IdNumber,
-    PartName
+    PartName,
+    IdAndName
 }
 
 /// <summary>Thumbnail của một tấm đã nest, dùng cùng màu và contour với preview chính.</summary>
@@ -142,10 +143,12 @@ public sealed class SheetThumbnailView : FrameworkElement
             foreach (var part in scene.Parts)
             {
                 string label;
-                if (LabelMode == PartLabelMode.IdNumber)
+                if (LabelMode is PartLabelMode.IdNumber or PartLabelMode.IdAndName)
                 {
                     if (PartIds is not { Count: > 0 } ids || !ids.TryGetValue(part.Name, out int id)) continue;
-                    label = id.ToString(CultureInfo.InvariantCulture);
+                    label = LabelMode == PartLabelMode.IdAndName
+                        ? $"{id:00}  {part.Name}"
+                        : id.ToString(CultureInfo.InvariantCulture);
                 }
                 else
                 {

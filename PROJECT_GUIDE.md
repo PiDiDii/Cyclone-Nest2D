@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.46** (16/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.47** (17/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
@@ -90,7 +90,9 @@ Mỗi tấm giữ lề và khe hở lúc tạo. Preview, chỉnh vị trí, xác
 
 `MainViewModel.ExportDxf` chọn phạm vi vật liệu và độ dày, xác minh nguồn/placement và cảnh báo theo các tấm đã chỉnh sửa. `ExportCoordinator` gọi `ExportService` để ghi từng mẫu theo tên dạng `0001-ZAM 1.2-1.dxf`. `DxfExportWriter` ghi DXF theo mm với phiên bản được chọn (R12, 2000, 2007, 2010 hoặc 2018). Cut và Mark có tên người dùng đặt, phân biệt theo vai trò. Layer chuẩn `0` phục vụ cấu trúc DXF và block. Nội dung gia công nằm trong hai layer đã đặt. Tùy chọn xóa cạnh chung áp dụng lên hình học Cut. Khi ghi DXF gộp có nhãn mẫu, writer tạo thêm layer chú thích `NEST_INFO` và nối dấu gạch dưới nếu tên trùng. Khi gộp theo vật liệu, nhiều độ dày có thể nằm trong cùng file. Lô nhiều mẫu riêng hoặc xuất theo vật liệu được tạo trong thư mục tạm rồi đổi tên thành `Nest-…`. File đơn được ghi tạm trước khi chuyển tới đích.
 
-`NestingReportBuilder` tạo báo cáo theo vật liệu và độ dày. `ReportPreviewWindow` và `PdfReportWriter` dùng khung tấm, sơ đồ Cut, nhãn tùy chọn, số lượng tấm và danh mục chi tiết. Lỗi va chạm hoặc vượt mép vẫn chặn xuất. Xác nhận chỉnh sửa áp dụng khi phạm vi xuất có tấm mang cờ `IsModified`.
+`NestingReportBuilder` tạo báo cáo theo vật liệu và độ dày, giữ khổ, lề và khe hở của từng mẫu tấm. `ReportPagination` trong UI Core phân bổ một hoặc hai mẫu trên trang và chia danh mục dài theo chỉ số dòng. Khi chỉ còn một mẫu hoặc một danh mục cần in tiếp, mẫu đó dùng trọn trang.
+
+`ReportPreviewWindow` và `PdfReportWriter` dùng chung `ReportPageRenderer` để vẽ lên WPF và PDFsharp theo đơn vị point. `ReportSheetDiagram` dựng các đường Cut đã đặt, giữ lỗ theo quy tắc chẵn lẻ và tìm khoảng trống cho nhãn. `ReportSelection` đối chiếu hình và dòng theo tấm, ID trên màn hình. Khi in hoặc xuất, bộ vẽ bỏ lớp chọn. Lỗi va chạm hoặc vượt mép vẫn chặn xuất. Xác nhận chỉnh sửa áp dụng khi phạm vi xuất có tấm mang cờ `IsModified`.
 
 ## Biên dịch và xác minh
 

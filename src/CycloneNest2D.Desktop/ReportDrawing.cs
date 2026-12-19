@@ -1,15 +1,19 @@
 using System.Globalization;
 using System.Windows.Media;
+using CycloneNest2D.UI;
 using PdfSharp.Drawing;
 
 namespace CycloneNest2D.Desktop;
 
 /// <summary>Primitives in PDF points shared by the PDF, print and WPF drawing contexts.</summary>
-internal sealed class ReportDrawing(XGraphics graphics, ReportSelection? selection)
+internal sealed class ReportDrawing(XGraphics graphics, ReportSelection? selection, ReportPreviewDetail? preview = null)
 {
     public XGraphics Graphics { get; } = graphics;
     public ReportSelection? Selection { get; } = selection;
+    // Print also uses a WPF canvas. Only screen callers supply a pixel scale.
+    public ReportPreviewDetail? Preview { get; } = preview;
     private readonly Dictionary<(double, bool), XFont> _fonts = [];
+    private readonly Dictionary<(string, double, bool), double> _widths = [];
 
     public static readonly XSolidBrush Navy = Color(0x102B43);
     public static readonly XSolidBrush Ink = Color(0x16314C);
@@ -47,8 +51,13 @@ internal sealed class ReportDrawing(XGraphics graphics, ReportSelection? selecti
         return font;
     }
 
-    public double Measure(string text, double size, bool bold = false) =>
-        Graphics.MeasureString(text, Font(size, bold)).Width;
+    public double Measure(string text, double size, bool bold = false)
+    {
+        var key = (text, size, bold);
+        if (!_widths.TryGetValue(key, out double width))
+            _widths[key] = width = Graphics.MeasureString(text, Font(size, bold)).Width;
+        return width;
+    }
 
     // x is the alignment anchor, y is the vertical centre of the line.
     public void Text(string text, double x, double y, double size, double limit,

@@ -9,10 +9,10 @@ namespace CycloneNest2D.Desktop;
 
 public enum PartLabelMode
 {
-    None,
-    IdNumber,
-    PartName,
-    IdAndName
+    // These values are persisted in report-preview.json. Legacy value 3 loads as ID.
+    None = 0,
+    IdNumber = 1,
+    PartName = 2
 }
 
 /// <summary>Thumbnail của một tấm đã nest, dùng cùng màu và contour với preview chính.</summary>
@@ -99,6 +99,9 @@ public sealed class SheetThumbnailView : FrameworkElement
             new WpfRect(ox, oy, width, height));
 
         Point Map(double x, double y) => new(ox + x * scale, oy + (scene.SheetHeight - y) * scale);
+        // The main canvas and the thumbnail share frozen geometry in sheet mm.
+        // Only the output transform and screen-space stroke differ.
+        dc.PushTransform(new MatrixTransform(scale, 0, 0, -scale, ox, oy + height));
         foreach (var part in scene.Parts)
         {
             Color baseColor = (Color)ColorConverter.ConvertFromString(PreviewScene.Palette[
@@ -111,44 +114,28 @@ public sealed class SheetThumbnailView : FrameworkElement
                 : new SolidColorBrush(Color.FromRgb(
                     (byte)(baseColor.R * 0.62), (byte)(baseColor.G * 0.62), (byte)(baseColor.B * 0.62)));
             outline.Freeze();
-            var pen = new Pen(outline, Math.Clamp(0.8 / Math.Max(scale, 0.02), 0.55, 1.1));
+            var pen = new Pen(outline, Math.Clamp(0.8 / Math.Max(scale, 0.02), 0.55, 1.1) / scale);
             pen.Freeze();
 
             if (part.Loops.Count == 0)
             {
-                dc.DrawRectangle(fill, pen, new WpfRect(ox + part.X * scale,
-                    oy + (scene.SheetHeight - part.Y - part.Height) * scale,
-                    Math.Max(0.5, part.Width * scale), Math.Max(0.5, part.Height * scale)));
+                dc.DrawRectangle(fill, pen, new WpfRect(part.X, part.Y,
+                    Math.Max(0.5 / scale, part.Width), Math.Max(0.5 / scale, part.Height)));
                 continue;
             }
-
-            var geometry = new StreamGeometry { FillRule = FillRule.EvenOdd };
-            using (var context = geometry.Open())
-            {
-                foreach (var loop in part.Loops)
-                {
-                    if (loop.Length < 3) continue;
-                    context.BeginFigure(Map(loop[0].X, loop[0].Y), true, true);
-                    var points = new List<Point>(loop.Length - 1);
-                    for (int i = 1; i < loop.Length; i++) points.Add(Map(loop[i].X, loop[i].Y));
-                    context.PolyLineTo(points, true, false);
-                }
-            }
-            geometry.Freeze();
-            dc.DrawGeometry(fill, pen, geometry);
+            dc.DrawGeometry(fill, pen, SheetView.GeometryFor(part));
         }
+        dc.Pop();
 
         if (LabelMode != PartLabelMode.None)
         {
             foreach (var part in scene.Parts)
             {
                 string label;
-                if (LabelMode is PartLabelMode.IdNumber or PartLabelMode.IdAndName)
+                if (LabelMode == PartLabelMode.IdNumber)
                 {
                     if (PartIds is not { Count: > 0 } ids || !ids.TryGetValue(part.Name, out int id)) continue;
-                    label = LabelMode == PartLabelMode.IdAndName
-                        ? $"{id:00}  {part.Name}"
-                        : id.ToString(CultureInfo.InvariantCulture);
+                    label = id.ToString(CultureInfo.InvariantCulture);
                 }
                 else
                 {

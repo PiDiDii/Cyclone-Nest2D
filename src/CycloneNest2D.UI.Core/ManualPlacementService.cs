@@ -20,7 +20,18 @@ public sealed class ManualPlacementService
     public string? CheckMoveSelected(SheetResult sheet, SheetDefinition definition, IEnumerable<int> selectedIndices, double dx, double dy)
     {
         var selected = selectedIndices.Where(i => i >= 0 && i < sheet.Placements.Count).ToHashSet();
+        return CheckSelection(sheet, definition, selected, dx, dy);
+    }
+
+    private static string? CheckSelection(SheetResult sheet, SheetDefinition definition, HashSet<int> selected, double dx, double dy)
+    {
         if (selected.Count == 0) return "Chưa chọn chi tiết.";
+        if (selected.Count == 1)
+        {
+            int index = selected.First();
+            var part = sheet.Placements[index];
+            return Validator.CheckPlacement(sheet, index, PlacementOps.Moved(part, part.X + dx, part.Y + dy), definition);
+        }
 
         var obstacles = new SheetResult
         {
@@ -54,7 +65,7 @@ public sealed class ManualPlacementService
     public bool TryMoveSelected(SheetResult sheet, SheetDefinition definition, IEnumerable<int> selectedIndices, double dx, double dy, out string? error)
     {
         var selected = selectedIndices.Where(i => i >= 0 && i < sheet.Placements.Count).ToHashSet();
-        error = CheckMoveSelected(sheet, definition, selected, dx, dy);
+        error = CheckSelection(sheet, definition, selected, dx, dy);
         if (error != null) return false;
         if ((dx == 0 || dy == 0) && new PlacementSweep(sheet, selected, definition.Spacing).IsBlocked(dx, dy))
         {
@@ -109,7 +120,7 @@ public sealed class ManualPlacementService
         }
 
         double moveX = sx * distance, moveY = sy * distance;
-        if (distance <= resolution || CheckMoveSelected(sheet, definition, selected, moveX, moveY) != null)
+        if (distance <= resolution || CheckSelection(sheet, definition, selected, moveX, moveY) != null)
             return false;
         ApplyMove(sheet, selected, moveX, moveY);
         return true;

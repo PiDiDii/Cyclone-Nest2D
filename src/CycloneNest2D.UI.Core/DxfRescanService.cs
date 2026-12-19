@@ -51,7 +51,7 @@ internal static class DxfRescanService
         for (int i = 0; i < files.Length; i++)
         {
             var file = files[i];
-            progress?.Report($"Đang quét lại DXF · {i + 1}/{files.Length}");
+            progress?.Report($"Đang quét lại nguồn · {i + 1}/{files.Length}");
             try
             {
                 string hash = PartItem.ReadSourceHash(file.Key);
@@ -68,6 +68,8 @@ internal static class DxfRescanService
                     PartItem prepared = PartItem.PrepareDxfRescan(file.Key, raw, row.Layers);
                     if (prepared.Error is { } error)
                         problems.Add($"{row.Name}: {error}");
+                    foreach (string warning in prepared.Warnings)
+                        problems.Add($"{row.Name}: {warning}");
                     updates.Add(new PreparedRow(row, prepared));
                 }
             }

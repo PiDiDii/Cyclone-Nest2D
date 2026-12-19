@@ -1,11 +1,12 @@
 using System.Globalization;
-using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using CycloneNest2D.Core;
 using CycloneNest2D.UI;
 using Rect = System.Windows.Rect;
+using DrawingGroup = System.Windows.Media.DrawingGroup;
 
 namespace CycloneNest2D.Desktop;
 
@@ -68,6 +69,10 @@ public sealed class SheetView : FrameworkElement
     private double _lastW = -1, _lastH = -1;
     private readonly Dictionary<int, Geometry> _geo = new();
     private readonly Dictionary<int, Geometry> _marks = new();
+    private static readonly ConditionalWeakTable<PreviewPart, Geometry> Contours = new();
+    private static readonly ConditionalWeakTable<PreviewPart, Geometry> MarkPaths = new();
+    private DrawingGroup? _stationary;
+    private (Size Size, double Zoom, double X, double Y, double Dpi, bool Dark, bool Moving, int Hover) _view;
     private readonly HashSet<int> _selectedIndices = new();
     private static readonly Brush[] Fills = BuildFills();
     private static readonly Brush[] SelectedFills = BuildFills(0.85);
@@ -84,8 +89,8 @@ public sealed class SheetView : FrameworkElement
     private Point _downScreen;
     private bool _dragMoved;
     private string? _dragError;
-    private long _lastValidationTimestamp;
-    private Point _lastValidatedPosition;
+    private bool _dragCheckPending;
+    private bool _dropCheckPending;
     private PartItem? _dropPreviewSource;
     private PreviewPart? _dropPreviewPart;
     private Geometry? _dropPreviewGeometry;
@@ -124,6 +129,8 @@ public sealed class SheetView : FrameworkElement
 
     private void SceneChanged()
     {
+        _stationary = null;
+        _dropCheckPending = _dropPreviewSource != null;
         _geo.Clear();
         _marks.Clear();
         var s = Scene;
@@ -131,9 +138,9 @@ public sealed class SheetView : FrameworkElement
         {
             foreach (var p in s.Parts)
             {
-                _geo[p.Index] = BuildGeometry(p);
+                _geo[p.Index] = GeometryFor(p);
                 if (p.Marks.Count > 0)
-                    _marks[p.Index] = MarkDrawing.Build(p.Marks);
+                    _marks[p.Index] = MarkPaths.GetValue(p, static part => MarkDrawing.Build(part.Marks));
             }
         }
         _hover = -1;
@@ -172,6 +179,7 @@ public sealed class SheetView : FrameworkElement
 
     private void SetSelection(IEnumerable<int> indices, int primary = -1)
     {
+        _stationary = null;
         _selectedIndices.Clear();
         foreach (int index in indices) _selectedIndices.Add(index);
         if (primary < 0 || !_selectedIndices.Contains(primary)) primary = _selectedIndices.Order().FirstOrDefault(-1);
@@ -180,6 +188,8 @@ public sealed class SheetView : FrameworkElement
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         InvalidateVisual();
     }
+
+    internal static Geometry GeometryFor(PreviewPart part) => Contours.GetValue(part, BuildGeometry);
 
     private static Geometry BuildGeometry(PreviewPart p)
     {
@@ -206,21 +216,24 @@ public sealed class SheetView : FrameworkElement
 
     public Point WorldFromControl(Point point) => ToWorld(point);
 
-    public void SetDropPreview(PartItem? part, Point center, Point controlPosition, string? error)
+    public void SetDropPreview(PartItem? part, Point center, Point controlPosition)
     {
         if (part == null)
         {
+            if (_dropPreviewSource == null) return;
             _dropPreviewSource = null;
             _dropPreviewPart = null;
             _dropPreviewGeometry = null;
             _dropPreviewMarks = null;
             _dropPreviewError = null;
+            _dropCheckPending = false;
             InvalidateVisual();
             return;
         }
 
         if (!ReferenceEquals(part, _dropPreviewSource))
         {
+            _dropCheckPending = true;
             _dropPreviewSource = part;
             _dropPreviewPart = null;
             _dropPreviewGeometry = null;
@@ -240,8 +253,9 @@ public sealed class SheetView : FrameworkElement
             }
         }
 
+        if (!_dropCheckPending && center == _dropPreviewCenter && _mouse == controlPosition) return;
+        _dropCheckPending |= center != _dropPreviewCenter;
         _dropPreviewCenter = center;
-        _dropPreviewError = error;
         _mouse = controlPosition;
         InvalidateVisual();
     }
@@ -359,10 +373,48 @@ public sealed class SheetView : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        DrawCanvasGrid(dc);
         var s = Scene;
-        if (s == null || s.SheetWidth <= 0) return;
+        if (s == null || s.SheetWidth <= 0)
+        {
+            DrawCanvasGrid(dc);
+            return;
+        }
 
+        // WPF coalesces mouse events into one render. Check the latest position
+        // once per frame. The drop itself always goes through a fresh check.
+        if (_dragCheckPending && _dragMoved)
+        {
+            _dragCheckPending = false;
+            _dragError = Model?.CheckMoveSelected(_dragPos.X - _dragOrigin.X, _dragPos.Y - _dragOrigin.Y);
+        }
+        if (_dropCheckPending && _dropPreviewSource != null)
+        {
+            _dropCheckPending = false;
+            _dropPreviewError = Model?.CheckManualPlacement(_dropPreviewSource, _dropPreviewCenter.X, _dropPreviewCenter.Y);
+        }
+
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var view = (RenderSize, _zoom, _ox, _oy, dpi, ThemePalette.IsDark, _dragMoved, _hover);
+        if (_stationary == null || _view != view)
+        {
+            var background = new DrawingGroup();
+            using (var layer = background.Open())
+            {
+                DrawCanvasGrid(layer);
+                DrawSheet(layer, s);
+                DrawParts(layer, s, dpi, moving: false);
+            }
+            _stationary = background;
+            _view = view;
+        }
+        dc.DrawDrawing(_stationary);
+        if (_dragMoved || _dropPreviewPart != null)
+            DrawParts(dc, s, dpi, moving: true);
+        DrawOverlays(dc, s, dpi);
+    }
+
+    private void DrawSheet(DrawingContext dc, PreviewScene s)
+    {
         double H = s.SheetHeight;
         var sheetRect = new Rect(_ox, _oy, s.SheetWidth * _zoom, H * _zoom);
         dc.DrawRectangle(ThemePalette.Brush("SheetFillBrush", Colors.White), ThemePalette.Pen("SheetBorderBrush", Color.FromRgb(0x7D, 0x8A, 0x99), 1.5), sheetRect);
@@ -374,7 +426,11 @@ public sealed class SheetView : FrameworkElement
             dc.DrawRectangle(null, dash, new Rect(_ox + s.Margin * _zoom, _oy + s.Margin * _zoom,
                 Math.Max(0, (s.SheetWidth - 2 * s.Margin) * _zoom), Math.Max(0, (H - 2 * s.Margin) * _zoom)));
         }
+    }
 
+    private void DrawParts(DrawingContext dc, PreviewScene s, double dpi, bool moving)
+    {
+        double H = s.SheetHeight;
         var outline = ThemePalette.Brush("PartOutlineBrush", Color.FromRgb(0x20, 0x20, 0x20));
         bool dark = ThemePalette.IsDark;
         var normalFills = dark ? DarkFills : Fills;
@@ -388,33 +444,23 @@ public sealed class SheetView : FrameworkElement
         markPen.DashStyle = DashStyles.Dash;
 
         dc.PushTransform(new MatrixTransform(_zoom, 0, 0, -_zoom, _ox, _oy + H * _zoom));
+        if (moving)
+            dc.PushTransform(new TranslateTransform(_dragPos.X - _dragOrigin.X, _dragPos.Y - _dragOrigin.Y));
         foreach (var p in s.Parts)
         {
-            if (_dragMoved && _selectedIndices.Contains(p.Index)) continue;
-            if (!_geo.TryGetValue(p.Index, out var g)) continue;
             bool selected = _selectedIndices.Contains(p.Index);
-            var pen = p.InvalidReason != null
-                ? new Pen(Brushes.Red, thick)
+            if (moving != (_dragMoved && selected)) continue;
+            if (!_geo.TryGetValue(p.Index, out var g)) continue;
+            bool error = (moving ? _dragError : p.InvalidReason) != null;
+            var pen = error ? new Pen(Brushes.Red, thick)
                 : selected ? selPen : p.Index == _hover ? hoverPen : normalPen;
             var fills = selected ? selectedFills : normalFills;
-            dc.DrawGeometry(p.InvalidReason == null ? fills[p.ColorIndex % fills.Length] : invalid, pen, g);
+            dc.DrawGeometry(error ? invalid : fills[p.ColorIndex % fills.Length], pen, g);
             if (_marks.TryGetValue(p.Index, out var marks))
                 dc.DrawGeometry(null, markPen, marks);
         }
-        if (_dragMoved)
-        {
-            dc.PushTransform(new TranslateTransform(_dragPos.X - _dragOrigin.X, _dragPos.Y - _dragOrigin.Y));
-            foreach (var dragged in s.Parts.Where(p => _selectedIndices.Contains(p.Index)))
-            {
-                if (!_geo.TryGetValue(dragged.Index, out var geometry)) continue;
-                dc.DrawGeometry(_dragError == null ? selectedFills[dragged.ColorIndex % selectedFills.Length] : invalid,
-                                _dragError == null ? selPen : new Pen(Brushes.Red, thick), geometry);
-                if (_marks.TryGetValue(dragged.Index, out var marks))
-                    dc.DrawGeometry(null, markPen, marks);
-            }
-            dc.Pop();
-        }
-        if (_dropPreviewPart != null && _dropPreviewGeometry != null)
+        if (moving) dc.Pop();
+        if (moving && _dropPreviewPart != null && _dropPreviewGeometry != null)
         {
             dc.PushTransform(new TranslateTransform(
                 _dropPreviewCenter.X - _dropPreviewPart.Width / 2,
@@ -430,11 +476,11 @@ public sealed class SheetView : FrameworkElement
         dc.Pop();
 
         // Nhãn tên chi tiết (chỉ khi đủ chỗ)
-        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         foreach (var p in s.Parts)
         {
-            double px = _dragMoved && _selectedIndices.Contains(p.Index) ? p.X + _dragPos.X - _dragOrigin.X : p.X;
-            double py = _dragMoved && _selectedIndices.Contains(p.Index) ? p.Y + _dragPos.Y - _dragOrigin.Y : p.Y;
+            if (moving != (_dragMoved && _selectedIndices.Contains(p.Index))) continue;
+            double px = moving ? p.X + _dragPos.X - _dragOrigin.X : p.X;
+            double py = moving ? p.Y + _dragPos.Y - _dragOrigin.Y : p.Y;
             double sw = p.Width * _zoom, sh = p.Height * _zoom;
             if (sw < 70 || sh < 18) continue;
             var ft = new FormattedText(p.Label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
@@ -442,7 +488,10 @@ public sealed class SheetView : FrameworkElement
             { MaxTextWidth = Math.Max(10, sw - 6), MaxTextHeight = 16, Trimming = TextTrimming.CharacterEllipsis };
             dc.DrawText(ft, new Point(_ox + px * _zoom + 4, _oy + (H - (py + p.Height)) * _zoom + 3));
         }
+    }
 
+    private void DrawOverlays(DrawingContext dc, PreviewScene s, double dpi)
+    {
         // Thông tin khi rê chuột / đang kéo
         string? tip = null;
         if (_dragIdx >= 0 && _dragMoved)
@@ -603,26 +652,20 @@ public sealed class SheetView : FrameworkElement
         else if (_dragIdx >= 0 && s != null)
         {
             if (!_dragMoved && (pos - _downScreen).Length < 4) return;
-            _dragMoved = true;
             var w = ToWorld(pos);
             // làm tròn 0,5 mm để dễ đặt đúng chỗ
             double x = Math.Round((w.X - _grab.X) * 2) / 2;
             double y = Math.Round((w.Y - _grab.Y) * 2) / 2;
+            _dragCheckPending |= !_dragMoved || x != _dragPos.X || y != _dragPos.Y;
+            _dragMoved = true;
             _dragPos = new Point(x, y);
-            long now = Stopwatch.GetTimestamp();
-            if (_lastValidationTimestamp == 0 || Stopwatch.GetElapsedTime(_lastValidationTimestamp, now).TotalMilliseconds >= 35 ||
-                (_dragPos - _lastValidatedPosition).Length >= 3)
-            {
-                _dragError = Model?.CheckMoveSelected(x - _dragOrigin.X, y - _dragOrigin.Y);
-                _lastValidationTimestamp = now;
-                _lastValidatedPosition = _dragPos;
-            }
             InvalidateVisual();
         }
         else if (s != null)
         {
             var w = ToWorld(pos);
             int h = s.HitTest(w.X, w.Y);
+            if (h == -1 && _hover == -1) return;
             _hover = h;
             InvalidateVisual();
         }
@@ -712,6 +755,7 @@ public sealed class SheetView : FrameworkElement
         bool had = _dragIdx >= 0;
         _dragIdx = -1;
         _dragMoved = false;
+        _dragCheckPending = false;
         _dragError = null;
         if (had && IsMouseCaptured) ReleaseMouseCapture();
         InvalidateVisual();

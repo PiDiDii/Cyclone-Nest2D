@@ -63,7 +63,7 @@ public sealed record DxfRaw(List<Shape> Shapes, double? UnitScale, string UnitTe
 /// Đọc DXF ASCII (R12 đến 2018+) mà không cần thư viện ngoài.
 /// Hỗ trợ: LINE, CIRCLE, ARC, LWPOLYLINE (kể cả cung bulge), POLYLINE/VERTEX, ELLIPSE, SPLINE (NURBS), INSERT (block lồng nhau, mảng).
 /// </summary>
-public static class DxfReader
+public static partial class DxfReader
 {
     public const long MaxFileSizeBytes = 32L * 1024 * 1024;
     public const int MaxLines = 1_200_000;
@@ -144,7 +144,7 @@ public static class DxfReader
         {
             scale = 1.0;
             unitSource = "không khai báo đơn vị, giả định mm";
-            warnings.Add("DXF không khai báo đơn vị ($INSUNITS); đang giả định đơn vị là mm.");
+            warnings.Add("Bản vẽ không khai báo đơn vị ($INSUNITS); đang giả định đơn vị là mm.");
         }
 
         double w = sizeBox.Width * scale;
@@ -310,12 +310,15 @@ public static class DxfReader
 
     public static DxfRaw ReadRaw(string path)
     {
-        var doc = Load(path);
+        bool dwg = Path.GetExtension(path).Equals(".dwg", StringComparison.OrdinalIgnoreCase);
+        var doc = dwg ? LoadDwg(path) : Load(path);
         var b = new Builder(doc);
         b.Walk(doc.Entities, Mat.Identity, null, 0);
+        if (dwg && b.Warnings.Count > 0)
+            throw new InvalidDataException("Không thể xác minh toàn bộ hình học DWG. " + string.Join(" ", b.Warnings));
 
         var (scale, text) = UnitsFromHeader(doc.Header);
-        var warnings = b.Warnings.ToList();
+        var warnings = b.Warnings.Concat(doc.Notices).ToList();
         foreach (var kv in b.Unsupported.OrderBy(k => k.Key))
             warnings.Add($"Bỏ qua {kv.Value} đối tượng {kv.Key} (chưa hỗ trợ).");
         return new DxfRaw(b.Shapes, scale, text, warnings, b.Approximated)
@@ -383,6 +386,7 @@ public static class DxfReader
     private sealed class Doc
     {
         public required string SourceHash { get; init; }
+        public readonly HashSet<string> Notices = new();
         public readonly Dictionary<string, string> Header = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<RawEntity> Entities = new();
         public readonly Dictionary<string, BlockDef> Blocks = new(StringComparer.OrdinalIgnoreCase);

@@ -9,7 +9,7 @@ public static class ProjectStore
     public const string Extension = ".nest2d";
     public const string ProjectKind = "CycloneNest2D.Project";
     public const string GroupKind = "CycloneNest2D.Group";
-    public const int CurrentFormatVersion = 8;
+    public const int CurrentFormatVersion = 9;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     public sealed class PartDto
@@ -18,6 +18,7 @@ public static class ProjectStore
         public string Name { get; set; } = "";
         public string Material { get; set; } = "";
         public int Quantity { get; set; } = 1;
+        public int Priority { get; set; } = NestingPriority.Default;
         public bool CanRotate { get; set; } = true;
         public bool Flip { get; set; }
         public double Thickness { get; set; }
@@ -134,6 +135,7 @@ public static class ProjectStore
                 Name = part.Name,
                 Material = part.Material,
                 Quantity = part.Quantity,
+                Priority = part.Priority,
                 CanRotate = part.CanRotate,
                 Flip = part.Flip,
                 Thickness = part.Thickness
@@ -233,6 +235,7 @@ public static class ProjectStore
             if (part.Kind == nameof(PartKind.Rect))
             {
                 var rect = PartItem.NewRect(part.Name, part.Width, part.Height, part.Quantity, part.CanRotate);
+                rect.Priority = part.Priority;
                 rect.Flip = part.Flip;
                 rect.RestoreMaterialThickness(part.Material, part.Thickness);
                 items.Add(rect);
@@ -245,6 +248,7 @@ public static class ProjectStore
                 double size = part.TemplateSize > 0 ? part.TemplateSize : part.Width;
                 double height = PartItem.UsesDiameter(shape) ? size : part.Height;
                 var template = PartItem.NewTemplate(part.Name, shape, size, height, part.TemplateSides, part.Quantity, part.CanRotate, part.TemplateRatio ?? 0.5);
+                template.Priority = part.Priority;
                 template.Flip = part.Flip;
                 template.RestoreMaterialThickness(part.Material, part.Thickness);
                 items.Add(template);
@@ -259,6 +263,7 @@ public static class ProjectStore
                         ? new Dictionary<string, LayerMode>(part.LayerModes, StringComparer.OrdinalIgnoreCase) : null);
                 item.Name = part.Name;
                 item.Quantity = part.Quantity;
+                item.Priority = part.Priority;
                 item.CanRotate = part.CanRotate;
                 item.RestoreMaterialThickness(part.Material, part.Thickness);
                 item.Flip = part.Flip;
@@ -274,12 +279,12 @@ public static class ProjectStore
                          !string.Equals(item.SourceHash, hash, StringComparison.Ordinal))
                 {
                     hasDamagedDxf = true;
-                    problems.Add($"{item.Name}: file DXF nguồn đã thay đổi kể từ lần lưu dự án.");
+                    problems.Add($"{item.Name}: bản vẽ nguồn đã thay đổi kể từ lần lưu dự án.");
                 }
                 else if (dto.Result != null && part.Quantity > 0 && string.IsNullOrEmpty(part.SourceHash))
                 {
                     hasDamagedDxf = true;
-                    problems.Add($"{item.Name}: dự án cũ chưa lưu dấu kiểm tra file DXF. Hãy chạy nesting lại trước khi xuất.");
+                    problems.Add($"{item.Name}: dự án cũ chưa lưu dấu kiểm tra bản vẽ. Hãy chạy nesting lại trước khi xuất.");
                 }
             }
             catch (Exception ex) { hasDamagedDxf = true; problems.Add($"{Path.GetFileName(full)}: {ex.Message}"); }

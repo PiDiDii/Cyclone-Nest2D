@@ -1,3 +1,5 @@
+using CycloneNest2D.Core;
+
 namespace CycloneNest2D.UI;
 
 internal static class ProjectFormatMigrator
@@ -70,11 +72,21 @@ internal static class ProjectFormatMigrator
                     // Version 8 adds parametric rings and trapezoids. Older shapes need no defaults.
                     project.Version = 8;
                     break;
+                case 8:
+                    // Equal priorities preserve the existing order heuristics for older projects.
+                    if (project.Kind != ProjectStore.ProjectKind)
+                        foreach (var part in project.Parts) part.Priority = NestingPriority.Default;
+                    project.Version = 9;
+                    break;
                 default:
                     throw new InvalidDataException($"Không có migration cho phiên bản dữ liệu dự án {project.Version}.");
             }
         }
 
+        if (project.Kind != ProjectStore.ProjectKind)
+            foreach (var part in project.Parts)
+                if (part.Priority is < NestingPriority.Lowest or > NestingPriority.Highest)
+                    throw new InvalidDataException($"{part.Name}: mức ưu tiên phải từ 1 đến 5.");
         return project;
     }
 }

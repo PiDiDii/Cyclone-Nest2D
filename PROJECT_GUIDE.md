@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.47** (17/12/2026), schema dự án **8**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.50** (19/12/2026), schema dự án **9**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
@@ -20,7 +20,7 @@ Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `Desi
 
 ## Luồng workflow toàn ứng dụng
 
-1. Người dùng tạo/mở dự án trên Desktop rồi chọn DXF đơn, thư mục DXF hoặc bản vẽ DXF tổng. Tệp dự án `.nest2d`, workspace và DXF nguồn nằm ở các vị trí riêng; nguồn DXF không bị sửa khi nhập.
+1. Người dùng tạo/mở dự án trên Desktop rồi chọn tệp, thư mục hoặc bản vẽ tổng DXF/DWG. Tệp dự án `.nest2d`, workspace và bản vẽ nguồn nằm ở các vị trí riêng; nguồn DXF/DWG không bị sửa khi nhập.
 2. Desktop chuyển thao tác cho UI Core. `PartManagementService`/`PartItem` và `DxfReader` đọc hình học, metadata, đơn vị và layer, sau đó hiển thị danh sách chi tiết.
 3. Preflight kiểm tra contour, vật liệu, độ dày, khổ và thiết lập. Lỗi đầu vào được trả về để sửa thay vì lặng lẽ đưa chi tiết không hợp lệ vào lượt nesting.
 4. `NestingOrchestrator` nhóm công việc theo vật liệu/độ dày; `NestingService` chạy trên tác vụ nền, báo tiến độ và hỗ trợ hủy. `NestEngine`/`RasterNester` tìm vị trí rồi `Validator.Check` xác minh trước khi trả kết quả.
@@ -29,7 +29,9 @@ Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `Desi
 
 Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html).
 
-## Nhập DXF và trạng thái layer
+## Nhập DXF/DWG và trạng thái layer
+
+`DxfReader.ReadRaw` chuyển tệp DWG cho `DxfReader.Dwg.cs`. ACadSharp 3.8.67 (MIT) đọc Model Space và các block được tham chiếu. Bộ chuyển đổi ánh xạ thực thể, layer, màu, đơn vị và phép biến đổi sang cấu trúc dùng chung với DXF. Giới hạn 32 MiB áp dụng trước khi đọc. Các hình học không được hỗ trợ bị báo lỗi, các đối tượng chú thích bị bỏ qua có cảnh báo. SHA-256 được tính trực tiếp từ dữ liệu nguồn để quét lại và kiểm tra trước khi xuất. Bản vẽ tổng vẫn tách thành từng DXF riêng.
 
 `PartManagementService` điều phối nhập file, thư mục và metadata tên. Các trường `T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN` và `_norot` được tách trong `DxfReader`. Catalog trong `NestSettings.SheetPresets` là nguồn đối chiếu vật liệu, độ dày và khổ.
 
@@ -39,7 +41,7 @@ Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclon
 
 `DxfReader` đọc LINE, CIRCLE, ARC, LWPOLYLINE (gồm bulge), POLYLINE, ELLIPSE, SPLINE, INSERT, TEXT và MTEXT. Ellipse và spline được xấp xỉ thành đoạn thẳng. INSERT mở rộng block với phép biến đổi và kế thừa layer. Hình học được đưa về mm và dời gốc theo hộp bao Cut. Với file Inventor có layer `OUTER_PROFILE`, lớp đó quyết định khung kích thước nếu ở trạng thái Cut.
 
-`PartItem` giữ trạng thái riêng cho mỗi layer và tải lại từ cùng DXF khi trạng thái đổi. `DxfShape.Segments` chứa đường Cut. `MarkSegments` và `MarkTexts` giữ Attach theo cùng gốc tọa độ. `ShapeOps.Rotate`, `ShapeOps.MirrorHorizontal` và phép đặt theo `Placement` biến đổi đường khắc đồng bộ với đường cắt. Nesting, va chạm, hit-test, diện tích và preview dùng để dựng PDF chỉ lấy biên Cut. Văn bản nguồn có anchor trong biên bao và layer Attach được xuất cùng dấu khắc DXF.
+`PartItem` giữ trạng thái riêng cho mỗi layer và tải lại từ cùng bản vẽ khi trạng thái đổi. `DxfShape.Segments` chứa đường Cut. `MarkSegments` và `MarkTexts` giữ Attach theo cùng gốc tọa độ. `ShapeOps.Rotate`, `ShapeOps.MirrorHorizontal` và phép đặt theo `Placement` biến đổi đường khắc đồng bộ với đường cắt. Nesting, va chạm, hit-test, diện tích và preview dùng để dựng PDF chỉ lấy biên Cut. Văn bản nguồn có anchor trong biên bao và layer Attach được xuất cùng dấu khắc DXF.
 
 | Giới hạn DXF ASCII | Mức |
 | --- | --- |
@@ -53,6 +55,10 @@ Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclon
 DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được nhưng bộ lọc mặc định loại hết lớp hình học, ứng dụng vẫn liệt kê lớp để người dùng chỉ định Cut. **Quét lại DXF** đối chiếu SHA-256 trên mọi nhóm trong dự án, chỉ dựng lại hình học cho nguồn đã đổi hoặc thiếu dấu kiểm tra và giữ lựa chọn theo tên layer còn tồn tại.
 
 ## Từ danh sách chi tiết đến bản xếp
+
+`PartListFilter` lọc qua một `ListCollectionView` riêng của bảng. Việc chọn hàng, đổi ưu tiên hàng loạt, xóa và chạy AutoNest dùng các dòng đang hiển thị. Dữ liệu dự án và danh sách chi tiết trong tab Nesting vẫn đầy đủ.
+
+`PartItem.Priority` theo chi tiết vào `PartDefinition`. Trong mỗi nhóm vật liệu và độ dày, khi có nhiều mức, các chiến lược xếp giữ thứ tự ưu tiên giảm dần. Khi so sánh phương án, `NestingPriority` so số lượng thực xếp từ mức 5 đến mức 1 trước các tiêu chí hiệu suất. Nếu toàn bộ chi tiết cùng mức, thuật toán giữ cách xếp trước đây.
 
 1. `MainViewModel` lấy các dòng được chọn và số lượng còn thiếu. Preflight kiểm tra biên dạng, vật liệu, độ dày, khổ tấm, lề và thiết lập. Các dòng phù hợp được nhóm theo vật liệu và độ dày. Những tấm đặt tự động được thêm sau các tấm đã xếp.
 2. `NestingOrchestrator` điều phối thử các khổ tấm. `NestingService` chạy engine ở tác vụ nền, báo tiến độ, hỗ trợ hủy và kiểm tra kết quả bằng `Validator`.
@@ -68,6 +74,8 @@ DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được n
 
 ### Chỉnh bản xếp và lịch sử
 
+`PlacementOutline` lưu đường biên ở hệ tọa độ cục bộ theo hình học, hướng và kích thước. Dịch chuyển dùng lại đường biên này. Đổi hình hoặc hướng sẽ lấy đường biên tương ứng. Khi kéo, WPF giữ lại hình vẽ phần tĩnh, xử lý vị trí chuột gần nhất theo khung hình và kiểm tra lại lúc thả.
+
 `SheetView` chuyển chuột/phím thành tọa độ và thao tác. Với phím mũi tên, `ManualPlacementService` dùng `PlacementSweep` kiểm tra vùng các đường biên đi qua khi tịnh tiến. Khi một chi tiết trong nhóm gặp vật cản, cả nhóm dừng cùng lúc. `Validator.CheckPlacement` kiểm tra lại vị trí cuối trước khi ghi. Kéo thả chỉ ghi vị trí hợp lệ. Ctrl + mũi tên lặp cả nhóm theo khoảng cách giữa các chi tiết, kiểm tra quãng trượt và số lượng còn lại, rồi ghi chung một bước hoàn tác. Xoay và lật vẫn đánh dấu vị trí cần chỉnh tiếp. `Validator` chạy lại trước xuất. Chỉnh sửa đánh dấu tấm tương ứng qua `SheetResult.IsModified`.
 
 `MainViewModel.NestingHistory.cs` lưu tối đa 30 bước undo/redo bằng snapshot của bản xếp, vị trí, tấm và placement được chọn, cờ chỉnh sửa và lỗi vị trí. Lịch sử chỉ ở trong phiên của nhóm đang làm việc. Việc đổi nhóm/dự án, đổi dữ liệu chi tiết hay thêm kết quả nesting tự động bắt đầu lịch sử mới. Lưu dự án giữ bố trí hiện tại.
@@ -79,7 +87,7 @@ Mỗi tấm giữ lề và khe hở lúc tạo. Preview, chỉnh vị trí, xác
 ## Dự án, cấu hình và dữ liệu trên máy
 
 - File `.nest2d` cấp dự án là chỉ mục JSON giữ ID, tên, đường dẫn tương đối và số liệu tóm tắt của các nhóm. Thư mục `<tên dự án>.data` giữ workspace độc lập. DXF nguồn vẫn là file ngoài.
-- Workspace giữ danh sách chi tiết, thiết lập, kết quả, thông tin lần nesting và cờ theo tấm. Schema **8** thêm tỷ lệ kích thước phụ của mẫu hình thang và vành khuyên. `ProjectFormatMigrator` đọc schema 1–8. Khi đọc file cũ, các tấm dùng lề và khe hở của bản xếp đã lưu và trạng thái cũ được xác định lại từ dữ liệu chi tiết. Danh sách layer bật ở file đời cũ được hiểu là Cut. Cờ chỉnh sửa cấp workspace ở các phiên bản cũ được áp dụng cho tất cả tấm hiện có khi di chuyển dữ liệu.
+- Workspace giữ danh sách chi tiết, thiết lập, kết quả, thông tin lần nesting và cờ theo tấm. Schema **8** thêm tỷ lệ kích thước phụ của mẫu hình thang và vành khuyên. Schema **9** lưu mức ưu tiên 1–5, với giá trị 3 cho dữ liệu cũ. `ProjectFormatMigrator` đọc schema 1–9. Khi đọc file cũ, các tấm dùng lề và khe hở của bản xếp đã lưu và trạng thái cũ được xác định lại từ dữ liệu chi tiết. Danh sách layer bật ở file đời cũ được hiểu là Cut. Cờ chỉnh sửa cấp workspace ở các phiên bản cũ được áp dụng cho tất cả tấm hiện có khi di chuyển dữ liệu.
 - `ProjectStore` ghi JSON qua file tạm rồi thay file đích. Khi nguồn DXF thiếu hoặc lỗi, thông tin lỗi được đưa vào báo cáo mở dự án. Khi mở chỉ mục, ứng dụng thử từng nhóm hiện hữu tới khi mở được nhóm đầu tiên. Nhóm có số liệu tổng hợp lưu sẵn có thể chưa được nạp đầy đủ lúc này. Nếu không có nhóm nào mở được, phải xem thông báo và khôi phục trước khi sửa.
 - Dữ liệu cá nhân của ứng dụng nằm trong `%APPDATA%\Nesting2D`, gồm `settings.json`, `project-history.json` `notification-history.json`, `theme.txt`, `part-grid-alignment.json`, `report-preview.json` và `startup-error.log` khi có lỗi khởi động hoặc lỗi WPF chưa được xử lý.
 
@@ -90,9 +98,11 @@ Mỗi tấm giữ lề và khe hở lúc tạo. Preview, chỉnh vị trí, xác
 
 `MainViewModel.ExportDxf` chọn phạm vi vật liệu và độ dày, xác minh nguồn/placement và cảnh báo theo các tấm đã chỉnh sửa. `ExportCoordinator` gọi `ExportService` để ghi từng mẫu theo tên dạng `0001-ZAM 1.2-1.dxf`. `DxfExportWriter` ghi DXF theo mm với phiên bản được chọn (R12, 2000, 2007, 2010 hoặc 2018). Cut và Mark có tên người dùng đặt, phân biệt theo vai trò. Layer chuẩn `0` phục vụ cấu trúc DXF và block. Nội dung gia công nằm trong hai layer đã đặt. Tùy chọn xóa cạnh chung áp dụng lên hình học Cut. Khi ghi DXF gộp có nhãn mẫu, writer tạo thêm layer chú thích `NEST_INFO` và nối dấu gạch dưới nếu tên trùng. Khi gộp theo vật liệu, nhiều độ dày có thể nằm trong cùng file. Lô nhiều mẫu riêng hoặc xuất theo vật liệu được tạo trong thư mục tạm rồi đổi tên thành `Nest-…`. File đơn được ghi tạm trước khi chuyển tới đích.
 
-`NestingReportBuilder` tạo báo cáo theo vật liệu và độ dày, giữ khổ, lề và khe hở của từng mẫu tấm. `ReportPagination` trong UI Core phân bổ một hoặc hai mẫu trên trang và chia danh mục dài theo chỉ số dòng. Khi chỉ còn một mẫu hoặc một danh mục cần in tiếp, mẫu đó dùng trọn trang.
+`NestingReportBuilder` tạo báo cáo theo vật liệu và độ dày, giữ khổ, lề và khe hở của từng mẫu tấm. `ReportPagination` trong UI Core tính chiều cao từng sơ đồ, số cột và phạm vi dòng theo diện tích A4 còn lại. Nếu hai danh mục không vừa khi ghép, mẫu đầu dùng trọn trang. Chỉ khi danh mục vượt cả trang riêng mới chia theo chỉ số dòng.
 
-`ReportPreviewWindow` và `PdfReportWriter` dùng chung `ReportPageRenderer` để vẽ lên WPF và PDFsharp theo đơn vị point. `ReportSheetDiagram` dựng các đường Cut đã đặt, giữ lỗ theo quy tắc chẵn lẻ và tìm khoảng trống cho nhãn. `ReportSelection` đối chiếu hình và dòng theo tấm, ID trên màn hình. Khi in hoặc xuất, bộ vẽ bỏ lớp chọn. Lỗi va chạm hoặc vượt mép vẫn chặn xuất. Xác nhận chỉnh sửa áp dụng khi phạm vi xuất có tấm mang cờ `IsModified`.
+`ReportPreviewWindow` và `PdfReportWriter` dùng chung `ReportPageRenderer` để vẽ lên WPF và PDFsharp theo đơn vị point. `ReportSheetDiagram` lưu biên Cut theo hình gốc và hướng đặt, giữ lỗ theo quy tắc chẵn lẻ. `ReportLabelLayout` trong UI Core thử tên ngang, tên xoay rồi ID trong chi tiết. Khi cả ID cũng không vừa, bộ vẽ mới tìm chỗ trống cho nhãn có đường dẫn và dùng ID thu nhỏ nếu không còn chỗ. Chữ, nền và vùng chọn xoay cùng góc. `ReportSelection` đối chiếu hình và dòng theo tấm, ID, kiểm tra điểm trên biên thật kể cả khi lỗ đang ẩn.
+
+Chỉ màn hình và ảnh thu nhỏ truyền tỉ lệ pixel cho `ReportPreviewDetail` để bỏ qua lỗ tròn nhỏ hơn 1,5 pixel. Bộ nhớ đệm giữ tối đa 3 trang tương tác và 20 ảnh thu nhỏ. Khi thu phóng, trang chỉ cần vẽ lại nếu có lỗ đổi trạng thái hiển thị. In và xuất PDF dùng đầy đủ biên Cut và bỏ lớp chọn. Lỗi va chạm hoặc vượt mép vẫn chặn xuất. Xác nhận chỉnh sửa áp dụng khi phạm vi xuất có tấm mang cờ `IsModified`.
 
 ## Biên dịch và xác minh
 

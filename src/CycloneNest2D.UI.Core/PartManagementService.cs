@@ -7,6 +7,23 @@ namespace CycloneNest2D.UI;
 /// </summary>
 public sealed class PartManagementService
 {
+    public const string DrawingFilter = "Bản vẽ DXF/DWG (*.dxf;*.dwg)|*.dxf;*.dwg|DXF (*.dxf)|*.dxf|DWG (*.dwg)|*.dwg";
+
+    internal static IEnumerable<string> DrawingFiles(IEnumerable<string> paths)
+    {
+        static bool Supported(string p) => p.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase) ||
+                                           p.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase);
+        foreach (var path in paths)
+        {
+            if (Directory.Exists(path))
+            {
+                foreach (var file in Directory.EnumerateFiles(path).Where(Supported).Order(StringComparer.OrdinalIgnoreCase))
+                    yield return file;
+            }
+            else if (Supported(path) && File.Exists(path)) yield return path;
+        }
+    }
+
     public void AssignDxfPreset(PartItem part, NestSettings settings, string? labelMaterial = null)
     {
         string tag = labelMaterial ?? part.DxfMaterialTag;
@@ -80,33 +97,17 @@ public sealed class PartManagementService
 
     public int AddDxfFiles(IEnumerable<string> paths, ICollection<PartItem> parts, Func<string, PartItem?, string> uniqueName)
     {
-        var files = new List<string>();
-        foreach (var path in paths)
-        {
-            if (Directory.Exists(path))
-                files.AddRange(Directory.EnumerateFiles(path, "*.dxf", SearchOption.TopDirectoryOnly).OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
-            else if (File.Exists(path) && path.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase))
-                files.Add(path);
-        }
-
         int added = 0;
-        foreach (var file in files.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var file in DrawingFiles(paths).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var full = Path.GetFullPath(file);
             if (parts.Any(x => x.IsDxf && string.Equals(x.SourcePath, full, StringComparison.OrdinalIgnoreCase)))
                 continue;
 
-            try
-            {
-                var item = PartItem.FromDxf(full);
-                item.Name = uniqueName(item.Name, null);
-                parts.Add(item);
-                added++;
-            }
-            catch
-            {
-                // caller decides how to surface problems and warnings.
-            }
+            var item = PartItem.ReadDxfForList(full);
+            item.Name = uniqueName(item.Name, null);
+            parts.Add(item);
+            added++;
         }
 
         return added;

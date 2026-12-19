@@ -175,13 +175,13 @@ internal static class NestingReportPagePlan
     public const double DipPerPoint = 96d / 72;
 
     public static double PageWidthDip(NestingPageOrientation orientation) =>
-        (orientation == NestingPageOrientation.Landscape ? 842 : 595) * DipPerPoint;
+        ReportPagination.PageWidth(orientation == NestingPageOrientation.Landscape) * DipPerPoint;
 
     public static double PageHeightDip(NestingPageOrientation orientation) =>
-        (orientation == NestingPageOrientation.Landscape ? 595 : 842) * DipPerPoint;
+        ReportPagination.PageHeight(orientation == NestingPageOrientation.Landscape) * DipPerPoint;
 
     public static IReadOnlyList<ReportPage> Build(
         NestingReportDocument report, NestingPageOrientation orientation, NestingPageLayout layout) =>
-        ReportPagination.Build(report.SheetSummaries.Select(sheet => sheet.Parts.Count).ToArray(),
+        ReportPagination.Build(report.SheetSummaries.Select(sheet => new ReportSheetInfo(sheet.Parts.Count, sheet.Definition)).ToArray(),
             orientation == NestingPageOrientation.Landscape, layout == NestingPageLayout.TwoPerPage);
 }

@@ -115,16 +115,21 @@ public sealed class DxfShape
     {
         if (segments.Count == 0) throw new ArgumentException("Chi tiết không có hình học.", nameof(segments));
 
+        // Geometry and machining signatures are keyed by shape identity. Snapshot
+        // the caller's collections so later list edits cannot invalidate a contour.
+        static IReadOnlyList<T> Snapshot<T>(IReadOnlyList<T>? values) =>
+            values is { Count: > 0 } ? Array.AsReadOnly(values.ToArray()) : Array.Empty<T>();
+
         Name = name;
-        Segments = segments;
+        Segments = Snapshot(segments);
         UnitScale = unitScale;
         Layers = layers;
         Warnings = warnings.ToList();
         ApproximatedEntities = approximated;
         LayerColors = layerColors ?? new Dictionary<string, DxfLayerColor>(StringComparer.OrdinalIgnoreCase);
-        Texts = texts ?? Array.Empty<DxfTextEntity>();
-        MarkSegments = markSegments ?? Array.Empty<Seg>();
-        MarkTexts = markTexts ?? Array.Empty<DxfTextEntity>();
+        Texts = Snapshot(texts);
+        MarkSegments = Snapshot(markSegments);
+        MarkTexts = Snapshot(markTexts);
 
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
 
@@ -136,7 +141,7 @@ public sealed class DxfShape
             if (y > maxY) maxY = y;
         }
 
-        foreach (var s in segments)
+        foreach (var s in Segments)
         {
             switch (s)
             {

@@ -44,6 +44,7 @@ internal static class RasterNester
     {
         public string Name = "";
         public int Quantity;
+        public int Priority;
         public bool HasShape;
         public bool CanRotate;
         public DxfShape Base = null!;
@@ -144,9 +145,15 @@ internal static class RasterNester
     private static string StopMessage(NestOptions opt) =>
         opt.Cancel.IsCancellationRequested ? "đã nhận yêu cầu hủy" : "đã hết thời gian nesting";
 
-    private static bool GoalReached(Outcome outcome, double usableSheetArea, double targetPercent) =>
-        targetPercent > 0 && outcome.Unplaced == 0 && outcome.Sheets.Count > 0 &&
-        OccupiedArea(outcome) / (usableSheetArea * outcome.Sheets.Count) * 100 >= targetPercent;
+    private readonly record struct SearchGoal(double SheetArea, double TargetPercent, bool MixedPriority, int AppliedSheetLimit)
+    {
+        // A high utilization across sheets the caller will discard must not stop the search
+        // for a layout that fits more urgent parts on the sheets it will actually use.
+        public bool Reached(Outcome outcome) =>
+            TargetPercent > 0 && outcome.Unplaced == 0 && outcome.Sheets.Count > 0 &&
+            (!MixedPriority || outcome.Sheets.Count <= AppliedSheetLimit) &&
+            OccupiedArea(outcome) / (SheetArea * outcome.Sheets.Count) * 100 >= TargetPercent;
+    }
 
     // ---------- Chạy ----------
 
@@ -179,6 +186,7 @@ internal static class RasterNester
             {
                 Name = p.Name,
                 Quantity = p.Quantity,
+                Priority = p.Priority,
                 HasShape = p.Shape != null,
                 CanRotate = opt.AllowRotation && p.CanRotate,
                 Base = p.Shape ?? ShapeOps.RectShape(p.Name, p.Width, p.Height),
@@ -239,23 +247,23 @@ internal static class RasterNester
             for (int k = 1; k <= types[i].Quantity; k++) all.Add((i, k));
 
         bool primaryX = opt.Direction == NestDirection.FillWidth ? sheet.Width >= sheet.Height : sheet.Width < sheet.Height;
-        double fullSheetArea = sheet.Width * sheet.Height;
+        var goal = new SearchGoal(sheet.Width * sheet.Height, target,
+            types.Any(t => t.Priority != types[0].Priority), opt.PrioritySheetLimit);
         bool hasFineAngles = types.Any(t => t.FineAngles.Count > 0);
         double originalMaxSeconds = opt.MaxSeconds;
         if (hasFineAngles)
             opt.MaxSeconds = Math.Min(originalMaxSeconds, sw.Elapsed.TotalSeconds + Math.Max(0.05, originalMaxSeconds * 0.2));
-        var primaryOrder = all.OrderByDescending(item => types[item.Type].Area)
-            .ThenBy(item => item.Type).ThenBy(item => item.Inst).ToList();
-        var layout = SearchLayouts(types, all, sheet, c, s, rows, cols, primaryX, target, fullSheetArea,
+        var primaryOrder = OrderParts(all, types, type => type.Area);
+        var layout = SearchLayouts(types, all, sheet, c, s, rows, cols, primaryX, goal,
             opt, sw, null, primaryOrder, "", 0, hasFineAngles ? 2 : 1,
             runOrderHeuristics: !hasFineAngles, runLocalSearch: !hasFineAngles);
         opt.MaxSeconds = originalMaxSeconds;
 
-        if (hasFineAngles && layout.Best is { } primaryBest && !GoalReached(primaryBest, fullSheetArea, target) &&
+        if (hasFineAngles && layout.Best is { } primaryBest && !goal.Reached(primaryBest) &&
             !IsStopped(opt, sw) && BuildVariants(FineRotationTypes(types, primaryBest, opt.SearchMode),
                 sheet, c, s, cols, rows, primaryAngles: false, opt, sw))
         {
-            layout = SearchLayouts(types, all, sheet, c, s, rows, cols, primaryX, target, fullSheetArea,
+            layout = SearchLayouts(types, all, sheet, c, s, rows, cols, primaryX, goal,
                 opt, sw, layout.Best, layout.BestOrder, layout.BestName, 1, 2,
                 runOrderHeuristics: true, runLocalSearch: true);
         }
@@ -277,7 +285,9 @@ internal static class RasterNester
         foreach (var sh in best.Sheets)
         {
             var sr = new SheetResult { Index = idx++, Width = sheet.Width, Height = sheet.Height };
-            foreach (var p in sh.Items)
+            // A consolidation move may have appended a higher priority part to this sheet.
+            IEnumerable<Placed> items = goal.MixedPriority ? sh.Items.OrderByDescending(p => types[p.Type].Priority) : sh.Items;
+            foreach (var p in items)
             {
                 var t = types[p.Type];
                 sr.Placements.Add(new Placement(t.Name, p.Instance, p.X, p.Y, p.V.W, p.V.H,
@@ -291,7 +301,7 @@ internal static class RasterNester
         string directionLabel = opt.Direction == NestDirection.FillWidth ? "ưu tiên lấp theo chiều rộng, giảm chiều dài dùng" : "ưu tiên lấp theo chiều dài, giảm bề rộng dùng";
         result.Strategy = $"hình dạng thật · {directionLabel} · {bestName}";
         result.Notes.Add($"Nesting hình dạng thật: ô lưới tự chọn {c:0.##} mm; khe giữa Part {sheet.Spacing:0.##} mm; lề mép {sheet.Margin:0.##} mm.");
-        if (target > 0) result.Notes.Add($"Mục tiêu hiệu suất: {target:0.#}%{(best.Unplaced == 0 && GoalReached(best, fullSheetArea, target) ? " (đạt, dừng sớm)" : " (chưa đạt hoặc hết thời gian)")}.");
+        if (target > 0) result.Notes.Add($"Mục tiêu hiệu suất: {target:0.#}%{(goal.Reached(best) ? " (đạt, dừng sớm)" : " (chưa đạt hoặc hết thời gian)")}.");
         if (IsStopped(opt, sw)) result.Notes.Add($"Đã {StopMessage(opt)}; trả về phương án tốt nhất tìm được.");
         return result;
     }
@@ -390,9 +400,18 @@ internal static class RasterNester
         return !IsStopped(opt, sw);
     }
 
+    private static List<(int Type, int Inst)> OrderParts(List<(int Type, int Inst)> all, List<PartType> types,
+        Func<PartType, double> key)
+    {
+        var ordered = types.Any(t => t.Priority != types[0].Priority)
+            ? all.OrderByDescending(item => types[item.Type].Priority).ThenByDescending(item => key(types[item.Type]))
+            : all.OrderByDescending(item => key(types[item.Type]));
+        return ordered.ThenBy(item => item.Type).ThenBy(item => item.Inst).ToList();
+    }
+
     private static LayoutSearchResult SearchLayouts(List<PartType> types, List<(int Type, int Inst)> all,
         SheetDefinition sheet, double cellSize, int spacingCells, int rows, int cols, bool primaryX,
-        double target, double fullSheetArea, NestOptions opt, Stopwatch sw, Outcome? incumbent,
+        SearchGoal goal, NestOptions opt, Stopwatch sw, Outcome? incumbent,
         List<(int Type, int Inst)> incumbentOrder, string incumbentName, int phaseIndex, int phaseCount,
         bool runOrderHeuristics, bool runLocalSearch)
     {
@@ -404,11 +423,7 @@ internal static class RasterNester
             ("chu vi", type => type.W + type.H),
         };
         List<(string Name, List<(int Type, int Inst)> Order)> keyRuns = runOrderHeuristics
-            ? keys.Select(key => (
-                key.Name,
-                Order: all.OrderByDescending(item => key.Key(types[item.Type]))
-                    .ThenBy(item => item.Type).ThenBy(item => item.Inst).ToList()
-            )).ToList()
+            ? keys.Select(key => (key.Name, Order: OrderParts(all, types, key.Key))).ToList()
             : [("thứ tự tốt nhất hiện tại", incumbentOrder)];
         int searchIterations = opt.SearchMode switch
         {
@@ -426,6 +441,19 @@ internal static class RasterNester
         int progressSteps = Math.Max(1, keyRuns.Count + (runLocalSearch ? searchIterations : 0));
         int totalProgressSteps = progressSteps * phaseCount;
 
+        IEnumerable<int> AppliedPriorities(Outcome result) => result.Sheets.Take(goal.AppliedSheetLimit)
+            .SelectMany(sh => sh.Items).Select(item => types[item.Type].Priority);
+        bool Prefer(Outcome candidate, Outcome current)
+        {
+            if (goal.MixedPriority && (candidate.Unplaced > 0 || current.Unplaced > 0 ||
+                Math.Max(candidate.Sheets.Count, current.Sheets.Count) > goal.AppliedSheetLimit))
+            {
+                int priority = NestingPriority.Compare(AppliedPriorities(candidate), AppliedPriorities(current));
+                if (priority != 0) return priority > 0;
+            }
+            return Better(candidate, current, primaryX);
+        }
+
         Parallel.ForEach(keyRuns, runItem =>
         {
             if (Volatile.Read(ref earlyStop) || IsStopped(opt, sw)) return;
@@ -434,7 +462,7 @@ internal static class RasterNester
                     0.9 * (phaseIndex * progressSteps + Volatile.Read(ref completedLayouts) + fraction) / totalProgressSteps));
             lock (syncLock)
             {
-                if (best == null || Better(outcome, best, primaryX))
+                if (best == null || Prefer(outcome, best))
                 {
                     best = outcome;
                     bestOrder = runItem.Order;
@@ -444,7 +472,7 @@ internal static class RasterNester
                 Interlocked.Increment(ref completedLayouts);
                 opt.ReportProgress?.Invoke(
                     0.9 * (phaseIndex * progressSteps + completedLayouts) / totalProgressSteps);
-                if (!earlyStop && GoalReached(best, fullSheetArea, target))
+                if (!earlyStop && goal.Reached(best))
                 {
                     bestName += " · đã đạt mục tiêu hiệu suất";
                     Volatile.Write(ref earlyStop, true);
@@ -456,14 +484,14 @@ internal static class RasterNester
         void TryConsolidateBest()
         {
             if (best is { Unplaced: 0 } && best.Sheets.Count > 1 && !IsStopped(opt, sw) &&
-                !GoalReached(best, fullSheetArea, target) && TryEmptyLastSheet(best, types, sheet, primaryX, opt, sw))
+                !goal.Reached(best) && TryEmptyLastSheet(best, types, sheet, primaryX, opt, sw))
                 bestName += " · đã dồn tấm cuối";
         }
 
         TryConsolidateBest();
         var triedBeforeLocalSearch = best;
         if (runLocalSearch && best != null && (!best.Interrupted || phaseIndex > 0) && !IsStopped(opt, sw) &&
-            !GoalReached(best, fullSheetArea, target))
+            !goal.Reached(best))
         {
             var rng = new Random(12345);
             var walkOrder = bestOrder;
@@ -478,19 +506,22 @@ internal static class RasterNester
                 {
                     int start = rng.Next(candidate.Count - 1);
                     int end = rng.Next(start + 1, candidate.Count);
+                    // Both parents have identical priority bands. Restoring the segment at the same
+                    // offset in the other order preserves the boundaries of every band.
                     candidate = CrossOrders(bestOrder, keyRuns[(iteration / 2) % keyRuns.Count].Order, start, end);
                 }
                 int moves = rng.Next(1, 4);
                 for (int move = 0; move < moves && candidate.Count > 1; move++)
                 {
                     int i = rng.Next(candidate.Count), j = rng.Next(candidate.Count);
+                    if (types[candidate[i].Type].Priority != types[candidate[j].Type].Priority) continue;
                     if (rng.Next(2) == 0) (candidate[i], candidate[j]) = (candidate[j], candidate[i]);
                     else { var item = candidate[i]; candidate.RemoveAt(i); candidate.Insert(j, item); }
                 }
                 var outcome = Pack(candidate, types, sheet, cellSize, spacingCells, rows, cols, primaryX, opt, sw,
                     fraction => opt.ReportProgress?.Invoke(
                         0.9 * (phaseIndex * progressSteps + keyRuns.Count + iteration + fraction) / totalProgressSteps));
-                if (Better(outcome, best, primaryX))
+                if (Prefer(outcome, best))
                 {
                     best = outcome;
                     bestOrder = candidate;
@@ -510,11 +541,11 @@ internal static class RasterNester
                         walkExtent = extent;
                     }
                 }
-                double utilization = OccupiedArea(outcome) / (fullSheetArea * Math.Max(1, outcome.Sheets.Count)) * 100;
-                opt.Report?.Invoke($"Tìm kiếm {iteration + 1}/{searchIterations}: {outcome.Sheets.Count} tấm, hiệu suất {utilization:0.0}% (mục tiêu {target:0.#}%).");
+                double utilization = OccupiedArea(outcome) / (goal.SheetArea * Math.Max(1, outcome.Sheets.Count)) * 100;
+                opt.Report?.Invoke($"Tìm kiếm {iteration + 1}/{searchIterations}: {outcome.Sheets.Count} tấm, hiệu suất {utilization:0.0}% (mục tiêu {goal.TargetPercent:0.#}%).");
                 opt.ReportProgress?.Invoke(
                     0.9 * (phaseIndex * progressSteps + keyRuns.Count + iteration + 1) / totalProgressSteps);
-                if (GoalReached(best, fullSheetArea, target))
+                if (goal.Reached(best))
                 {
                     bestName += " · đã đạt mục tiêu hiệu suất";
                     break;
@@ -855,7 +886,8 @@ internal static class RasterNester
         double deadline = Math.Min(opt.MaxSeconds, sw.Elapsed.TotalSeconds + Math.Min(0.075, opt.MaxSeconds * 0.04));
         var trial = new PlacementIndex?[last];
         int checksLeft = MaxConsolidationCandidates;
-        foreach (var part in layout.Sheets[last].Items.OrderByDescending(p => types[p.Type].Area))
+        foreach (var part in layout.Sheets[last].Items.OrderByDescending(p => types[p.Type].Priority)
+            .ThenByDescending(p => types[p.Type].Area))
         {
             bool placed = false;
             for (int i = 0; i < last && !placed; i++)

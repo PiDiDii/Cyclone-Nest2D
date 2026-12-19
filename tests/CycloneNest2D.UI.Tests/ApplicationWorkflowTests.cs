@@ -498,7 +498,7 @@ public sealed class ApplicationWorkflowTests : IDisposable
         Assert.Contains("contour DXF lỗi", vm.Parts[0].Info);
         Assert.Equal(8, vm.Parts[1].Quantity);
         Assert.Equal(2.5, vm.Parts[1].Thickness);
-        Assert.Contains("Quét DXF phát hiện 2 chi tiết lỗi", Assert.Single(dialogs.Messages));
+        Assert.Contains("Quét DXF/DWG phát hiện 2 chi tiết lỗi", Assert.Single(dialogs.Messages));
         await vm.RunAsync();
         Assert.Null(vm.Result);
         Assert.Contains("contour DXF lỗi", dialogs.Messages[^1]);
@@ -556,7 +556,7 @@ public sealed class ApplicationWorkflowTests : IDisposable
         File.WriteAllText(dxf, CreateDxfRectangle(61, 30));
         File.SetLastWriteTimeUtc(dxf, lastWrite);
 
-        Assert.Contains("quét lại DXF", vm.GetDxfExportBlockReason());
+        Assert.Contains("quét lại nguồn", vm.GetDxfExportBlockReason());
         var reopened = new MainViewModel(new FakeDialogs());
         Assert.True(reopened.OpenProject(path));
         Assert.True(reopened.IsStale);

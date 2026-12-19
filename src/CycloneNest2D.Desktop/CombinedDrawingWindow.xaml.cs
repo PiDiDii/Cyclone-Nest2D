@@ -49,7 +49,7 @@ public partial class CombinedDrawingWindow : Window
         overview.Load(drawing);
         var window = new Window
         {
-            Title = "Toàn cảnh bản vẽ DXF", Content = overview, Width = 1050, Height = 650,
+            Title = "Toàn cảnh bản vẽ DXF/DWG", Content = overview, Width = 1050, Height = 650,
             Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             WindowState = WindowState.Maximized, ResizeMode = ResizeMode.CanResize
         };
@@ -83,7 +83,7 @@ public partial class CombinedDrawingWindow : Window
             message += $"\n{omitted.Length} hình sẽ bị bỏ qua (số hình: {string.Join(", ", omitted.Take(20))}{(omitted.Length > 20 ? "…" : "")}).";
         int flagged = selected.Count(l => l.NeedsReview || drawing.Groups[l.GroupId!.Value - 1].ContourIssue != null);
         if (flagged > 0) message += $"\nCó {flagged} dòng đã chọn cần đối chiếu với bản vẽ gốc.";
-        if (drawing.Warnings.Count > 0) message += "\nCảnh báo khi đọc DXF: " + string.Join("\n", drawing.Warnings.Distinct());
+        if (drawing.Warnings.Count > 0) message += "\nCảnh báo khi đọc DXF/DWG: " + string.Join("\n", drawing.Warnings.Distinct());
         const string title = "Đối chiếu trước khi nhập";
         const string confirmText = "Xác nhận nhập";
         bool accepted = omitted.Length > 0 || flagged > 0 || drawing.Warnings.Count > 0

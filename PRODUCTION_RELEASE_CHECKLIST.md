@@ -2,12 +2,15 @@
 
 Dùng checklist này cho từng ứng viên phát hành Windows x64. Gắn kết quả với commit, phiên bản, hash gói và máy đã kiểm tra.
 
-## Ứng viên hiện tại 1.0.47 · 17/12/2026
+## Ứng viên hiện tại 1.0.50 · 19/12/2026
 
-Phiên bản Desktop **1.0.47**, schema dự án **8**. Bản này cập nhật bố cục báo cáo cắt một và hai tấm trên A4, đối chiếu ID trên sơ đồ với danh mục và dùng chung cách vẽ cho xem trước, in và xuất PDF. Chưa đóng gói MSI hoặc nghiệm thu trên CAD/CAM đích.
+Phiên bản Desktop **1.0.50**, schema dự án **9**. Bản này thêm lọc danh sách, năm mức ưu tiên AutoNest, nhập DWG 2D và tăng tốc xếp thủ công. Chưa đóng gói MSI hoặc nghiệm thu trên CAD/CAM đích.
 
 - [ ] Publish self-contained Windows x64 và kiểm tra metadata, bảng MSI, payload/cabinet, đường dẫn cài mặc định bằng Windows Installer.
-- [x] Chạy kiểm thử `ReportPaginationTests` và `UiCoreRegressionTests` sau khi cập nhật phiên bản.
+- [ ] Kiểm tra bộ lọc và chọn nhiều dòng ở các mức DPI. Xác nhận các dòng ẩn được giữ nguyên khi xóa hoặc AutoNest.
+- [ ] Đối chiếu DWG thực tế với CAD về đơn vị, kích thước, lỗ, layer Cut/Mark, block và nhãn tổng. Kiểm tra mở lại, quét nguồn và xuất DXF.
+- [ ] Đo kéo, xoay, lật và hoàn tác trên máy vận hành với tấm nhiều lỗ. Thử xuất khi có va chạm.
+- [ ] Chạy lại kiểm thử ưu tiên, migration, báo cáo và giao diện trên bản phát hành.
 - [ ] Chạy đầy đủ test/build và các kiểm tra CI trên commit phát hành xác định; lưu phiên bản SDK, kết quả và hash của đúng MSI được bàn giao.
 - [ ] Hoàn thành nghiệm thu WPF, PDF, CAD/CAM, cài mới, nâng cấp, sửa chữa và gỡ theo các mục bên dưới.
 - [ ] Ký số nếu kênh phân phối yêu cầu; ghi quyết định phát hành và bằng chứng nghiệm thu.

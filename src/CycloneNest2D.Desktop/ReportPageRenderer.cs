@@ -7,38 +7,48 @@ using static PdfSharp.Drawing.XStringAlignment;
 
 namespace CycloneNest2D.Desktop;
 
+internal sealed class ReportPreviewCanvas : Canvas
+{
+    public ReportPreviewDetail? Detail { get; init; }
+    public ReportSelection? Selection { get; init; }
+}
+
 internal static class ReportPageRenderer
 {
-    private const double Margin = 22;
+    private const double Margin = ReportPagination.Margin;
 
-    public static Canvas CreatePreview(NestingReportDocument report, ReportPage page, NestingPageOrientation orientation,
-        PartLabelMode partLabel, Action<int, int>? onSelect = null)
+    public static ReportPreviewCanvas CreatePreview(NestingReportDocument report, ReportPage page, NestingPageOrientation orientation,
+        PartLabelMode partLabel, Action<int, int>? onSelect = null, double? previewPointToPixel = null)
     {
         double width = NestingReportPagePlan.PageWidthDip(orientation);
         double height = NestingReportPagePlan.PageHeightDip(orientation);
-        var canvas = new Canvas { Width = width, Height = height, Background = Brushes.White, ClipToBounds = true };
+        var canvas = new ReportPreviewCanvas
+        {
+            Width = width, Height = height, Background = Brushes.White, ClipToBounds = true,
+            Detail = previewPointToPixel is double scale ? new ReportPreviewDetail(scale) : null,
+            Selection = onSelect == null ? null : new ReportSelection()
+        };
         var drawing = new DrawingGroup();
-        var selection = onSelect == null ? null : new ReportSelection();
         var size = new XSize(width / NestingReportPagePlan.DipPerPoint, height / NestingReportPagePlan.DipPerPoint);
         // XGraphics owns the DrawingContext and converts points to WPF device-independent pixels.
         using (var gfx = XGraphics.FromDrawingContext(drawing.Open(), size, XGraphicsUnit.Point))
-            Draw(gfx, report, page, orientation, partLabel, selection);
+            Draw(gfx, report, page, orientation, partLabel, canvas.Selection, canvas.Detail);
         drawing.Freeze();
         canvas.Children.Add(new Image { Source = new DrawingImage(drawing), Width = width, Height = height });
-        if (onSelect != null) selection?.Attach(canvas, onSelect);
+        if (onSelect != null) canvas.Selection?.Attach(canvas, onSelect);
         return canvas;
     }
 
     public static void Draw(XGraphics graphics, NestingReportDocument report, ReportPage page,
-        NestingPageOrientation orientation, PartLabelMode partLabel, ReportSelection? selection = null)
+        NestingPageOrientation orientation, PartLabelMode partLabel, ReportSelection? selection = null,
+        ReportPreviewDetail? preview = null)
     {
-        var d = new ReportDrawing(graphics, selection);
+        var d = new ReportDrawing(graphics, selection, preview);
         bool landscape = orientation == NestingPageOrientation.Landscape;
         double width = graphics.PageSize.Width, height = graphics.PageSize.Height;
-        double footer = height - 35;
+        double footer = height - ReportPagination.Footer;
         graphics.DrawRectangle(XBrushes.White, 0, 0, width, height);
         var first = report.SheetSummaries[page.Reports[0].SheetIndex];
-        bool continued = page.Reports[0].PartPageIndex > 0;
         if (page.SlotCount == 1)
         {
             Single(d, report, first, page.Reports[0], partLabel, width, footer, landscape);
@@ -47,13 +57,15 @@ internal static class ReportPageRenderer
         {
             var second = report.SheetSummaries[page.Reports[1].SheetIndex];
             bool shared = first.Definition == second.Definition;
-            double top = PairHeader(d, report, first, width, shared, landscape, continued);
-            double slotHeight = (footer - top) / 2;
-            d.Line(Margin, top + slotHeight, width - Margin, top + slotHeight, .85);
+            double top = PairHeader(d, report, first, width, shared, landscape);
             foreach (var slice in page.Reports)
+            {
+                if (slice.Slot == 1) d.Line(Margin, top, width - Margin, top, .85);
                 PairSlot(d, report, report.SheetSummaries[slice.SheetIndex], slice, partLabel,
-                    new XRect(Margin, top + slice.Slot * slotHeight, width - 2 * Margin, slotHeight), landscape, shared);
-            if (!continued) Legend(d, width / 2 - 26, footer + 12);
+                    new XRect(Margin, top, width - 2 * Margin, slice.SlotHeight), landscape, shared);
+                top += slice.SlotHeight;
+            }
+            Legend(d, width / 2 - 26, footer + 12);
         }
         d.Line(Margin, footer, width - Margin, footer, .65);
         d.Logo(Margin, footer + 7);
@@ -75,21 +87,16 @@ internal static class ReportPageRenderer
             [("VẬT LIỆU", model.Sheet.Material, 86), ("ĐỘ DÀY", Mm(model.Sheet.Thickness), 82),
              ("SỐ TẤM", model.PlateQuantity.ToString(), 72), ("HIỆU SUẤT NEST", Percent(model.NestEfficiency), 113),
              ("HAO PHÍ", Percent(model.WasteRate), 96), ("SỬ DỤNG", Percent(model.SheetUtilization), 96)]);
-        double top = landscape ? 66 : 106;
+        double top = ReportPagination.SingleTop(landscape);
         if (continued)
         {
             d.Text("Danh mục tiếp theo", Margin, top + 5, 11, 140, true);
             d.Text($"{Stock(model)}   ·   {Count(model)}", right, top + 5, 9, content - 150, false, Muted, Far);
-            Table(d, model, slice, new(Margin, top + 20, content, bottom - top - 28),
-                split: landscape && slice.RowCount > 26);
+            Table(d, model, slice, new(Margin, top + 20, content, bottom - top - 28));
             return;
         }
 
-        bool split = landscape && slice.RowCount > 5;
-        double chartHeight = landscape ? 325 : Math.Min(
-            bottom - top - 92 - 17 * Math.Max(1, slice.RowCount),
-            (content - 18) * model.Sheet.Height / model.Sheet.Width);
-        var box = new XRect(Margin + 18, top, content - 18, chartHeight);
+        var box = new XRect(Margin + 18, top, content - 18, slice.DiagramHeight);
         var plate = ReportSheetDiagram.Draw(d, report, model, slice.SheetIndex, box, label, compact: false);
         double title = plate.Bottom + 32;
         d.Text("Danh mục chi tiết", Margin, title, 12, 106, true, Navy);
@@ -101,14 +108,14 @@ internal static class ReportPageRenderer
         d.Text($"Diện tích tấm  {Area(model.SheetArea)} m²", right - 216, title, 9.25, 113, false, Muted, Center);
         d.Text($"Lề  {Mm(model.Definition.Margin)}", right - 121, title, 9.25, 63, false, Muted, Center);
         d.Text($"Khe hở  {Mm(model.Definition.Spacing)}", right, title, 9.25, 81, false, Muted, Far);
-        Table(d, model, slice, new(Margin, title + 13, content, bottom - title - 22), split);
+        Table(d, model, slice, new(Margin, title + 13, content, bottom - title - 22));
     }
 
     private static double PairHeader(ReportDrawing d, NestingReportDocument report, NestingSheetSummary first,
-        double width, bool shared, bool landscape, bool continued)
+        double width, bool shared, bool landscape)
     {
         d.Logo(Margin, 21, 2.1);
-        d.Text(continued ? "Danh mục tiếp theo" : "Sơ đồ cắt", 62, 23, 16.5, 146, true, Navy);
+        d.Text("Sơ đồ cắt", 62, 23, 16.5, 146, true, Navy);
         d.Text($"Dự án   /   {report.ProjectName}", 62, 41, 9.5, landscape ? 165 : 298, false, Muted);
         double right = width - Margin;
         if (shared)
@@ -122,7 +129,7 @@ internal static class ReportPageRenderer
         }
         else
             Metrics(d, right - 204, 17, 204, [("VẬT LIỆU", first.Sheet.Material, 1), ("ĐỘ DÀY", Mm(first.Sheet.Thickness), 1)]);
-        double top = shared && !landscape ? 88 : 56;
+        double top = ReportPagination.PairTop(landscape, shared);
         d.Line(Margin, top, right, top, .9, Navy);
         return top;
     }
@@ -149,32 +156,24 @@ internal static class ReportPageRenderer
             d.Text(Stock(model), x, top + 2, 9.2, 490, false, Muted);
             top += 14;
         }
-        if (slice.PartPageIndex > 0)
-        {
-            d.Text(Count(model), slot.Right, y, 9, slot.Width - 500, true, Blue, Far);
-            Table(d, model, slice, new(x, top, slot.Width, bottom - top), split: true);
-            return;
-        }
-
         if (landscape)
         {
-            const double chartWidth = 496;
-            var chart = new XRect(x, top, chartWidth, bottom - top);
+            double chartWidth = slice.Columns == 1 ? 496 : 292;
+            var chart = new XRect(x, top, chartWidth, slice.DiagramHeight);
             ReportSheetDiagram.Draw(d, report, model, slice.SheetIndex, chart, label, compact: true);
-            double left = chart.Right + 15;
-            d.Text("Danh mục chi tiết", left, y, 10.5, 127, true);
+            double left = chart.Right + 12;
+            d.Text("Danh mục chi tiết", Math.Max(left, x + 505), y, 10.5, 127, true);
             d.Text(Count(model), slot.Right, y, 9.4, 145, true, Blue, Far);
-            Table(d, model, slice, new(left, top, slot.Right - left, bottom - top), split: false);
+            Table(d, model, slice, new(left, top, slot.Right - left, bottom - top));
         }
         else
         {
-            double chartHeight = Math.Min(slot.Width * model.Sheet.Height / model.Sheet.Width,
-                bottom - top - 36 - Math.Max(1, (slice.RowCount + 1) / 2) * 15);
-            var chart = new XRect(x, top, slot.Width, chartHeight);
+            var chart = new XRect(x, top, slot.Width, slice.DiagramHeight);
             ReportSheetDiagram.Draw(d, report, model, slice.SheetIndex, chart, label, compact: true);
             d.Text("Danh mục chi tiết", x, chart.Bottom + 9, 10, 128, true);
             d.Text(Count(model), slot.Right, chart.Bottom + 9, 9, 160, true, Blue, Far);
-            Table(d, model, slice, new(x, chart.Bottom + 18, slot.Width, bottom - chart.Bottom - 18), split: true);
+            double tableTop = chart.Bottom + ReportPagination.PairTableTitle;
+            Table(d, model, slice, new(x, tableTop, slot.Width, bottom - tableTop));
         }
     }
 
@@ -207,19 +206,20 @@ internal static class ReportPageRenderer
         }
     }
 
-    private static void Table(ReportDrawing d, NestingSheetSummary model, ReportSlice slice, XRect box, bool split)
+    private static void Table(ReportDrawing d, NestingSheetSummary model, ReportSlice slice, XRect box)
     {
-        int perColumn = split ? (slice.RowCount + 1) / 2 : slice.RowCount;
-        double width = split ? (box.Width - 16) / 2 : box.Width;
+        int perColumn = slice.TableLines;
+        const double gutter = 12;
+        double width = (box.Width - gutter * (slice.Columns - 1)) / slice.Columns;
         bool compact = width < 350, wide = width > 430;
         double[] edges = compact ? [0, .092, .475, .774, .916, 1] :
             wide ? [0, .074, .38, .64, .836, 1] : [0, .092, .487, .754, .913, 1];
         string[] heads = ["ID", "Mã chi tiết", "Kích thước (mm)", compact ? "m²/ct" : "m²/chi tiết", wide ? "Số lượng" : "SL"];
-        double header = compact ? 16 : 17;
+        const double header = ReportPagination.TableHeader;
         double height = Math.Min(wide ? 27 : 25, (box.Height - header) / Math.Max(1, perColumn));
-        for (int col = 0; col < (split && slice.RowCount > 1 ? 2 : 1); col++)
+        for (int col = 0; col < slice.Columns && (col == 0 || col * perColumn < slice.RowCount); col++)
         {
-            double left = box.X + col * (width + 16);
+            double left = box.X + col * (width + gutter);
             double CellWidth(int j) => width * (edges[j + 1] - edges[j]);
             double Middle(int j) => left + width * edges[j] + CellWidth(j) / 2;
             d.Graphics.DrawRectangle(Header, left, box.Top, width, header);
@@ -238,8 +238,8 @@ internal static class ReportPageRenderer
                 double badgeWidth = Math.Min(compact ? 19 : 24, CellWidth(0) - 3);
                 double badgeHeight = Math.Min(compact ? 12.6 : 14.3, height - 2);
                 d.Badge(new(Middle(0) - badgeWidth / 2, cy - badgeHeight / 2, badgeWidth, badgeHeight),
-                    part.Id, compact ? 8.5 : 9.5, Tint(part.Id), Navy);
-                double textSize = compact ? 8.2 : wide ? 10.1 : 9.2;
+                    part.Id, Math.Min(compact ? 8.5 : 9.5, height * .68), Tint(part.Id), Navy);
+                double textSize = Math.Min(compact ? 8.2 : wide ? 10.1 : 9.2, height * .67);
                 PartName(d, part.Name, left + width * edges[1] + 4, cy, textSize, CellWidth(1) - 7, height);
                 d.Text($"{Num(part.Width)} × {Num(part.Height)}", Middle(2), cy, textSize, CellWidth(2) - 4, false, Ink, Center);
                 d.Text(Area(part.AreaPerPart, true), Middle(3), cy, textSize, CellWidth(3) - 4, false, Ink, Center);

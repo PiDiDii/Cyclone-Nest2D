@@ -5,7 +5,7 @@ using CycloneNest2D.Core;
 
 namespace CycloneNest2D.UI;
 
-public sealed class NestingPatternItem
+public sealed class NestingPatternItem : ObservableObject
 {
     public NestingPatternItem(int number, string name, IReadOnlyList<SheetItem> sheets)
     {
@@ -28,6 +28,15 @@ public sealed class NestingPatternItem
     public string ModifiedLabel => ModifiedSheetCount == 1 && Quantity == 1
         ? "Đã chỉnh sửa" : $"Đã chỉnh sửa {ModifiedSheetCount}/{Quantity} tấm";
     public int Revision => Representative.Revision;
+
+    internal void RefreshPreview()
+    {
+        OnPropertyChanged(nameof(Revision));
+        OnPropertyChanged(nameof(Sheet));
+        OnPropertyChanged(nameof(ModifiedSheetCount));
+        OnPropertyChanged(nameof(HasModifiedSheets));
+        OnPropertyChanged(nameof(ModifiedLabel));
+    }
 }
 
 public sealed record NestingSheetGroup(string Material, double Thickness, IReadOnlyList<SheetItem> Sheets)
@@ -41,12 +50,41 @@ public sealed record NestingSheetGroup(string Material, double Thickness, IReadO
 
 public static class NestingPatternGrouping
 {
+    // A sheet key holds references to the exact cut/mark signatures. Avoid
+    // copying and hashing every hole on every keystroke, even for repeated parts.
+    private sealed record PartKey(string Position, string Shape);
+
+    private sealed class LayoutKey : IEquatable<LayoutKey>
+    {
+        private readonly string _stock;
+        private readonly PartKey[] _parts;
+        private readonly int _hash;
+
+        public LayoutKey(string stock, PartKey[] parts)
+        {
+            _stock = stock;
+            _parts = parts;
+            var hash = new HashCode();
+            hash.Add(stock);
+            foreach (var part in parts) hash.Add(part.Position);
+            _hash = hash.ToHashCode();
+        }
+
+        public override int GetHashCode() => _hash;
+        public override bool Equals(object? obj) => obj is LayoutKey other && Equals(other);
+        public bool Equals(LayoutKey? other) => other != null &&
+            _stock == other._stock && _parts.AsSpan().SequenceEqual(other._parts);
+    }
+
+    private static readonly ConditionalWeakTable<DxfShape, string> ShapeKeys = new();
+    private static readonly ConditionalWeakTable<Placement, PartKey> PartKeys = new();
+
     private sealed class CachedLayout
     {
         private Placement[] _placements = [];
-        private string? _signature;
+        private LayoutKey? _signature;
 
-        public string GetSignature(SheetResult sheet)
+        public LayoutKey GetSignature(SheetResult sheet)
         {
             lock (this)
             {
@@ -66,7 +104,7 @@ public static class NestingPatternGrouping
 
     public static IReadOnlyList<NestingPatternItem> Group(IEnumerable<SheetItem> sheets, int firstNumber = 1)
     {
-        var groups = sheets.GroupBy(item => Layouts.GetOrCreateValue(item.Sheet).GetSignature(item.Sheet), StringComparer.Ordinal)
+        var groups = sheets.GroupBy(item => Layouts.GetOrCreateValue(item.Sheet).GetSignature(item.Sheet))
             .Select(group => group.ToList())
             .ToList();
 
@@ -81,7 +119,7 @@ public static class NestingPatternGrouping
         }).ToList();
     }
 
-    private static string Signature(SheetResult sheet)
+    private static LayoutKey Signature(SheetResult sheet)
     {
         var builder = new StringBuilder();
         Append(builder, (sheet.Material ?? "").Trim().ToUpperInvariant());
@@ -91,13 +129,13 @@ public static class NestingPatternGrouping
         Append(builder, sheet.Margin is { } margin ? Format(margin) : "");
         Append(builder, sheet.Spacing is { } spacing ? Format(spacing) : "");
 
-        var placements = sheet.Placements.Select(PlacementSignature)
-            .OrderBy(value => value, StringComparer.Ordinal);
-        foreach (var placement in placements) Append(builder, placement);
-        return builder.ToString();
+        var placements = sheet.Placements.Select(part => PartKeys.GetValue(part, PlacementSignature))
+            .OrderBy(key => key.Position, StringComparer.Ordinal)
+            .ThenBy(key => key.Shape, StringComparer.Ordinal).ToArray();
+        return new LayoutKey(builder.ToString(), placements);
     }
 
-    private static string PlacementSignature(Placement placement)
+    private static PartKey PlacementSignature(Placement placement)
     {
         var builder = new StringBuilder();
         Append(builder, placement.PartName.Trim().ToUpperInvariant());
@@ -108,18 +146,22 @@ public static class NestingPatternGrouping
         Append(builder, placement.Rotated ? "1" : "0");
         Append(builder, placement.AngleDeg);
         Append(builder, placement.Shape?.Name ?? "");
-        if (placement.Shape is { } shape)
-        {
-            Append(builder, shape.UnitScale);
-            foreach (var segment in shape.Segments.Select(SegmentSignature).OrderBy(value => value, StringComparer.Ordinal))
-                Append(builder, segment);
-            foreach (var text in shape.Texts.Select(value => value.ToString()).OrderBy(value => value, StringComparer.Ordinal))
-                Append(builder, text);
-            foreach (var segment in shape.MarkSegments.Select(SegmentSignature).OrderBy(value => value, StringComparer.Ordinal))
-                Append(builder, "Mark:" + segment);
-            foreach (var text in shape.MarkTexts.Select(value => value.ToString()).OrderBy(value => value, StringComparer.Ordinal))
-                Append(builder, "Mark:" + text);
-        }
+        return new PartKey(builder.ToString(),
+            placement.Shape is { } shape ? ShapeKeys.GetValue(shape, ShapeSignature) : "");
+    }
+
+    private static string ShapeSignature(DxfShape shape)
+    {
+        var builder = new StringBuilder();
+        Append(builder, shape.UnitScale);
+        foreach (var segment in shape.Segments.Select(SegmentSignature).OrderBy(value => value, StringComparer.Ordinal))
+            Append(builder, segment);
+        foreach (var text in shape.Texts.Select(value => value.ToString()).OrderBy(value => value, StringComparer.Ordinal))
+            Append(builder, text);
+        foreach (var segment in shape.MarkSegments.Select(SegmentSignature).OrderBy(value => value, StringComparer.Ordinal))
+            Append(builder, "Mark:" + segment);
+        foreach (var text in shape.MarkTexts.Select(value => value.ToString()).OrderBy(value => value, StringComparer.Ordinal))
+            Append(builder, "Mark:" + text);
         return builder.ToString();
     }
 

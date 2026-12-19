@@ -38,7 +38,7 @@ public sealed class NestingOrchestrator
         var active = parts.Where(p => p.Quantity > 0).ToList();
         var usable = active.Where(p => p.IsValid).ToList();
         foreach (var part in active.Where(p => p.HasDxfError))
-            preflight.Add($"{part.Name}: {part.Error} Sửa DXF hoặc chọn lại layer trước khi nesting.");
+            preflight.Add($"{part.Name}: {part.Error} Sửa bản vẽ hoặc chọn lại layer trước khi nesting.");
         var sheets = (validSheets ?? settings.SheetPresets.Where(s => !string.IsNullOrWhiteSpace(s.Material) &&
                 !string.Equals(s.Material, "Chưa phân loại", StringComparison.OrdinalIgnoreCase) && s.Thickness > 0 &&
                 s.Width > 2 * settings.Margin && s.Height > 2 * settings.Margin)).ToList();
@@ -60,6 +60,24 @@ public sealed class NestingOrchestrator
         }
 
         return preflight;
+    }
+
+    internal static bool PreferSheet(SheetResult candidate, SheetResult? current,
+        IReadOnlyDictionary<string, int>? priorities)
+    {
+        if (current == null) return true;
+        if (priorities != null)
+        {
+            int comparison = NestingPriority.Compare(candidate.Placements.Select(p => priorities[p.PartName]),
+                current.Placements.Select(p => priorities[p.PartName]));
+            if (comparison != 0) return comparison > 0;
+        }
+
+        if (candidate.Placements.Count != current.Placements.Count)
+            return candidate.Placements.Count > current.Placements.Count;
+        double utilization = candidate.Utilization - current.Utilization;
+        if (Math.Abs(utilization) > 1e-9) return utilization > 0;
+        return candidate.Width * candidate.Height < current.Width * current.Height;
     }
 
     public static string MaterialKey(string? material) => (material ?? string.Empty).Trim().ToUpperInvariant();

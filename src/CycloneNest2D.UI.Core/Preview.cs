@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using CycloneNest2D.Core;
 
 namespace CycloneNest2D.UI;
@@ -22,13 +23,13 @@ public sealed class PreviewPart
     /// <summary>Có dùng hình thật không (false = chỉ hộp bao chữ nhật).</summary>
     public bool HasShape { get; init; }
 
-    internal LoopSet? MaterialTest { get; init; }
+    internal PlacementOutline? MaterialTest { get; init; }
 
     /// <summary>Điểm (mm trên tấm) nằm trên vật liệu của chi tiết (lỗ không tính).</summary>
     public bool HitsMaterial(double x, double y)
     {
         if (x < X || x > X + Width || y < Y || y > Y + Height) return false;
-        return MaterialTest == null || MaterialTest.ContainsMaterial(x, y);
+        return MaterialTest == null || MaterialTest.ContainsMaterial(x - X, y - Y);
     }
 }
 
@@ -77,6 +78,10 @@ public sealed class PreviewScene
 
 public static class PreviewBuilder
 {
+    // Edits replace placement records. Reuse unchanged projections between the
+    // sheet and its thumbnail without retaining old drawings in the undo stack.
+    private static readonly ConditionalWeakTable<Placement, WeakReference<PreviewPart>> Projections = new();
+
     public static PreviewScene Build(SheetResult sheet, SheetDefinition def,
         IReadOnlyDictionary<int, string>? invalidPlacements = null)
     {
@@ -85,20 +90,18 @@ public static class PreviewBuilder
         for (int i = 0; i < sheet.Placements.Count; i++)
         {
             var p = sheet.Placements[i];
-            int ci = PreviewScene.ColorIndexForName(p.PartName);
-
-            LoopSet ls;
-            bool shaped = p.Shape != null;
-            if (shaped)
+            string? reason = invalidPlacements?.GetValueOrDefault(i);
+            if (Projections.TryGetValue(p, out var projection) &&
+                projection.TryGetTarget(out var cached) && cached.Index == i && cached.InvalidReason == reason)
             {
-                var built = ShapeOps.Build(p.Shape!.Place(p.X, p.Y, p.Rotated), p.Width, p.Height);
-                ls = built.Reliable && built.Area > 0 ? built : Rect(p);
-                shaped = ReferenceEquals(ls, built);
+                parts.Add(cached);
+                continue;
             }
-            else ls = Rect(p);
-
-            var loops = ls.Loops.Select(l => Enumerable.Range(0, l.X.Length).Select(k => (l.X[k], l.Y[k])).ToArray()).ToList();
-            parts.Add(new PreviewPart
+            var outline = PlacementOutline.For(p);
+            bool shaped = p.Shape != null && outline.Reliable && outline.Area > 0;
+            if (!shaped && p.Shape != null)
+                outline = PlacementOutline.For(p with { Shape = null });
+            var part = new PreviewPart
             {
                 Index = i,
                 Name = p.PartName,
@@ -107,16 +110,18 @@ public static class PreviewBuilder
                 Y = p.Y,
                 Width = p.Width,
                 Height = p.Height,
-                ColorIndex = ci,
+                ColorIndex = PreviewScene.ColorIndexForName(p.PartName),
                 IsRotated = p.IsRotated,
-                InvalidReason = invalidPlacements?.GetValueOrDefault(i),
-                Loops = loops,
+                InvalidReason = reason,
+                Loops = outline.Project(p.X, p.Y),
                 Marks = p.Shape is { MarkSegments.Count: > 0 } shape
                     ? shape.PlaceMarks(p.X, p.Y, p.Rotated).ToArray()
                     : Array.Empty<Seg>(),
                 HasShape = shaped,
-                MaterialTest = ls,
-            });
+                MaterialTest = outline,
+            };
+            Projections.AddOrUpdate(p, new WeakReference<PreviewPart>(part));
+            parts.Add(part);
         }
 
         return new PreviewScene
@@ -129,7 +134,4 @@ public static class PreviewBuilder
             Title = $"Tấm {sheet.Index}: {sheet.Placements.Count} chi tiết, hiệu suất {sheet.Utilization:P1}",
         };
     }
-
-    private static LoopSet Rect(Placement p) =>
-        ShapeOps.Build(ShapeOps.RectShape(p.PartName, p.Width, p.Height).Place(p.X, p.Y, false), p.Width, p.Height);
 }

@@ -112,10 +112,73 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="Padding" Value="8,10"/>
+        <Setter Property="Padding" Value="3,8"/>
         <Setter Property="BorderBrush" Value="{DynamicResource PartListBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,1,1"/>
     </Style>
+    <Style x:Key="PartFilterButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chip" Background="Transparent" CornerRadius="4" Padding="2,3">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{TemplateBinding Content}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Path x:Name="Indicator" Margin="5,0,0,0" VerticalAlignment="Center"
+                                  Fill="{TemplateBinding Foreground}" Data="M0,0 L8,0 4,5 Z"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="active">
+                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
+                            <Setter TargetName="Indicator" Property="Data" Value="M0,0 L10,0 6,5 6,10 4,9 4,5 Z"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <DataTemplate x:Key="PartFilterHeader">
+        <Button Style="{StaticResource PartFilterButton}" Content="{Binding}" Click="OpenPartFilter" ToolTip="Lọc cột này"/>
+    </DataTemplate>
+    <DataTemplate x:Key="PartFilteredHeader">
+        <Button Style="{StaticResource PartFilterButton}" Content="{Binding}" Click="OpenPartFilter" Tag="active" ToolTip="Đang lọc · Bấm để sửa hoặc xóa bộ lọc"/>
+    </DataTemplate>
+    <DataTemplate x:Key="PartPriorityBadge" DataType="{x:Type ui:PriorityOption}">
+        <Border x:Name="Badge" CornerRadius="5" MinWidth="26" Padding="5,2" Background="{DynamicResource AccentTintBrush}">
+            <TextBlock x:Name="Number" Text="{Binding Level}" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource PrimaryDarkBrush}"/>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Level}" Value="5">
+                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource DangerBtnBgBrush}"/>
+                <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Level}" Value="4">
+                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource WarningBadgeBgBrush}"/>
+                <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource WarningBadgeTextBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Level}" Value="2">
+                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource SuccessTintBrush}"/>
+                <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource SuccessTextBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Level}" Value="1">
+                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource CardBgAltBrush}"/>
+                <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate x:Key="PartPriorityChoice" DataType="{x:Type ui:PriorityOption}">
+        <StackPanel Orientation="Horizontal">
+            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource PartPriorityBadge}"/>
+            <TextBlock Text="{Binding Label}" Margin="8,0,4,0" VerticalAlignment="Center"/>
+        </StackPanel>
+    </DataTemplate>
+    <local:PriorityTemplateSelector x:Key="PartPriorityTemplates" Badge="{StaticResource PartPriorityBadge}" Choice="{StaticResource PartPriorityChoice}"/>
     <Style x:Key="PartNameText" TargetType="TextBlock" BasedOn="{StaticResource CenteredText}">
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
@@ -499,15 +562,15 @@
                         </StackPanel>
 
                         <WrapPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right"
-                                   ItemWidth="144" ItemHeight="40" IsEnabled="{Binding IsIdle}">
-                            <Button x:Name="AddDxfButton" Content="Thêm DXF" Command="{Binding AddDxfCommand}" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13" ToolTip="Ctrl+D"/>
-                            <Button Content="Thêm thư mục DXF…" Command="{Binding AddFolderCommand}" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
-                            <Button Content="Nhập DXF tổng…" Click="ImportCombinedDxf" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
+                                   ItemWidth="156" ItemHeight="40" IsEnabled="{Binding IsIdle}">
+                            <Button x:Name="AddDxfButton" Content="Thêm DXF/DWG" Command="{Binding AddDxfCommand}" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13" ToolTip="Ctrl+D"/>
+                            <Button Content="Thêm thư mục…" Command="{Binding AddFolderCommand}" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
+                            <Button Content="Nhập DXF/DWG tổng…" Click="ImportCombinedDxf" Style="{StaticResource AddActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
                             <Button Content="Thư viện mẫu…" Click="OpenStandardShapeLibrary_Click" Style="{StaticResource LibraryActionButton}" Padding="4,4" Margin="6,0,0,6" FontSize="13"/>
-                            <Button x:Name="RescanProjectDxfButton" Content="Quét lại DXF" Click="RescanProjectDxf_Click" Padding="4,4" Margin="6,0,0,6" FontSize="13"
+                            <Button x:Name="RescanProjectDxfButton" Content="Quét lại nguồn" Click="RescanProjectDxf_Click" Padding="4,4" Margin="6,0,0,6" FontSize="13"
                                     Background="{DynamicResource WarningBadgeBgBrush}" BorderBrush="{DynamicResource WarningBadgeBorderBrush}"
                                     Foreground="{DynamicResource WarningBadgeTextBrush}"
-                                    ToolTip="Kiểm tra DXF nguồn trong toàn bộ dự án và đọc lại file đã đổi"/>
+                                    ToolTip="Kiểm tra bản vẽ DXF/DWG nguồn trong toàn bộ dự án và đọc lại file đã đổi"/>
                             <Button Click="NestSelectedParts_Click" Style="{StaticResource PrimaryButton}"
                                     Padding="4,4" Margin="6,0,0,6" FontSize="13"
                                     AutomationProperties.Name="AutoNest" ToolTip="Xếp số lượng còn thiếu của các dòng đã chọn (F5)">
@@ -524,12 +587,32 @@
                         <Border Grid.Column="0" Style="{StaticResource CardFlat}" Padding="12">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <Grid Grid.Row="0" Margin="4,0,4,10">
+                                <Grid Grid.Row="0" Margin="4,0,4,10" SizeChanged="PartToolbar_SizeChanged">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Danh sách chi tiết" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsIdle}">
+                                        <TextBlock Text="Danh sách chi tiết" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                        <Grid Width="178" Margin="14,0,6,0">
+                                            <TextBox x:Name="PartSearch" TextChanged="PartSearch_Changed" Padding="22,5,6,5"
+                                                     AutomationProperties.Name="Tìm nhanh chi tiết" ToolTip="Tìm theo tên, vật liệu hoặc ghi chú"/>
+                                            <Path Data="{StaticResource IcSearch}" Style="{StaticResource Ico}" HorizontalAlignment="Left"
+                                                  IsHitTestVisible="False" Margin="9,0,0,0" Stroke="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock Text="Tìm nhanh…" Margin="33,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" IsHitTestVisible="False">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Text, ElementName=PartSearch}" Value="">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
+                                        <Button x:Name="ClearPartFilters" Content="Xóa bộ lọc" IsEnabled="False" Click="ClearPartFilters_Click"/>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsIdle}">
+                                    <StackPanel x:Name="PartRowActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsIdle}">
                                         <Border Background="{DynamicResource AccentTintBrush}" CornerRadius="6" Padding="7,4" Margin="0,0,8,0">
                                             <TextBlock x:Name="PartSelectionSummary" Text="Đã chọn 0 / 0 dòng" Foreground="{DynamicResource PrimaryDarkBrush}" FontSize="12" VerticalAlignment="Center"/>
                                         </Border>
@@ -539,7 +622,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <Grid Grid.Row="1">
-                                    <DataGrid x:Name="PartsGrid" ItemsSource="{Binding Parts}" SelectedItem="{Binding SelectedPart, Mode=TwoWay}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource PartListBorderBrush}" VerticalGridLinesBrush="{DynamicResource PartListBorderBrush}" AllowDrop="True" IsEnabled="{Binding IsIdle}" PreviewMouseRightButtonDown="PartsGrid_PreviewMouseRightButtonDown" PreviewKeyDown="PartsGrid_PreviewKeyDown" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1.5" RowBackground="{DynamicResource CardBgBrush}" AlternatingRowBackground="{DynamicResource CardBgAltBrush}" RowStyle="{StaticResource ModernTableRow}" ColumnHeaderStyle="{StaticResource PartTableHeader}" FontSize="13" RowHeight="37" SelectionChanged="PartsGrid_SelectionChanged">
+                                    <DataGrid x:Name="PartsGrid" IsSynchronizedWithCurrentItem="False" SelectedItem="{Binding SelectedPart, Mode=TwoWay}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="All" HorizontalGridLinesBrush="{DynamicResource PartListBorderBrush}" VerticalGridLinesBrush="{DynamicResource PartListBorderBrush}" AllowDrop="True" IsEnabled="{Binding IsIdle}" PreviewMouseRightButtonDown="PartsGrid_PreviewMouseRightButtonDown" PreviewKeyDown="PartsGrid_PreviewKeyDown" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1.5" RowBackground="{DynamicResource CardBgBrush}" AlternatingRowBackground="{DynamicResource CardBgAltBrush}" RowStyle="{StaticResource ModernTableRow}" ColumnHeaderStyle="{StaticResource PartTableHeader}" FontSize="13" RowHeight="37" SelectionChanged="PartsGrid_SelectionChanged">
                                     <DataGrid.CellStyle>
                                         <Style TargetType="DataGridCell" BasedOn="{StaticResource ModernTableCell}">
                                             <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -554,17 +637,36 @@
                                             <MenuItem Header="Bỏ chọn" Click="ClearPartSelection_Click"/>
                                             <Separator/>
                                             <MenuItem Header="Sửa / Thuộc tính…" Click="EditSelectedPartProperties_Click" Tag="requires-selection"/>
-                                            <MenuItem Header="Mở DXF gốc…" Click="OpenSelectedDxf_Click" Tag="requires-dxf"/>
-                                            <MenuItem Header="Mở thư mục chứa DXF…" Click="OpenSelectedDxfFolder_Click" Tag="requires-dxf"/>
+                                            <MenuItem Tag="requires-selection" StaysOpenOnClick="True">
+                                                <MenuItem.Header>
+                                                    <StackPanel>
+                                                        <TextBlock Text="Ưu tiên cho dòng đã chọn" Margin="0,0,0,5"/>
+                                                        <ItemsControl ItemsSource="{x:Static ui:PriorityOption.Choices}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="{x:Type ui:PriorityOption}">
+                                                                    <Button Padding="2" Margin="0,0,4,0" MinWidth="0" Click="SetSelectedPriority"
+                                                                            Content="{Binding}" ContentTemplate="{StaticResource PartPriorityBadge}"
+                                                                            AutomationProperties.Name="{Binding Label}" ToolTip="{Binding Label}"/>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </MenuItem.Header>
+                                            </MenuItem>
+                                            <MenuItem Header="Mở bản vẽ gốc…" Click="OpenSelectedDxf_Click" Tag="requires-dxf"/>
+                                            <MenuItem Header="Mở thư mục chứa bản vẽ…" Click="OpenSelectedDxfFolder_Click" Tag="requires-dxf"/>
                                             <Separator/>
                                             <MenuItem Header="Xóa dòng đã chọn" Click="DeleteSelectedParts_Click" Tag="requires-selection"/>
-                                            <MenuItem Header="Xóa tất cả chi tiết…" Click="DeleteAllParts_Click"/>
+                                            <MenuItem Header="Xóa tất cả chi tiết…" Click="DeleteAllParts_Click" Tag="delete-all"/>
                                         </ContextMenu>
                                     </DataGrid.ContextMenu>
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="STT" Binding="{Binding Sequence, Mode=OneWay}" ElementStyle="{StaticResource CenteredText}" IsReadOnly="True" Width="48"/>
-                                        <local:PartNameColumn Header="Tên chi tiết" Binding="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus, NotifyOnSourceUpdated=True}" ElementStyle="{StaticResource PartNameText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="1.45*" MinWidth="160"/>
-                                        <DataGridTemplateColumn Header="Vật liệu · Độ dày" Width="230" MinWidth="175">
+                                        <DataGridTextColumn Header="STT" Binding="{Binding Sequence, Mode=OneWay}" ElementStyle="{StaticResource CenteredText}" IsReadOnly="True" Width="48" MinWidth="40"/>
+                                        <local:PartNameColumn Header="Tên chi tiết" SortMemberPath="Name" Binding="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus, NotifyOnSourceUpdated=True}" ElementStyle="{StaticResource PartNameText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="1.45*" MinWidth="105"/>
+                                        <DataGridTemplateColumn Header="Vật liệu · Độ dày" SortMemberPath="MaterialThicknessLabel" Width="230" MinWidth="145">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Grid>
@@ -601,9 +703,9 @@
                                                 <Style TargetType="DataGridCell" BasedOn="{StaticResource CenteredCell}"/>
                                             </DataGridTemplateColumn.CellStyle>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Rộng (mm)" Binding="{Binding Width, Mode=OneWay, StringFormat='{}{0:0.##}'}" ElementStyle="{StaticResource CenteredText}" IsReadOnly="True" Width="89"/>
-                                        <DataGridTextColumn Header="Cao (mm)" Binding="{Binding Height, Mode=OneWay, StringFormat='{}{0:0.##}'}" ElementStyle="{StaticResource CenteredText}" IsReadOnly="True" Width="83"/>
-                                        <DataGridTemplateColumn Header="Số lượng" Width="84">
+                                        <DataGridTextColumn Header="Rộng (mm)" SortMemberPath="Width" Binding="{Binding Width, Mode=OneWay, StringFormat='{}{0:0.##}'}" ElementStyle="{StaticResource CenteredText}" IsReadOnly="True" Width="96" MinWidth="92"/>
+                                        <DataGridTextColumn Header="Cao (mm)" SortMemberPath="Height" Binding="{Binding Height, Mode=OneWay, StringFormat='{}{0:0.##}'}" ElementStyle="{StaticResource CenteredText}" IsReadOnly="True" Width="90" MinWidth="86"/>
+                                        <DataGridTemplateColumn Header="Số lượng" SortMemberPath="Quantity" Width="88" MinWidth="81">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border Padding="6,3" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="5">
@@ -639,7 +741,18 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellEditingTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="Lật hình" Width="69">
+                                        <DataGridTemplateColumn Header="Ưu tiên" SortMemberPath="Priority" Width="86" MinWidth="78">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <ComboBox Width="74" HorizontalContentAlignment="Center" ItemsSource="{x:Static ui:PriorityOption.Choices}"
+                                                              ItemTemplateSelector="{StaticResource PartPriorityTemplates}" SelectedValuePath="Level"
+                                                              SelectedValue="{Binding Priority, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              TextSearch.TextPath="Level" AutomationProperties.Name="Mức ưu tiên nesting"
+                                                              ToolTip="5 cao nhất · 3 bình thường · 1 thấp nhất. Nhấp phải để đặt cho nhiều dòng."/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="Lật hình" SortMemberPath="Flip" Width="80" MinWidth="77">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <CheckBox IsChecked="{Binding Flip, Mode=TwoWay, NotifyOnSourceUpdated=True}"
@@ -648,9 +761,46 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Thông tin / ghi chú" Binding="{Binding Info, Mode=OneWay}" ElementStyle="{StaticResource PartImportInfoText}" IsReadOnly="True" Width="*" MinWidth="124"/>
+                                        <DataGridTextColumn Header="Thông tin / ghi chú" SortMemberPath="Info" Binding="{Binding Info, Mode=OneWay}" ElementStyle="{StaticResource PartImportInfoText}" IsReadOnly="True" Width="*" MinWidth="146"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
+                                <Popup x:Name="PartFilterPopup" StaysOpen="False" Placement="Bottom" AllowsTransparency="True" VerticalOffset="4">
+                                    <Border Padding="14" Width="274" BorderThickness="1" CornerRadius="9"
+                                            BorderBrush="{DynamicResource AppBorderBrush}" Background="{DynamicResource SurfaceBrush}"
+                                            TextElement.Foreground="{DynamicResource TextPrimaryBrush}"
+                                            KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="PartFilter_KeyDown">
+                                        <StackPanel>
+                                            <TextBlock x:Name="PartFilterTitle" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                            <TextBox x:Name="PartFilterText" AutomationProperties.Name="Chứa nội dung"/>
+                                            <CheckBox x:Name="PartFilterErrors" Margin="0,10,0,0" Content="Chỉ hiện dòng có lỗi"/>
+                                            <Grid x:Name="PartFilterRange">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="Từ (mm)" Margin="0,0,0,4"/>
+                                                    <TextBox x:Name="PartFilterMin" AutomationProperties.Name="Từ (mm)"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="Đến (mm)" Margin="0,0,0,4"/>
+                                                    <TextBox x:Name="PartFilterMax" AutomationProperties.Name="Đến (mm)"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel x:Name="PartFilterChoices">
+                                                <CheckBox x:Name="PartFilterAll" FontWeight="SemiBold" Content="Chọn tất cả" Click="SelectFilterChoices"/>
+                                                <Separator Margin="0,7"/>
+                                                <ScrollViewer MaxHeight="210" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                    <StackPanel x:Name="PartFilterValues"/>
+                                                </ScrollViewer>
+                                            </StackPanel>
+                                            <TextBlock x:Name="PartFilterError" TextWrapping="Wrap" Foreground="{DynamicResource DangerTextBrush}" Margin="0,7,0,0"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                                <Button Content="Xóa lọc cột" Click="RemovePartFilter" Margin="0,0,8,0"/>
+                                                <Button Content="Áp dụng" Click="ApplyPartFilter" Style="{StaticResource PrimaryButton}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
                             </Grid>
                             <Border x:Name="PartListFooter" Grid.Row="2" Padding="10,9" Margin="0,1,0,0" CornerRadius="0,0,8,8"
                                     Background="{DynamicResource CardBgAltBrush}" TextElement.FontSize="12"
@@ -661,7 +811,7 @@
                                         <Run Text="{Binding RequiredCount, Mode=OneWay}"/><Run Text=" chi tiết"/>
                                     </TextBlock>
                                     <TextBlock Margin="0,0,12,0" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular">
-                                        <Run Text="{Binding Parts.Count, Mode=OneWay}"/><Run Text=" dòng chi tiết"/>
+                                        <Run Text="Hiển thị "/><Run Text="{Binding Items.Count, ElementName=PartsGrid, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding Parts.Count, Mode=OneWay}"/><Run Text=" dòng chi tiết"/>
                                     </TextBlock>
                                 </DockPanel>
                             </Border>
@@ -674,7 +824,7 @@
                                 <Grid>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                     <StackPanel Grid.Row="0" Margin="2,0,2,8">
-                                        <TextBlock x:Name="LayerHeading" Text="Layer DXF" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="LayerHeading" Text="Layer DXF/DWG" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
                                         <TextBlock Text="Cut: cắt · Attach: khắc dấu · Not Cut: bỏ qua" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                                     </StackPanel>
                                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -1143,7 +1293,7 @@
                             <StackPanel>
                                 <TextBlock Text="Cyclone Nest2D" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource PrimaryDarkBrush}"/>
                                 <TextBlock x:Name="AboutVersion" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,0"/>
-                                <TextBlock Text="Mới trong bản này · Thanh lệnh gọn theo thao tác, lọc khổ tấm và xem trước DXF/PDF ngay tại bản xếp." TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,6"/>
+                                <TextBlock Text="Mới trong bản này · Lọc danh sách chi tiết, đặt ưu tiên AutoNest từ 1 đến 5, nhập DWG 2D và thao tác xếp thủ công nhanh hơn." TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,6"/>
                                 <TextBlock Text="Tác giả: Phạm Đức Duy" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                                 <TextBlock Text="© 2026 Cyclone Nest2D · Phần mềm nội bộ" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
@@ -1151,7 +1301,7 @@
                         <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,14,0,0">
                             <StackPanel>
                                 <TextBlock Text="Hướng dẫn nhanh" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
-                                <TextBlock Text="• Thêm DXF ASCII tại tab Chi tiết hoặc kéo file vào cửa sổ.&#10;• Gán vật liệu, độ dày và khổ tấm.&#10;• Chọn các dòng cần xếp rồi bấm AutoNest hoặc F5. Dùng Dừng để hủy tác vụ đang chạy.&#10;• Tại tab Nesting, lăn chuột để thu phóng và kéo chi tiết để chỉnh vị trí.&#10;• Mũi tên đẩy chi tiết đến vật cản hoặc mép tấm. Shift + mũi tên dịch 1 mm. Ctrl + mũi tên nhân bản nhóm đang chọn đến khi hết chỗ hoặc đủ số lượng.&#10;• R xoay, M lật, Delete xóa bố trí. Ctrl+Z hoàn tác, Ctrl+Y làm lại.&#10;• Ctrl+S xác nhận lưu dự án."
+                                <TextBlock Text="• Thêm DXF ASCII hoặc DWG 2D tại tab Chi tiết hoặc kéo file vào cửa sổ.&#10;• Gán vật liệu, độ dày, khổ tấm và mức ưu tiên. Mức 5 được xếp trước, mặc định là 3.&#10;• Chọn các dòng cần xếp rồi bấm AutoNest hoặc F5. Dùng Dừng để hủy tác vụ đang chạy.&#10;• Tại tab Nesting, lăn chuột để thu phóng và kéo chi tiết để chỉnh vị trí.&#10;• Mũi tên đẩy chi tiết đến vật cản hoặc mép tấm. Shift + mũi tên dịch 1 mm. Ctrl + mũi tên nhân bản nhóm đang chọn đến khi hết chỗ hoặc đủ số lượng.&#10;• R xoay, M lật, Delete xóa bố trí. Ctrl+Z hoàn tác, Ctrl+Y làm lại.&#10;• Ctrl+S xác nhận lưu dự án."
                                            TextWrapping="Wrap" LineHeight="22" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Border>

@@ -9,10 +9,11 @@ public static class NestingService
 {
     public static Task<NestRun> RunAsync(IReadOnlyList<PartDefinition> parts, NestSettings settings,
                                          IProgress<string>? progress, CancellationToken cancel,
-                                         IProgress<double>? percentProgress = null)
+                                         IProgress<double>? percentProgress = null, int prioritySheetLimit = int.MaxValue)
     {
         var sheet = settings.ToSheet();
         var opt = settings.ToOptions(cancel, progress == null ? null : progress.Report);
+        opt.PrioritySheetLimit = prioritySheetLimit;
         opt.ReportProgress = percentProgress == null ? null : percentProgress.Report;
         return Task.Run(() =>
         {

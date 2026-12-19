@@ -24,10 +24,6 @@ public partial class MainWindow : Window
     private bool _sheetPresetRowsSyncQueued;
     private System.Windows.Point _nestingPartDragStart;
     private PartItem? _nestingPartDragCandidate;
-    private PartItem? _dropPreviewValidatedPart;
-    private System.Windows.Point _lastDropPreviewValidatedCenter;
-    private string? _dropPreviewValidationError;
-    private long _lastDropPreviewValidationTick;
     private bool _isDarkTheme;
     private ResourceDictionary? _darkThemeDict;
     private PartGridAlignmentSettings _partGridAlignmentSettings = new();
@@ -38,7 +34,7 @@ public partial class MainWindow : Window
     private async void ImportCombinedDxf(object sender, RoutedEventArgs e)
     {
         if (_importingDrawing || !_vm.IsIdle) return;
-        var picker = new Microsoft.Win32.OpenFileDialog { Title = "Chọn bản vẽ DXF tổng", Filter = "DXF (*.dxf)|*.dxf" };
+        var picker = new Microsoft.Win32.OpenFileDialog { Title = "Chọn bản vẽ tổng DXF/DWG", Filter = PartManagementService.DrawingFilter };
         if (ShowWithDimmedBackground(RootLayout, () => picker.ShowDialog(this)) != true) return;
         try
         {
@@ -69,7 +65,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or ArgumentException)
         {
-            new WpfDialogService(this).ShowMessage($"Không thể nhập DXF tổng.\n\n{ex.Message}");
+            new WpfDialogService(this).ShowMessage($"Không thể nhập DXF/DWG tổng.\n\n{ex.Message}");
         }
     }
 
@@ -85,10 +81,13 @@ public partial class MainWindow : Window
         _vm.Toasts.LoadHistory(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(ProjectHistory.DefaultFilePath)!, "notification-history.json"));
         DataContext = _vm;
         NoticePanel.DataContext = _vm;
+        InitializePartFilters();
         _vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.Presets))
                 ScheduleSheetPresetRowsSync();
+            if (e.PropertyName == nameof(MainViewModel.SelectedProjectGroup))
+                ResetPartFilters();
         };
         LoadPartGridAlignmentSettings();
         ApplyPartGridAlignmentSettings();
@@ -102,10 +101,6 @@ public partial class MainWindow : Window
         var releaseDate = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .Single(attribute => attribute.Key == "ReleaseDate").Value;
         AboutVersion.Text = $"Phiên bản {version?.ToString(3)} · Cập nhật {releaseDate}";
-        _vm.Parts.CollectionChanged += (_, _) =>
-        {
-            UpdatePartSelectionSummary();
-        };
         SheetCanvas.ZoomChanged += SheetCanvas_ZoomChanged;
         SheetCanvas.DragOver += SheetCanvas_DragOver;
         SheetCanvas.DragLeave += SheetCanvas_DragLeave;
@@ -588,7 +583,7 @@ public partial class MainWindow : Window
             "Ctrl+O — mở dự án\n" +
             "Ctrl+S — xác nhận lưu dự án\n" +
             "Ctrl+Z / Ctrl+Y — hoàn tác / làm lại chỉnh sửa Nesting\n" +
-            "Ctrl+D — thêm DXF\n" +
+            "Ctrl+D — thêm DXF/DWG\n" +
             "F5 — nesting các dòng đã chọn\n" +
             "R — xoay chi tiết\n" +
             "M — lật chi tiết\n" +
@@ -649,7 +644,7 @@ public partial class MainWindow : Window
     private void RefreshLayerList()
     {
         if (LayerList == null) return;
-        LayerHeading.Text = _layerParts.Length > 1 ? $"Layer DXF · {_layerParts.Length} chi tiết" : "Layer DXF";
+        LayerHeading.Text = _layerParts.Length > 1 ? $"Layer DXF/DWG · {_layerParts.Length} chi tiết" : "Layer DXF/DWG";
         LayerList.ItemsSource = _layerParts.Length == 1 ? _layerParts[0].Layers :
             _layerParts.SelectMany(p => p.Layers).GroupBy(l => l.Name, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
@@ -802,7 +797,7 @@ public partial class MainWindow : Window
     private void UpdatePartSelectionSummary()
     {
         if (PartSelectionSummary == null || PartsGrid == null) return;
-        int total = _vm.Parts.Count;
+        int total = PartsGrid.Items.Count;
         int selected = PartsGrid.SelectedItems.Count;
         PartSelectionSummary.Text = selected == 0 ? $"{total} dòng" : $"Đã chọn {selected} dòng";
         ClearSelectionButton.Visibility = DeleteSelectedPartsButton.Visibility = selected > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -955,25 +950,12 @@ public partial class MainWindow : Window
         }
 
         var center = SheetCanvas.WorldFromControl(controlPosition);
-        long now = Environment.TickCount64;
-        if (!ReferenceEquals(part, _dropPreviewValidatedPart) ||
-            now - _lastDropPreviewValidationTick >= 35 ||
-            (center - _lastDropPreviewValidatedCenter).Length >= 3)
-        {
-            _dropPreviewValidatedPart = part;
-            _lastDropPreviewValidatedCenter = center;
-            _lastDropPreviewValidationTick = now;
-            _dropPreviewValidationError = _vm.CheckManualPlacement(part, center.X, center.Y);
-        }
-        SheetCanvas.SetDropPreview(part, center, controlPosition, _dropPreviewValidationError);
+        SheetCanvas.SetDropPreview(part, center, controlPosition);
     }
 
     private void ClearDropPreview()
     {
-        _dropPreviewValidatedPart = null;
-        _dropPreviewValidationError = null;
-        _lastDropPreviewValidationTick = 0;
-        SheetCanvas.SetDropPreview(null, default, default, null);
+        SheetCanvas.SetDropPreview(null, default, default);
     }
 
     private void ClearNesting_Click(object sender, RoutedEventArgs e)
@@ -988,7 +970,10 @@ public partial class MainWindow : Window
 
     private void PartPreviewFitZoom_Click(object sender, RoutedEventArgs e) => PartPreview.ZoomToFit();
 
-    private void SelectAllParts_Click(object sender, RoutedEventArgs e) => PartsGrid.SelectAll();
+    private void SelectAllParts_Click(object sender, RoutedEventArgs e)
+    {
+        if (CommitPartEdits()) PartsGrid.SelectAll();
+    }
 
     private void ClearPartSelection_Click(object sender, RoutedEventArgs e) => PartsGrid.UnselectAll();
 
@@ -1015,6 +1000,11 @@ public partial class MainWindow : Window
             {
                 if (Equals(item.Tag, "requires-selection")) item.IsEnabled = hasSelection;
                 if (Equals(item.Tag, "requires-dxf")) item.IsEnabled = SelectedDxfSource != null;
+                if (Equals(item.Tag, "delete-all"))
+                {
+                    item.Header = _partFilter.Active ? "Xóa tất cả dòng đang hiển thị…" : "Xóa tất cả chi tiết…";
+                    item.IsEnabled = PartsGrid.Items.Count > 0;
+                }
             }
     }
 
@@ -1029,10 +1019,10 @@ public partial class MainWindow : Window
     {
         if (!_vm.IsIdle || SelectedDxfSource is not { } part) return;
         string? path = folder ? Path.GetDirectoryName(part.SourcePath) : part.SourcePath;
-        string title = folder ? "Mở thư mục chứa DXF" : "Mở DXF gốc";
+        string title = folder ? "Mở thư mục chứa bản vẽ" : "Mở bản vẽ gốc";
         if (path == null || !(folder ? Directory.Exists(path) : File.Exists(path)))
         {
-            ConfirmationDialog.Warn(this, title, $"Không tìm thấy {(folder ? "thư mục" : "file DXF")}:\n{path ?? part.SourcePath}");
+            ConfirmationDialog.Warn(this, title, $"Không tìm thấy {(folder ? "thư mục" : "bản vẽ")}:\n{path ?? part.SourcePath}");
             return;
         }
 
@@ -1044,10 +1034,10 @@ public partial class MainWindow : Window
                 var data = _vm.ProjectPath is { } project ? Path.Combine(ProjectStore.DataDirectory(project), "DXF") : null;
                 bool repair = batch != null && Guid.TryParseExact(batch.Name, "N", out _) &&
                     string.Equals(batch.Parent?.FullName, data, StringComparison.OrdinalIgnoreCase) &&
-                    Core.EditablePartDxf.IsLegacySplitFile(path);
+                    path.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase) && Core.EditablePartDxf.IsLegacySplitFile(path);
                 string prompt = repair
                     ? "Chi tiết này được tách bằng phiên bản cũ. Lưu bản sao .bak và cập nhật cấu trúc file trước khi mở trong CAD?"
-                    : "Mở file DXF bằng ứng dụng mặc định của Windows?";
+                    : "Mở bản vẽ bằng ứng dụng mặc định của Windows?";
                 if (!ConfirmationDialog.Confirm(this, title, $"{prompt}\n\n{path}", "Mở")) return;
                 if (repair) Core.EditablePartDxf.RepairLegacySplitFile(path);
             }
@@ -1073,21 +1063,21 @@ public partial class MainWindow : Window
             string summary = $"{result.CheckedFiles} file đã kiểm tra · {result.UnchangedFiles} không đổi · {result.UpdatedRows} dòng cập nhật.";
             if (result.SkippedRows > 0) summary += $" {result.SkippedRows} dòng bỏ qua theo lựa chọn.";
             if (result.Problems.Count > 0)
-                _vm.Toasts.Show(ToastKind.Warning, $"Quét lại DXF · {result.Problems.Count} vấn đề", summary + " Xem mục Thông báo.");
+                _vm.Toasts.Show(ToastKind.Warning, $"Quét lại nguồn · {result.Problems.Count} vấn đề", summary + " Xem mục Thông báo.");
             else
-                _vm.Toasts.Show(ToastKind.Success, "Quét lại DXF", summary);
+                _vm.Toasts.Show(ToastKind.Success, "Quét lại nguồn", summary);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            ConfirmationDialog.Warn(this, "Quét lại DXF", ex.Message);
+            ConfirmationDialog.Warn(this, "Quét lại nguồn", ex.Message);
         }
     }
 
     private async void NestSelectedParts_Click(object sender, RoutedEventArgs e)
     {
         if (!_vm.IsIdle) return;
-        if (!PartsGrid.CommitEdit(DataGridEditingUnit.Cell, true) || !PartsGrid.CommitEdit(DataGridEditingUnit.Row, true)) return;
-        var parts = PartsGrid.SelectedItems.OfType<PartItem>().ToArray();
+        if (!CommitPartEdits()) return;
+        var parts = SelectedVisibleParts();
         try
         {
             var run = _vm.RunSelectedAsync(parts, () => new NestRunWindow(this, _vm.Settings).ShowDialog() == true);
@@ -1102,16 +1092,16 @@ public partial class MainWindow : Window
 
     private void PartsGrid_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key != System.Windows.Input.Key.Delete || PartsGrid.SelectedItems.Count == 0) return;
+        if (e.Key != System.Windows.Input.Key.Delete || PartsGrid.SelectedItems.Count == 0 ||
+            e.OriginalSource is TextBoxBase) return;
         DeleteSelectedParts_Click(sender, e);
         e.Handled = true;
     }
 
     private void DeleteSelectedParts_Click(object sender, RoutedEventArgs e)
     {
-        PartsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
-        PartsGrid.CommitEdit(DataGridEditingUnit.Row, true);
-        var selected = PartsGrid.SelectedItems.Cast<PartItem>().ToList();
+        if (!CommitPartEdits()) return;
+        var selected = SelectedVisibleParts();
         int removed = _vm.RemoveParts(selected, message => ConfirmationDialog.ConfirmDestructive(this, "Xóa chi tiết", message, "Xóa"));
         if (removed == 0) return;
         PartsGrid.UnselectAll();
@@ -1120,16 +1110,15 @@ public partial class MainWindow : Window
 
     private void DeleteAllParts_Click(object sender, RoutedEventArgs e)
     {
-        if (_vm.Parts.Count == 0) return;
-        _vm.ClearCommand.Execute(null);
-        if (_vm.Parts.Count == 0) PartsGrid.UnselectAll();
+        if (!CommitPartEdits()) return;
+        var visible = PartsGrid.Items.OfType<PartItem>().Where(_partFilter.Matches).ToArray();
+        if (_vm.RemoveParts(visible) > 0) PartsGrid.UnselectAll();
     }
 
     private void EditSelectedPartProperties_Click(object sender, RoutedEventArgs e)
     {
-        PartsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
-        PartsGrid.CommitEdit(DataGridEditingUnit.Row, true);
-        var selected = PartsGrid.SelectedItems.Cast<PartItem>().ToList();
+        if (!CommitPartEdits()) return;
+        var selected = SelectedVisibleParts();
         if (selected.Count == 0) return;
         bool single = selected.Count == 1;
         var dialog = new Window

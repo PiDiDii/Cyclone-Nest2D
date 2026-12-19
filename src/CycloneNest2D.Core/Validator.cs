@@ -85,9 +85,8 @@ public static class Validator
             cand.Y + cand.Height > sheet.Height - sheet.Margin + tol)
             return "vượt ra ngoài vùng cho phép của tấm (lề)";
 
-        var cache = new Dictionary<Placement, LoopSet>();
-        var candidateLoops = LoopsOf(cand, cache);
-        if (!candidateLoops.Reliable)
+        var candidateLoops = cand.Shape == null ? null : PlacementOutline.For(cand).Material;
+        if (candidateLoops is { Reliable: false })
             return $"{cand.PartName}: contour không hợp lệ, không thể kiểm tra vị trí.";
 
         double half = sheet.Spacing / 2 - tol;
@@ -107,9 +106,10 @@ public static class Validator
                 bad = Inflate(cand, half).Intersects(Inflate(o, half));
             else
             {
-                var otherLoops = LoopsOf(o, cache);
+                candidateLoops ??= PlacementOutline.For(cand).Material;
+                var otherLoops = PlacementOutline.For(o).Material;
                 if (!otherLoops.Reliable) return $"{o.PartName} #{o.Instance}: contour không hợp lệ, không thể kiểm tra vị trí.";
-                bad = ShapeOps.Conflict(candidateLoops, 0, 0, otherLoops, 0, 0, gap);
+                bad = ShapeOps.Conflict(candidateLoops, cand.X, cand.Y, otherLoops, o.X, o.Y, gap);
             }
             if (bad) return $"quá gần hoặc chồng lên {o.PartName} #{o.Instance}";
         }

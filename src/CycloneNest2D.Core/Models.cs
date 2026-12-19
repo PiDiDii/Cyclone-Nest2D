@@ -18,7 +18,7 @@ public readonly record struct Rect(double X, double Y, double W, double H)
 
 /// <summary>Một loại chi tiết cần cắt (đơn vị mm).</summary>
 public sealed record PartDefinition(string Name, double Width, double Height, int Quantity, bool CanRotate = true,
-                                    DxfShape? Shape = null);
+                                    DxfShape? Shape = null, int Priority = NestingPriority.Default);
 
 /// <summary>
 /// Tấm vật liệu. Margin = lề không cắt quanh mép tấm.

@@ -8,6 +8,13 @@ public sealed class PlacementSweep
     private readonly double spacing;
     private readonly Dictionary<Placement, LoopSet> contours = new();
 
+    private LoopSet LocalContour(Placement part)
+    {
+        if (!contours.TryGetValue(part, out var contour))
+            contours.Add(part, contour = PlacementOutline.For(part).Material);
+        return contour;
+    }
+
     public PlacementSweep(SheetResult sheet, IReadOnlySet<int> selected, double spacing)
     {
         moving = sheet.Placements.Where((_, i) => selected.Contains(i)).ToArray();
@@ -54,12 +61,12 @@ public sealed class PlacementSweep
                     sweptBox.Top <= box.Y || box.Top <= sweptBox.Y) continue;
                 if (part.Shape == null && obstacle.Shape == null) return true;
 
-                var a = Validator.LoopsOf(part, contours);
-                var b = Validator.LoopsOf(obstacle, contours);
+                var a = LocalContour(part);
+                var b = LocalContour(obstacle);
                 if (!a.Reliable || !b.Reliable) return true;
                 double gap = Math.Max(0, spacing - RasterNester.GapTol);
-                if (ShapeOps.Conflict(a, 0, 0, b, 0, 0, gap) ||
-                    ShapeOps.Conflict(a, dx, dy, b, 0, 0, gap)) return true;
+                if (ShapeOps.Conflict(a, part.X, part.Y, b, obstacle.X, obstacle.Y, gap) ||
+                    ShapeOps.Conflict(a, part.X + dx, part.Y + dy, b, obstacle.X, obstacle.Y, gap)) return true;
 
                 // Every newly covered point is crossed by a boundary. A translated
                 // edge sweeps a parallelogram, including edges on the inside of holes.
@@ -68,13 +75,13 @@ public sealed class PlacementSweep
                     foreach (var edge in loop)
                     {
                         if (edge.Vx * dy == edge.Vy * dx) continue;
-                        if (edge.MaxX + Math.Max(0, dx) < box.X || edge.MinX + Math.Min(0, dx) > box.Right ||
-                            edge.MaxY + Math.Max(0, dy) < box.Y || edge.MinY + Math.Min(0, dy) > box.Top) continue;
+                        if (part.X + edge.MaxX + Math.Max(0, dx) < box.X || part.X + edge.MinX + Math.Min(0, dx) > box.Right ||
+                            part.Y + edge.MaxY + Math.Max(0, dy) < box.Y || part.Y + edge.MinY + Math.Min(0, dy) > box.Top) continue;
                         var strip = new LoopSet();
                         strip.Loops.Add((new[] { edge.X1, edge.X2, edge.X2 + dx, edge.X1 + dx },
                                          new[] { edge.Y1, edge.Y2, edge.Y2 + dy, edge.Y1 + dy }));
                         strip.Finish();
-                        if (ShapeOps.Conflict(strip, 0, 0, b, 0, 0, gap)) return true;
+                        if (ShapeOps.Conflict(strip, part.X, part.Y, b, obstacle.X, obstacle.Y, gap)) return true;
                     }
                 }
             }

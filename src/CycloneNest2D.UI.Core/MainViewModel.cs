@@ -96,7 +96,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isEdited;
     private readonly HashSet<PartItem> _observedParts = new();
     private bool _isProjectDirty;
-    private string _status = "Sẵn sàng. Kéo file DXF vào cửa sổ hoặc bấm Thêm DXF.";
+    private string _status = "Sẵn sàng. Kéo file DXF/DWG vào cửa sổ hoặc bấm Thêm DXF/DWG.";
     private string _progress = "";
     private double _progressPercent;
     private string _summary = "";
@@ -624,6 +624,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (!_observedParts.Add(part)) continue;
                 part.Changed += OnPartChanged;
                 part.QuantityChanged += OnPartChanged;
+                part.PriorityChanged += OnPriorityChanged;
                 part.BeforePlacementChange = item => TryPreparePartChanges(new[] { item });
                 part.WarnInvalidQuantity = _dialogs.ShowWarning;
                 part.ResolveName = name => UniqueName(name, part);
@@ -646,10 +647,13 @@ public sealed partial class MainViewModel : ObservableObject
         if (!_observedParts.Remove(part)) return;
         part.Changed -= OnPartChanged;
         part.QuantityChanged -= OnPartChanged;
+        part.PriorityChanged -= OnPriorityChanged;
         part.BeforePlacementChange = null;
         part.WarnInvalidQuantity = null;
         part.ResolveName = null;
     }
+
+    private void OnPriorityChanged() => IsProjectDirty = true;
 
     private void OnPartChanged(PartItem _)
     {
@@ -756,17 +760,17 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task AddDxfDialog()
     {
-        var files = _dialogs.PickOpenFiles("Chọn file DXF", "DXF (*.dxf)|*.dxf");
+        var files = _dialogs.PickOpenFiles("Chọn bản vẽ DXF/DWG", PartManagementService.DrawingFilter);
         if (files.Length > 0) await AddPathsAsync(files);
     }
 
     public async Task AddFolderDialog()
     {
-        var f = _dialogs.PickFolder("Chọn thư mục chứa các file DXF");
+        var f = _dialogs.PickFolder("Chọn thư mục chứa các file DXF/DWG");
         if (f != null) await AddPathsAsync(new[] { f });
     }
 
-    /// <summary>Thêm file/thư mục (kéo thả hoặc hộp thoại). File không phải DXF bị bỏ qua. Trả về số chi tiết đã thêm.</summary>
+    /// <summary>Thêm file/thư mục (kéo thả hoặc hộp thoại). File không phải DXF/DWG bị bỏ qua. Trả về số chi tiết đã thêm.</summary>
     public int AddPaths(IEnumerable<string> paths) => AddPathsCore(paths, background: false).GetAwaiter().GetResult();
 
     public Task<int> AddPathsAsync(IEnumerable<string> paths) => AddPathsCore(paths, background: true);
@@ -799,7 +803,7 @@ public sealed partial class MainViewModel : ObservableObject
             .Select(group => (Group: group, group.Name, group.Path)).ToArray();
         var progress = new Progress<string>(message => { if (IsImportingFiles) FileActivity = message; });
         IsImportingFiles = true;
-        FileActivity = "Đang quét lại DXF";
+        FileActivity = "Đang quét lại nguồn";
         IsBusy = true;
         try
         {
@@ -828,8 +832,8 @@ public sealed partial class MainViewModel : ObservableObject
                 if (affected.Length > 0)
                 {
                     string details = string.Join("\n", affected.Select(sheet => $"• Tấm #{sheet.Index}: {sheet.Count} bản"));
-                    if (!_dialogs.ConfirmDestructive("Cập nhật DXF đã thay đổi",
-                            $"DXF trong nhóm {group.Group.Name} đã thay đổi. Gỡ các bản bị ảnh hưởng rồi cập nhật?\n\n{details}",
+                    if (!_dialogs.ConfirmDestructive("Cập nhật bản vẽ đã thay đổi",
+                            $"Bản vẽ trong nhóm {group.Group.Name} đã thay đổi. Gỡ các bản bị ảnh hưởng rồi cập nhật?\n\n{details}",
                             "Gỡ bản xếp và cập nhật"))
                     {
                         skipped += changes.Length;
@@ -859,7 +863,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
             PostMessages(scan.Problems);
             NotifyProjectSummary();
-            Status = $"Đã kiểm tra {scan.Checked} file DXF · {scan.Unchanged} không đổi · {updated} dòng cập nhật.";
+            Status = $"Đã kiểm tra {scan.Checked} file DXF/DWG · {scan.Unchanged} không đổi · {updated} dòng cập nhật.";
             return new DxfRescanResult(scan.Checked, scan.Unchanged, updated, skipped, scan.Problems);
         }
         finally { IsBusy = false; FileActivity = null; IsImportingFiles = false; }
@@ -869,7 +873,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (!IsIdle) return 0;
         IsImportingFiles = true;
-        FileActivity = "Đang đọc file DXF";
+        FileActivity = "Đang đọc file DXF/DWG";
         IsBusy = true;
         try
         {
@@ -905,7 +909,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Fail("Không thể nhập DXF: " + ex.Message);
+            Fail("Không thể nhập DXF/DWG: " + ex.Message);
             return 0;
         }
         finally { IsBusy = false; FileActivity = null; IsImportingFiles = false; }
@@ -913,14 +917,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static List<PartItem> ReadFiles(string[] paths, HashSet<string> known, List<string> problems, IProgress<string>? progress = null)
     {
-        var files = new List<string>();
-        foreach (var p in paths)
-        {
-            if (Directory.Exists(p))
-                files.AddRange(Directory.EnumerateFiles(p, "*.dxf", SearchOption.TopDirectoryOnly).OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
-            else if (File.Exists(p) && p.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase))
-                files.Add(p);
-        }
+        var files = PartManagementService.DrawingFiles(paths).ToList();
 
         var items = new List<PartItem>();
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -928,7 +925,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (i == 0 || i == files.Count - 1 || timer.ElapsedMilliseconds >= 100)
             {
-                progress?.Report($"Đang đọc DXF · {i + 1}/{files.Count}");
+                progress?.Report($"Đang đọc DXF/DWG · {i + 1}/{files.Count}");
                 timer.Restart();
             }
             var f = files[i];
@@ -945,7 +942,7 @@ public sealed partial class MainViewModel : ObservableObject
             catch (Exception ex) { problems.Add($"{Path.GetFileName(f)}: KHÔNG ĐỌC ĐƯỢC - {ex.Message}"); }
         }
 
-        if (files.Count == 0) problems.Add("Không có file DXF nào trong mục đã chọn.");
+        if (files.Count == 0) problems.Add("Không có file DXF/DWG nào trong mục đã chọn.");
 
         return items;
     }
@@ -962,7 +959,7 @@ public sealed partial class MainViewModel : ObservableObject
             const int previewCount = 8;
             string details = string.Join("\n• ", dxfErrors.Take(previewCount));
             string additional = dxfErrors.Count > previewCount ? $"\n\nCòn {dxfErrors.Count - previewCount} lỗi. Xem các dòng được đánh dấu trong danh sách chi tiết." : "";
-            _dialogs.ShowMessage($"Quét DXF phát hiện {dxfErrors.Count} chi tiết lỗi.\n\n• {details}{additional}");
+            _dialogs.ShowMessage($"Quét DXF/DWG phát hiện {dxfErrors.Count} chi tiết lỗi.\n\n• {details}{additional}");
         }
         return added;
     }
@@ -994,7 +991,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         _parts.AppendBatch(items);
         SelectedPart = items[0];
-        Status = $"Đã nhập {items.Count} chi tiết từ DXF tổng.";
+        Status = $"Đã nhập {items.Count} chi tiết từ bản vẽ tổng.";
         Toasts.Show(ToastKind.Success, Status);
     }
 
@@ -1190,6 +1187,9 @@ public sealed partial class MainViewModel : ObservableObject
                     Math.Round(sh.Thickness, 4) == thickness)
                     .OrderBy(sh => sh.Width * sh.Height).ToList();
                 var remaining = group.ToDictionary(p => p.Name, p => quantities[p], StringComparer.OrdinalIgnoreCase);
+                int firstPriority = group.First().Priority;
+                var priorities = group.Any(p => p.Priority != firstPriority)
+                    ? group.ToDictionary(p => p.Name, p => p.Priority, StringComparer.OrdinalIgnoreCase) : null;
                 var nextInstance = group.ToDictionary(p => p.Name, p => previousInstances.GetValueOrDefault(p.Name), StringComparer.OrdinalIgnoreCase);
                 int usedForGroup = 0;
                 int sheetAllowance = Settings.MaxSheetsPerMaterial == 0
@@ -1205,9 +1205,6 @@ public sealed partial class MainViewModel : ObservableObject
                     NestRun? bestRun = null;
                     SheetPreset? bestPreset = null;
                     SheetResult? bestFirst = null;
-                    int bestCount = -1;
-                    double bestUtilization = -1;
-                    double bestArea = double.PositiveInfinity;
 
                     for (int sheetIndex = 0; sheetIndex < groupSheets.Count; sheetIndex++)
                     {
@@ -1230,7 +1227,10 @@ public sealed partial class MainViewModel : ObservableObject
                             long completed = Interlocked.Read(ref completedPlacements);
                             UpdateProgressEstimate(completed, remainingInGroup * percent * 0.35, totalInstances);
                         });
-                        var trial = await NestingService.RunAsync(defs, trialSettings, progress, _cts.Token, percentProgress);
+                        // With competing stock sizes only the first sheet enters the result. Score
+                        // priority on that sheet, or on the remaining allowance for a single size.
+                        int appliedSheets = groupSheets.Count == 1 ? sheetAllowance - usedForGroup : 1;
+                        var trial = await NestingService.RunAsync(defs, trialSettings, progress, _cts.Token, percentProgress, appliedSheets);
                         cancelled |= trial.Cancelled;
                         if (trial.Errors.Count > 0)
                         {
@@ -1240,13 +1240,9 @@ public sealed partial class MainViewModel : ObservableObject
                         }
                         var first = trial.Result.Sheets.FirstOrDefault(sh => sh.Placements.Count > 0);
                         if (first == null) continue;
-                        int count = first.Placements.Count;
-                        double area = first.Width * first.Height;
-                        if (count > bestCount || (count == bestCount && first.Utilization > bestUtilization + 1e-9) ||
-                            (count == bestCount && Math.Abs(first.Utilization - bestUtilization) <= 1e-9 && area < bestArea))
+                        if (NestingOrchestrator.PreferSheet(first, bestFirst, priorities))
                         {
                             bestRun = trial; bestPreset = preset; bestFirst = first;
-                            bestCount = count; bestUtilization = first.Utilization; bestArea = area;
                         }
                         if (wallClock.Elapsed.TotalSeconds >= Settings.EffectiveMaxSeconds) { timeLimitReached = true; break; }
                     }
@@ -1438,7 +1434,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string? GetChangedDxfSourceReason(IEnumerable<PartItem>? candidates = null)
     {
         var changed = (candidates ?? Parts).FirstOrDefault(part => part.Quantity > 0 && part.HasSourceChanged());
-        return changed == null ? null : $"File DXF nguồn của {changed.Name} đã thay đổi hoặc không còn đọc được. Hãy quét lại DXF trước khi tiếp tục.";
+        return changed == null ? null : $"Bản vẽ nguồn của {changed.Name} đã thay đổi hoặc không còn đọc được. Hãy quét lại nguồn trước khi tiếp tục.";
     }
 
     private string? GetDxfInputBlockReason()
@@ -1824,13 +1820,25 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedSheet = selectedIndex >= 0 && selectedIndex < Sheets.Count ? Sheets[selectedIndex] : Sheets.FirstOrDefault();
     }
 
-    private void RefreshSheetGroups()
+    private void RefreshSheetGroups(SheetResult? edited = null)
     {
         var selectedSheet = SelectedSheet?.Sheet;
         int firstPatternNumber = Sheets.Count == 0 ? 1 : GetPatternNumberOffsetForActiveGroup() + 1;
         var patterns = NestingPatternGrouping.Group(Sheets, firstPatternNumber);
         if (_activeProjectGroup != null)
             _projectGroupPatternCounts[_activeProjectGroup.Id] = patterns.Count;
+        // Moving a unique sheet that stays unique cannot change any other
+        // pattern. Keep the sidebar, its selection and other thumbnails alive.
+        if (edited != null && SelectedNestingPattern is { Quantity: 1 } current &&
+            ReferenceEquals(current.Sheet, edited) && patterns.Any(pattern =>
+                pattern.Quantity == 1 && pattern.Name == current.Name &&
+                ReferenceEquals(pattern.Representative, current.Representative)))
+        {
+            current.RefreshPreview();
+            OnPropertyChanged(nameof(SelectedSheetGroup));
+            UpdateActiveGroupSummary();
+            return;
+        }
         var groups = Sheets
             .GroupBy(item => (Material: MaterialKey(item.Material), Thickness: Math.Round(item.Thickness, 4)))
             .OrderBy(group => group.First().Material, StringComparer.OrdinalIgnoreCase)
@@ -2011,8 +2019,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (IsStale)
             return "Kết quả đã cũ; hãy chạy nesting lại trước khi tiếp tục đặt thủ công.";
         var source = part.ToDefinition();
-        if (source.Shape != null && !ShapeOps.Build(source.Shape).Reliable)
-            return $"Không thể đặt {part.Name}: contour không hợp lệ.";
         var targetSheet = SelectedSheet?.Sheet ?? Result?.Sheets.FirstOrDefault();
         if (Result != null && targetSheet == null) return "Không có tấm đang chọn.";
 
@@ -2037,8 +2043,13 @@ public sealed partial class MainViewModel : ObservableObject
             : new SheetDefinition(width, height, Settings.Margin, Settings.Spacing);
         double partWidth = source.Width, partHeight = source.Height;
         candidate = new Placement(part.Name, alreadyPlaced + 1, centerX - partWidth / 2, centerY - partHeight / 2,
-            partWidth, partHeight, false, source.Shape, 0,
-            source.Shape == null ? partWidth * partHeight : ShapeOps.NetArea(source.Shape));
+            partWidth, partHeight, false, source.Shape, 0, partWidth * partHeight);
+        if (source.Shape != null)
+        {
+            var outline = PlacementOutline.For(candidate);
+            if (!outline.Reliable) return $"Không thể đặt {part.Name}: contour không hợp lệ.";
+            if (outline.Area > 0) candidate = candidate with { Area = outline.Area };
+        }
         createResult = Result == null;
         sheet = createResult
             ? new SheetResult
@@ -2126,7 +2137,7 @@ public sealed partial class MainViewModel : ObservableObject
             var item = Sheets.FirstOrDefault(candidate => ReferenceEquals(candidate.Sheet, sheet));
             item?.RefreshPreview();
         }
-        RefreshSheetGroups();
+        RefreshSheetGroups(CurrentSheet);
         int[] keep = _selectedPlacementIndices.ToArray();
         int primary = SelectedPlacement;
         RebuildScene();

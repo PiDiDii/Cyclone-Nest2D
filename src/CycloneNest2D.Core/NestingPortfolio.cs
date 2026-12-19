@@ -17,6 +17,7 @@ public enum NestingStrategyId
 public sealed record NestBudget(double TotalSeconds, double PilotSeconds, double MainSeconds, int MaxCandidates)
 {
     public bool UsePilot => PilotSeconds > 0 && MainSeconds > 0;
+    public int PrioritySheetLimit { get; init; } = int.MaxValue;
 }
 
 /// <summary>
@@ -86,6 +87,7 @@ public sealed class RasterNestingStrategy : INestingStrategy
             AllowRotation = AllowRotation,
             MaxSeconds = Math.Max(0.05, budget.MainSeconds),
             SearchMode = SearchMode,
+            PrioritySheetLimit = budget.PrioritySheetLimit,
             Cancel = cancellationToken,
             Report = _ => { },
             TargetUtilizationPercent = 0,
@@ -188,6 +190,8 @@ public sealed class NestingPortfolioRunner
         var totalBudgetSeconds = Math.Max(0.05, options.MaxSeconds);
         var pilotSeconds = Math.Clamp(totalBudgetSeconds * portfolioOptions.PilotRatio, portfolioOptions.MinimumPilotSeconds, Math.Max(portfolioOptions.MinimumPilotSeconds, portfolioOptions.PilotCapSeconds));
         var remainingSeconds = Math.Max(0.05, totalBudgetSeconds - pilotSeconds);
+        NestBudget Budget(double pilot, double main) =>
+            new(totalBudgetSeconds, pilot, main, portfolioOptions.MaxCandidates) { PrioritySheetLimit = options.PrioritySheetLimit };
 
         StrategyRunResult? best = null;
         var reasons = new List<string>();
@@ -196,25 +200,26 @@ public sealed class NestingPortfolioRunner
         {
             // Do not spend only a pilot-sized budget when there is no alternative to compare.
             var only = candidates[0];
-            best = only.Strategy.Run(parts, sheet,
-                new NestBudget(totalBudgetSeconds, 0, totalBudgetSeconds, portfolioOptions.MaxCandidates), cancellationToken);
+            best = only.Strategy.Run(parts, sheet, Budget(0, totalBudgetSeconds), cancellationToken);
             reasons.Add(only.Reason);
         }
         else if (candidates.Count > 1)
         {
             var pilotCandidate = candidates[0];
-            best = pilotCandidate.Strategy.Run(parts, sheet,
-                new NestBudget(totalBudgetSeconds, pilotSeconds, pilotSeconds, portfolioOptions.MaxCandidates), cancellationToken);
+            best = pilotCandidate.Strategy.Run(parts, sheet, Budget(pilotSeconds, pilotSeconds), cancellationToken);
             reasons.Add(pilotCandidate.Reason);
 
             double perCandidateSeconds = Math.Max(0.05, remainingSeconds / (candidates.Count - 1));
+            var priority = parts.Any(part => part.Priority != parts[0].Priority)
+                ? parts.GroupBy(part => part.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().Priority, StringComparer.OrdinalIgnoreCase)
+                : null;
             for (var i = 1; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
-                var run = candidate.Strategy.Run(parts, sheet,
-                    new NestBudget(totalBudgetSeconds, pilotSeconds, perCandidateSeconds, portfolioOptions.MaxCandidates), cancellationToken);
+                var run = candidate.Strategy.Run(parts, sheet, Budget(pilotSeconds, perCandidateSeconds), cancellationToken);
                 reasons.Add(candidate.Reason);
-                best = Better(run, best) ? run : best;
+                if (Better(run, best, priority, options.PrioritySheetLimit)) best = run;
             }
         }
 
@@ -225,9 +230,17 @@ public sealed class NestingPortfolioRunner
         return new PortfolioRunResult(finalResult, features, candidates.Select(c => c.Reason).ToList());
     }
 
-    private static bool Better(StrategyRunResult candidate, StrategyRunResult? current)
+    private static bool Better(StrategyRunResult candidate, StrategyRunResult? current,
+        IReadOnlyDictionary<string, int>? priorities, int sheetLimit)
     {
         if (current == null) return true;
+        if (priorities != null)
+        {
+            IEnumerable<int> Applied(StrategyRunResult run) => run.Result.Sheets.Take(sheetLimit)
+                .SelectMany(s => s.Placements).Select(p => priorities.GetValueOrDefault(p.PartName, NestingPriority.Default));
+            int comparison = NestingPriority.Compare(Applied(candidate), Applied(current));
+            if (comparison != 0) return comparison > 0;
+        }
         // Manufacturing completeness dominates sheet count: never prefer a smaller
         // layout that silently leaves more requested parts unplaced.
         if (candidate.Result.Unplaced.Count != current.Result.Unplaced.Count)

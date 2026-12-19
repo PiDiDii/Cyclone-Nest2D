@@ -55,6 +55,9 @@ public sealed class NestOptions
     /// <summary>Phân tích/luật portfolio; khi null dùng bộ ngưỡng mặc định.</summary>
     public NestPortfolioOptions? Portfolio { get; set; }
 
+    /// <summary>Score priorities on the leading sheets the caller will actually use.</summary>
+    public int PrioritySheetLimit { get; set; } = int.MaxValue;
+
     public CancellationToken Cancel { get; set; }
     public Action<string>? Report { get; set; }
     public Action<double>? ReportProgress { get; set; }
@@ -73,6 +76,9 @@ public static class NestEngine
         options ??= new NestOptions();
         if (options.Cancel.IsCancellationRequested)
             return Interrupted(parts, "Đã hủy nesting theo yêu cầu.");
+
+        if (parts.Any(p => p.Priority is < NestingPriority.Lowest or > NestingPriority.Highest))
+            return Rejected(parts, "Mức ưu tiên của chi tiết phải từ 1 đến 5.");
 
         if (options.UsePortfolio && options.AllowPartInHole)
         {

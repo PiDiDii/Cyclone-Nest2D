@@ -1,3 +1,4 @@
+using CycloneNest2D.Core;
 using CycloneNest2D.UI;
 using Xunit;
 
@@ -6,33 +7,92 @@ namespace CycloneNest2D.UI.Tests;
 [Trait("Domain", "Report")]
 public sealed class ReportPaginationTests
 {
+    private static ReportSheetInfo Sheet(int count, double width = 2500, double height = 1000) =>
+        new(count, new SheetDefinition(width, height, 5, 3));
+
+    [Fact]
+    public void ZoomReusesThePageUntilAHoleCrossesTheVisibilityThreshold()
+    {
+        var screen = new ReportPreviewDetail(1.5);
+        Assert.True(screen.CanReuse(10));
+        Assert.True(screen.ShowHole(2));
+        Assert.True(screen.ShowHole(1));
+        Assert.False(screen.ShowHole(.5));
+        Assert.False(screen.ShowHole(.25));
+        Assert.False(screen.CanReuse(1.49));
+        Assert.True(screen.CanReuse(1.5));
+        Assert.True(screen.CanReuse(2.99));
+        Assert.False(screen.CanReuse(3));
+        Assert.True(new ReportPreviewDetail(3).ShowHole(.5));
+    }
+
     [Fact]
     public void EmptyReportHasNoPagesButAnEmptySheetStillHasADiagram()
     {
         Assert.Empty(ReportPagination.Build([], landscape: true, twoPerPage: false));
-        var page = Assert.Single(ReportPagination.Build([0], landscape: true, twoPerPage: true));
-        Assert.Equal(1, page.SlotCount);
-        Assert.Equal(new ReportSlice(0, 0, 0, 0, 0), Assert.Single(page.Reports));
+        var page = Assert.Single(ReportPagination.Build([Sheet(0)], landscape: true, twoPerPage: true));
+        var slice = Assert.Single(page.Reports);
+        Assert.Equal(0, slice.RowCount);
+        Assert.True(slice.DiagramHeight > 0);
     }
 
     [Theory]
-    [InlineData(true, 12, 22, 52)]
-    [InlineData(false, 18, 32, 36)]
-    public void LongerTableUsesFullPageBeforeUnpairedLastSheet(
-        bool landscape, int singleFirst, int pairedNext, int singleNext)
+    [InlineData(true, 15, 27)]
+    [InlineData(false, 15, 27)]
+    [InlineData(true, 27, 15)]
+    [InlineData(false, 27, 15)]
+    public void BothDiagramsAndAllCodesFitOnOnePage(bool landscape, int first, int second)
     {
-        int sharedRows = 12 + pairedNext;
-        int[] counts = [sharedRows, sharedRows + singleNext + 1, singleFirst];
-        var pages = ReportPagination.Build(counts, landscape, twoPerPage: true);
+        var page = Assert.Single(ReportPagination.Build([Sheet(first), Sheet(second)], landscape, true));
+        Assert.Equal(new[] { first, second }, page.Reports.Select(s => s.RowCount));
+        Assert.All(page.Reports, s => Assert.True(s.DiagramHeight > 0 && s.PartPageIndex == 0));
+        if (landscape) Assert.Equal(2, page.Reports.Single(s => s.RowCount == 27).Columns);
+        else Assert.True(page.Reports.MaxBy(s => s.RowCount)!.SlotHeight > page.Reports.MinBy(s => s.RowCount)!.SlotHeight);
+    }
 
-        Assert.Equal(5, pages.Count);
-        Assert.Equal(new ReportSlice(0, 0, 0, 0, 12), pages[0].Reports[0]);
-        Assert.Equal(new ReportSlice(1, 0, 1, 0, 12), pages[0].Reports[1]);
-        Assert.Equal(new ReportSlice(0, 1, 0, 12, pairedNext), pages[1].Reports[0]);
-        Assert.Equal(new ReportSlice(1, 1, 1, 12, pairedNext), pages[1].Reports[1]);
-        Assert.Equal(new ReportSlice(1, 2, 0, sharedRows, singleNext), Assert.Single(pages[2].Reports));
-        Assert.Equal(new ReportSlice(1, 3, 0, sharedRows + singleNext, 1), Assert.Single(pages[3].Reports));
-        Assert.Equal(new ReportSlice(2, 0, 0, 0, singleFirst), Assert.Single(pages[4].Reports));
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PreferFullSheetsOverDetachedTablesAndResumePairing(bool landscape)
+    {
+        var pages = ReportPagination.Build([Sheet(48), Sheet(48), Sheet(4), Sheet(5)], landscape, true);
+        Assert.Equal(3, pages.Count);
+        Assert.Equal(48, Assert.Single(pages[0].Reports).RowCount);
+        Assert.Equal(48, Assert.Single(pages[1].Reports).RowCount);
+        Assert.Equal(new[] { 4, 5 }, pages[2].Reports.Select(s => s.RowCount));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DifferentStockReservesItsOwnMetricsAndKeepsTheTableInBounds(bool landscape)
+    {
+        var page = Assert.Single(ReportPagination.Build([Sheet(15), Sheet(27, 3000, 1500)], landscape, true));
+        Assert.Equal(2, page.Reports.Count);
+        Assert.Equal(ReportPagination.PageHeight(landscape) - 35 - 56, page.Reports.Sum(s => s.SlotHeight), 5);
+        foreach (var slice in page.Reports)
+        {
+            double table = slice.SlotHeight - 34 - 14 - 10;
+            if (!landscape) table -= slice.DiagramHeight + 18;
+            Assert.True(table >= 15 + slice.TableLines * ReportPagination.MinRowHeight - .001);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SingleSheetUsesEveryAvailableLineBeforeContinuing(bool landscape)
+    {
+        var pages = ReportPagination.Build([Sheet(300)], landscape, false);
+        int limit = pages[0].Reports[0].RowCount;
+        Assert.True(limit >= 40);
+        Assert.Single(ReportPagination.Build([Sheet(limit)], landscape, false));
+        var over = ReportPagination.Build([Sheet(limit + 1)], landscape, false);
+        Assert.Equal(2, over.Count);
+        var last = Assert.Single(over[1].Reports);
+        Assert.Equal(limit, last.RowStart);
+        Assert.Equal(1, last.RowCount);
+        Assert.Equal(0, last.DiagramHeight);
     }
 
     [Theory]
@@ -42,8 +102,8 @@ public sealed class ReportPaginationTests
     [InlineData(false, false)]
     public void EachTableRowAppearsExactlyOnceInOrder(bool landscape, bool twoPerPage)
     {
-        int[] counts = [0, 12, 153, 66, 18, 19, 125];
-        var pages = ReportPagination.Build(counts, landscape, twoPerPage);
+        int[] counts = [0, 12, 153, 66, 18, 19, 125, 27, 15, 301, 7];
+        var pages = ReportPagination.Build(counts.Select(n => Sheet(n)).ToArray(), landscape, twoPerPage);
         for (int index = 0; index < pages.Count; index++)
         {
             var page = pages[index];
@@ -51,15 +111,21 @@ public sealed class ReportPaginationTests
             Assert.Equal(pages.Count, page.PageCount);
             Assert.InRange(page.SlotCount, 1, twoPerPage ? 2 : 1);
             Assert.Equal(Enumerable.Range(0, page.SlotCount), page.Reports.Select(r => r.Slot));
+            foreach (var s in page.Reports)
+            {
+                Assert.InRange(s.Columns, 1, landscape ? 3 : 2);
+                if (page.SlotCount > 1) continue;
+                double table = ReportPagination.PageHeight(landscape) - 35 - (landscape ? 66 : 106)
+                    - s.DiagramHeight - (s.PartPageIndex > 0 ? 28 : landscape ? 54 : 73);
+                Assert.True(table >= 15 + s.TableLines * ReportPagination.MinRowHeight - .001);
+            }
         }
-
         var slices = pages.SelectMany(page => page.Reports).ToLookup(r => r.SheetIndex);
         Assert.Equal(Enumerable.Range(0, counts.Length), slices.Select(group => group.Key));
         foreach (var group in slices)
         {
             Assert.Equal(Enumerable.Range(0, group.Count()), group.Select(r => r.PartPageIndex));
-            Assert.Equal(Enumerable.Range(0, counts[group.Key]),
-                group.SelectMany(r => Enumerable.Range(r.RowStart, r.RowCount)));
+            Assert.Equal(Enumerable.Range(0, counts[group.Key]), group.SelectMany(r => Enumerable.Range(r.RowStart, r.RowCount)));
         }
     }
 }

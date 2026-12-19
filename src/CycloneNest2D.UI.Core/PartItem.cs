@@ -41,6 +41,7 @@ public sealed class PartItem : ObservableObject
 {
     private string _name = "";
     private int _quantity = 1;
+    private int _priority = NestingPriority.Default;
     private int _placedQuantity;
     private bool _canRotate = true;
     private bool _flip;
@@ -64,6 +65,7 @@ public sealed class PartItem : ObservableObject
 
     public event Action<PartItem>? Changed;
     internal event Action<PartItem>? QuantityChanged;
+    internal event Action? PriorityChanged;
     internal Func<PartItem, bool>? BeforePlacementChange { get; set; }
     internal Action<string>? WarnInvalidQuantity { get; set; }
     internal Func<string, string>? ResolveName { get; set; }
@@ -171,6 +173,16 @@ public sealed class PartItem : ObservableObject
             QuantityChanged?.Invoke(this);
         }
     }
+    /// <summary>Only affects pending copies in future nesting runs, never existing placements.</summary>
+    public int Priority
+    {
+        get => _priority;
+        set
+        {
+            if (Set(ref _priority, Math.Clamp(value, NestingPriority.Lowest, NestingPriority.Highest)))
+                PriorityChanged?.Invoke();
+        }
+    }
     public int PlacedQuantity => _placedQuantity;
     public string QuantityProgress => $"{PlacedQuantity}/{Quantity}";
     /// <summary>Instances currently remaining to place; UI projection only, not persisted as source quantity.</summary>
@@ -208,7 +220,7 @@ public sealed class PartItem : ObservableObject
     public double TemplateSize => _templateSize;
     public string KindText => Kind switch
     {
-        PartKind.Dxf => "DXF",
+        PartKind.Dxf => Path.GetExtension(SourcePath).Equals(".dwg", StringComparison.OrdinalIgnoreCase) ? "DWG" : "DXF",
         PartKind.Template when _templateShape is { } shape => ShapeLabel(shape, _templateSides),
         _ => "Chữ nhật"
     };
@@ -503,7 +515,7 @@ public sealed class PartItem : ObservableObject
         InstallLayers(prepared.Layers.Select(layer => new LayerItem(layer.Name, layer.IsChecked, layer.Note)),
             prepared.Layers.ToDictionary(layer => layer.Name, layer => layer.Mode, StringComparer.OrdinalIgnoreCase));
         if (prepared._dxf is { } source) Apply(source);
-        else SetDxfReadError(prepared.Error ?? "Không đọc được biên dạng DXF.");
+        else SetDxfReadError(prepared.Error ?? "Không đọc được biên dạng bản vẽ.");
         PendingSourceHash = null;
         Changed?.Invoke(this);
     }
@@ -529,8 +541,8 @@ public sealed class PartItem : ObservableObject
             int mtextCount = texts.Count(text => text.Type == "MTEXT");
             TextInfo = $"Khắc dấu {textCount} TEXT, {mtextCount} MTEXT khi xuất DXF.";
         }
-        Error = loops.Reliable ? null : $"contour DXF lỗi — {loops.Problem ?? "không tìm thấy đường biên kín"}.";
-        Info = Error == null ? $"{p.Width:0.##} x {p.Height:0.##} mm" : $"Lỗi DXF · {Error}";
+        Error = loops.Reliable ? null : $"contour {KindText} lỗi — {loops.Problem ?? "không tìm thấy đường biên kín"}.";
+        Info = Error == null ? $"{p.Width:0.##} x {p.Height:0.##} mm" : $"Lỗi {KindText} · {Error}";
         OnPropertyChanged(nameof(Width));
         OnPropertyChanged(nameof(Height));
         OnPropertyChanged(nameof(Warnings));
@@ -576,7 +588,7 @@ public sealed class PartItem : ObservableObject
     {
         using var source = File.OpenRead(path);
         if (source.Length > DxfReader.MaxFileSizeBytes)
-            throw new InvalidDataException("Tệp DXF vượt giới hạn kích thước.");
+            throw new InvalidDataException("Bản vẽ vượt giới hạn kích thước.");
         return Convert.ToHexString(SHA256.HashData(source));
     }
 
@@ -588,7 +600,7 @@ public sealed class PartItem : ObservableObject
         Warnings = Array.Empty<string>();
         TextInfo = "";
         Error = message;
-        Info = $"Lỗi DXF · {message}";
+        Info = $"Lỗi {KindText} · {message}";
         OnPropertyChanged(nameof(Width));
         OnPropertyChanged(nameof(Height));
         OnPropertyChanged(nameof(Warnings));
@@ -601,7 +613,7 @@ public sealed class PartItem : ObservableObject
         var shape = Geometry;
         if (shape != null && Flip) shape = ShapeOps.MirrorHorizontal(shape);
         return shape != null
-            ? new PartDefinition(Name, shape.Width, shape.Height, Quantity, CanRotate, shape)
-            : new PartDefinition(Name, Width, Height, Quantity, CanRotate);
+            ? new PartDefinition(Name, shape.Width, shape.Height, Quantity, CanRotate, shape, Priority)
+            : new PartDefinition(Name, Width, Height, Quantity, CanRotate, Priority: Priority);
     }
 }

@@ -22,13 +22,13 @@
                         <Setter Property="Text" Value="Chọn các dòng trong tab Chi tiết rồi bấm Nesting, hoặc kéo chi tiết vào tấm để xếp thủ công."/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Parts.Count}" Value="0">
-                                <Setter Property="Text" Value="Thêm bản vẽ DXF để bắt đầu xếp chi tiết trên tấm."/>
+                                <Setter Property="Text" Value="Thêm bản vẽ DXF/DWG để bắt đầu xếp chi tiết trên tấm."/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <Button Command="{Binding AddDxfCommand}" Content="Thêm DXF" HorizontalAlignment="Center" Margin="0,14,0,0">
+            <Button Command="{Binding AddDxfCommand}" Content="Thêm DXF/DWG" HorizontalAlignment="Center" Margin="0,14,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
                         <Setter Property="Visibility" Value="Collapsed"/>

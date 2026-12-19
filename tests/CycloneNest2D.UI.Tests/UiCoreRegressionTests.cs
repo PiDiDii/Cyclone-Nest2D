@@ -1130,7 +1130,7 @@ public sealed class UiCoreRegressionTests
                   !x.Contains("DataGridCheckBoxColumn Header=\"Xoay\"") &&
                   !x.Contains("DataGridCheckBoxColumn Header=\"Lật\""),
                 "nút xem nhanh Part dùng icon, cột xoay/lật bị gỡ");
-            Check(x.Contains("Grid.Column=\"2\"") && x.Contains("Text=\"Layer DXF\"") &&
+            Check(x.Contains("Grid.Column=\"2\"") && x.Contains("Text=\"Layer DXF/DWG\"") &&
                   x.Contains("Text=\"Xem chi tiết\"") && x.Contains("x:Name=\"PartPreview\"") &&
                   x.Contains("Click=\"OpenPartPreview_Click\""),
                 "vùng bên phải có bản xem trước, nút mở xem lớn và danh sách layer");
@@ -1247,9 +1247,12 @@ public sealed class UiCoreRegressionTests
                       (string?)setter.Attribute("Value") == "Center"),
                 "vùng bảng chi tiết rộng, layer/preview bên phải; tiêu đề cột căn giữa");
             var partColumns = partsGrid.Element(wpf + "DataGrid.Columns")!.Elements().ToArray();
-            Check(partColumns.Length == 8 &&
-                  partColumns.Any(column => (string?)column.Attribute("Header") == "Lật hình"),
-                "danh sách chi tiết có tám cột, gồm cột Lật hình");
+            Check(partColumns.Length == 9 &&
+                  partColumns.Skip(5).Take(3).Select(column => (string?)column.Attribute("Header"))
+                      .SequenceEqual(new[] { "Số lượng", "Ưu tiên", "Lật hình" }) &&
+                  partColumns.Skip(1).All(column => Enum.TryParse<PartFilterField>(
+                      (string?)column.Attribute("SortMemberPath"), out _)),
+                "danh sách chi tiết có chín cột, có thể lọc từng cột dữ liệu và đặt ưu tiên sau cột số lượng");
             Check((string?)partsGrid.Attribute("GridLinesVisibility") == "All" &&
                   (string?)partsGrid.Attribute("HorizontalGridLinesBrush") == "{DynamicResource PartListBorderBrush}" &&
                   (string?)partsGrid.Attribute("VerticalGridLinesBrush") == "{DynamicResource PartListBorderBrush}",
@@ -1338,8 +1341,8 @@ public sealed class UiCoreRegressionTests
                   partAlignmentCode.Contains("Normalize(alignment)", StringComparison.Ordinal) &&
                   mainWindowCode.Contains("PartColumnAlignment_Click", StringComparison.Ordinal),
                 "không tự đo cột; menu căn tiêu đề/nội dung chỉ có trái/giữa và lưu thiết lập");
-            Check(desktopProject.Contains("<Version>1.0.47</Version>", StringComparison.Ordinal) &&
-                  desktopProject.Contains("<ReleaseDate>17/12/2026</ReleaseDate>", StringComparison.Ordinal),
+            Check(desktopProject.Contains("<Version>1.0.50</Version>", StringComparison.Ordinal) &&
+                  desktopProject.Contains("<ReleaseDate>19/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
             var presetColumns = presetsGrid.Descendants(wpf + "DataGridTextColumn").ToArray();
             Check((string?)presetsGrid.Attribute("SelectionMode") == "Extended" &&
@@ -1356,8 +1359,8 @@ public sealed class UiCoreRegressionTests
                 "nội dung vật liệu căn giữa và thông tin phát hiện TEXT/MTEXT hiển thị trong preview chi tiết");
             var partTab = doc.Descendants(wpf + "TabItem").Single(element => (string?)element.Attribute("Header") == "Part");
             var actions = partTab.Descendants(wpf + "WrapPanel").Single(panel =>
-                panel.Descendants(wpf + "Button").Any(button => (string?)button.Attribute("Content") == "Thêm DXF"));
-            Check(new[] { "Thêm DXF", "Thêm thư mục DXF…", "Nhập DXF tổng…", "Thư viện mẫu…", "Quét lại DXF" }
+                panel.Descendants(wpf + "Button").Any(button => (string?)button.Attribute("Content") == "Thêm DXF/DWG"));
+            Check(new[] { "Thêm DXF/DWG", "Thêm thư mục…", "Nhập DXF/DWG tổng…", "Thư viện mẫu…", "Quét lại nguồn" }
                   .All(label => actions.Elements(wpf + "Button").Any(button => (string?)button.Attribute("Content") == label)),
                   "các lệnh nhập và thư viện có nút trực tiếp");
             string previewSource = File.ReadAllText(Path.Combine(root!, "src", "CycloneNest2D.Desktop", "PartPreviewView.cs"));
@@ -1393,7 +1396,8 @@ public sealed class UiCoreRegressionTests
             }
             Check(xamlPath != null, "không thấy MainWindow.xaml");
             var doc = System.Xml.Linq.XDocument.Load(xamlPath!);
-            string code = File.ReadAllText(Path.ChangeExtension(xamlPath!, ".xaml.cs"));
+            string code = File.ReadAllText(Path.ChangeExtension(xamlPath!, ".xaml.cs")) +
+                File.ReadAllText(Path.ChangeExtension(xamlPath!, ".PartFilters.cs"));
             var uiAsm = typeof(MainViewModel).Assembly;
             var problems = new List<string>();
             int bindings = 0;

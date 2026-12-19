@@ -12,7 +12,7 @@ internal sealed class ReportPreviewPreferences
 
     public NestingPageOrientation Orientation { get; set; } = NestingPageOrientation.Landscape;
     public NestingPageLayout Layout { get; set; } = NestingPageLayout.OnePerPage;
-    public PartLabelMode PartLabel { get; set; } = PartLabelMode.IdAndName;
+    public PartLabelMode PartLabel { get; set; } = PartLabelMode.IdNumber;
     public ReportZoomMode ZoomMode { get; set; } = ReportZoomMode.Page;
     public double ZoomPercent { get; set; } = 100;
     public ReportPageSelection PageSelection { get; set; } = ReportPageSelection.AllPages;
@@ -31,7 +31,8 @@ internal sealed class ReportPreviewPreferences
             if (loaded is null) return new ReportPreviewPreferences();
             if (!Enum.IsDefined(loaded.Orientation)) loaded.Orientation = NestingPageOrientation.Landscape;
             if (!Enum.IsDefined(loaded.Layout)) loaded.Layout = NestingPageLayout.OnePerPage;
-            if (!Enum.IsDefined(loaded.PartLabel)) loaded.PartLabel = PartLabelMode.IdAndName;
+            // The old combined ID + name setting was persisted as 3. Keep the other numeric values intact.
+            if (!Enum.IsDefined(loaded.PartLabel)) loaded.PartLabel = PartLabelMode.IdNumber;
             if (!Enum.IsDefined(loaded.ZoomMode)) loaded.ZoomMode = ReportZoomMode.Page;
             if (!Enum.IsDefined(loaded.PageSelection)) loaded.PageSelection = ReportPageSelection.AllPages;
             loaded.ZoomPercent = Math.Clamp(double.IsFinite(loaded.ZoomPercent) ? loaded.ZoomPercent : 100, 10, 500);

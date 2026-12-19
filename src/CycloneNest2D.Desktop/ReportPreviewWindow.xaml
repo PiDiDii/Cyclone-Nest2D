@@ -109,9 +109,7 @@
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <StackPanel Background="Transparent" Margin="0,2,0,12" HorizontalAlignment="Center">
                                             <Border x:Name="Outline" BorderThickness="2" BorderBrush="{DynamicResource AppBorderBrush}" CornerRadius="3">
-                                                <Viewbox Width="146" IsHitTestVisible="False">
-                                                    <ContentPresenter Content="{Binding Drawing}"/>
-                                                </Viewbox>
+                                                <ContentPresenter Content="{Binding Drawing}"/>
                                             </Border>
                                             <TextBlock x:Name="Caption" Text="{Binding Caption}" HorizontalAlignment="Center"
                                                        Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>

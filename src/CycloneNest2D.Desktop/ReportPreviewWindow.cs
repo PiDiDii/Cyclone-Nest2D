@@ -6,6 +6,8 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using System.Printing;
 using Microsoft.Win32;
 using CycloneNest2D.UI;
@@ -19,7 +21,11 @@ internal sealed partial class ReportPreviewWindow : Window
     private readonly Func<string?> _getExportBlockReason;
     private NestingReportDocument _report;
     private IReadOnlyList<ReportPage> _pages = [];
-    private int? _selectedSheet;
+    private readonly Dictionary<int, ReportPreviewCanvas> _pageCache = [];
+    private readonly Dictionary<int, RenderTargetBitmap> _thumbnailCache = [];
+    private readonly DispatcherTimer _refineZoom = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
+    private DispatcherOperation? _anchorUpdate;
+    private (int Sheet, int Id) _selection = (-1, 0);
     private Point? _panStart;
     private Vector _panOffset;
     private double _zoomPercent;
@@ -41,9 +47,8 @@ internal sealed partial class ReportPreviewWindow : Window
         OrientationBox.Items.Add(new ComboBoxItem { Content = "A4 ngang", Tag = NestingPageOrientation.Landscape });
         OrientationBox.Items.Add(new ComboBoxItem { Content = "A4 dọc", Tag = NestingPageOrientation.Portrait });
         OrientationBox.SelectedValue = _preferences.Orientation;
-        PartLabelBox.Items.Add(new ComboBoxItem { Content = "ID và tên", Tag = PartLabelMode.IdAndName });
-        PartLabelBox.Items.Add(new ComboBoxItem { Content = "Chỉ ID", Tag = PartLabelMode.IdNumber });
-        PartLabelBox.Items.Add(new ComboBoxItem { Content = "Tên chi tiết", Tag = PartLabelMode.PartName });
+        PartLabelBox.Items.Add(new ComboBoxItem { Content = "ID", Tag = PartLabelMode.IdNumber });
+        PartLabelBox.Items.Add(new ComboBoxItem { Content = "Tên", Tag = PartLabelMode.PartName });
         PartLabelBox.Items.Add(new ComboBoxItem { Content = "Không nhãn", Tag = PartLabelMode.None });
         PartLabelBox.SelectedValue = _preferences.PartLabel;
         OnePage.IsChecked = _preferences.Layout == NestingPageLayout.OnePerPage;
@@ -55,6 +60,10 @@ internal sealed partial class ReportPreviewWindow : Window
         OnePage.Checked += ReportSettings_Changed;
         TwoPages.Checked += ReportSettings_Changed;
         MaterialGroupBox.SelectionChanged += ReportGroup_Changed;
+        // Wait for the viewport and monitor DPI before choosing the first page's level of detail.
+        Loaded += (_, _) => ApplyZoom(newPage: true);
+        DpiChanged += (_, _) => { if (IsLoaded) ApplyZoom(); };
+        _refineZoom.Tick += (_, _) => ShowPage();
         RefreshPages();
     }
 
@@ -76,7 +85,7 @@ internal sealed partial class ReportPreviewWindow : Window
 
         // Preserve the selected sheet, including the lower sheet of a two-up page.
         var current = _pages[Thumbnails.SelectedIndex].Reports;
-        RefreshPages(current.FirstOrDefault(slice => slice.SheetIndex == _selectedSheet) ?? current[0]);
+        RefreshPages(current.FirstOrDefault(slice => slice.SheetIndex == _selection.Sheet) ?? current[0]);
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -86,14 +95,83 @@ internal sealed partial class ReportPreviewWindow : Window
             ConfirmationDialog.Warn(this, "Không lưu được tùy chọn báo cáo", reason);
     }
 
-    private sealed record Thumbnail(ReportPage Page, string Caption, string Title, Func<Canvas> Render)
+    protected override void OnClosed(EventArgs e)
     {
-        // Only materialized ListBox items request a drawing. Do not retain canvases after recycling.
-        public Canvas Drawing => Render();
+        ResetPreviewCache();
+        _pages = [];
+        base.OnClosed(e);
+    }
+
+    private void ResetPreviewCache()
+    {
+        _anchorUpdate?.Abort();
+        _refineZoom.Stop();
+        _pageCache.Clear();
+        _thumbnailCache.Clear();
+    }
+
+    private static void Remember<T>(Dictionary<int, T> cache, int number, T value, int capacity)
+    {
+        cache[number] = value;
+        if (cache.Count > capacity)
+            cache.Remove(cache.Keys.MaxBy(key => Math.Abs(key - number)));
+    }
+
+    private sealed record Thumbnail(ReportPage Page, string Caption, string Title, Func<Image> Render)
+    {
+        public Image Drawing => Render();
+    }
+
+    private Image CreateThumbnail(ReportPage page)
+    {
+        const double width = 146;
+        var image = new Image { Width = width, Height = width * PageHeight / PageWidth };
+        var pages = _pages;
+        // Recycled rows get a correctly sized placeholder. Let the main page and input run first.
+        void RequestDrawing()
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                if (!image.IsLoaded || !ReferenceEquals(pages, _pages)) return;
+                try
+                {
+                    image.Source = DrawThumbnail(page, image);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    image.ToolTip = $"Không thể vẽ ảnh thu nhỏ của trang {page.Number}: {ex.Message}";
+                }
+            }));
+        }
+        image.Loaded += (_, _) => RequestDrawing();
+        image.DpiChanged += (_, _) => { if (image.IsLoaded) RequestDrawing(); };
+        return image;
+    }
+
+    private RenderTargetBitmap DrawThumbnail(ReportPage page, Image image)
+    {
+        var dpi = VisualTreeHelper.GetDpi(image);
+        var size = new Size(Math.Ceiling(image.Width * dpi.DpiScaleX), Math.Ceiling(image.Height * dpi.DpiScaleY));
+        if (_thumbnailCache.TryGetValue(page.Number, out var cached) &&
+            cached.PixelWidth == size.Width && cached.PixelHeight == size.Height) return cached;
+
+        var view = new Viewbox
+        {
+            Child = ReportPageRenderer.CreatePreview(_report, page, _preferences.Orientation,
+                _preferences.PartLabel, previewPointToPixel: size.Width / PageWidth * NestingReportPagePlan.DipPerPoint)
+        };
+        view.Measure(size);
+        view.Arrange(new Rect(size));
+        var bitmap = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(view);
+        bitmap.Freeze();
+        Remember(_thumbnailCache, page.Number, bitmap, 20);
+        return bitmap;
     }
 
     private void RefreshPages(ReportSlice? previous = null)
     {
+        ResetPreviewCache();
         _pages = NestingReportPagePlan.Build(_report, _preferences.Orientation, _preferences.Layout);
         if (_pages.Count == 0) throw new InvalidOperationException("Không có tấm để xem trước.");
         Thumbnails.ItemsSource = _pages.Select(page =>
@@ -102,7 +180,7 @@ internal sealed partial class ReportPreviewWindow : Window
             string caption = "Tấm " + string.Join(" và ", labels.Select(sheet => sheet.NestNumber.ToString("00")));
             if (page.Reports[0].PartPageIndex > 0) caption += " · tiếp";
             return new Thumbnail(page, caption, string.Join(Environment.NewLine, labels.Select(sheet => sheet.PlateName)),
-                () => ReportPageRenderer.CreatePreview(_report, page, _preferences.Orientation, _preferences.PartLabel));
+                () => CreateThumbnail(page));
         }).ToArray();
 
         int index = 0;
@@ -124,7 +202,8 @@ internal sealed partial class ReportPreviewWindow : Window
                 Thumbnails.SelectedItem = e.RemovedItems[0];
             return;
         }
-        ShowPage(item.Page);
+        ShowSelection(-1, 0);
+        if (IsLoaded) ApplyZoom(newPage: true);
         Thumbnails.ScrollIntoView(item);
         PageScrollViewer.ScrollToHome();
         PageText.Text = $"Trang {item.Page.Number} / {_pages.Count}";
@@ -132,20 +211,36 @@ internal sealed partial class ReportPreviewWindow : Window
         Next.IsEnabled = item.Page.Number < _pages.Count;
     }
 
-    private void ShowPage(ReportPage page)
+    private void ShowPage()
     {
-        ShowSelection(-1, 0);
-        Paper.Child = ReportPageRenderer.CreatePreview(_report, page, _preferences.Orientation,
-            _preferences.PartLabel, ShowSelection);
-        ApplyZoom();
+        _refineZoom.Stop();
+        if (Thumbnails.SelectedItem is not Thumbnail item) return;
+        double scale = VisualTreeHelper.GetDpi(Paper).DpiScaleX * NestingReportPagePlan.DipPerPoint * _zoomPercent / 100;
+        try
+        {
+            if (!_pageCache.TryGetValue(item.Page.Number, out var page) || page.Detail?.CanReuse(scale) != true)
+            {
+                page = ReportPageRenderer.CreatePreview(_report, item.Page, _preferences.Orientation,
+                    _preferences.PartLabel, ShowSelection, previewPointToPixel: scale);
+                Remember(_pageCache, item.Page.Number, page, 3);
+            }
+            page.Selection?.Highlight(_selection);
+            if (ReferenceEquals(Paper.Child, page)) return;
+            page.LayoutTransform = new ScaleTransform(_zoomPercent / 100, _zoomPercent / 100);
+            Paper.Child = page;
+        }
+        catch (InvalidOperationException ex)
+        {
+            Paper.Child = new TextBlock { Text = $"Không thể vẽ trang {item.Page.Number}: {ex.Message}", Margin = new Thickness(12) };
+        }
     }
 
     private void ShowSelection(int sheetIndex, int partId)
     {
-        _selectedSheet = sheetIndex >= 0 ? sheetIndex : null;
-        if (_selectedSheet is int index)
+        _selection = (sheetIndex, partId);
+        if (sheetIndex >= 0)
         {
-            var sheet = _report.SheetSummaries[index];
+            var sheet = _report.SheetSummaries[sheetIndex];
             var part = sheet.Parts.First(item => item.Id == partId);
             SelectionText.Text = $"Tấm {sheet.NestNumber:00}   ·   ID {part.Id:00}   ·   {part.Name}   ·   {part.QuantityOnSheet} chi tiết";
             SelectionText.ToolTip = SelectionText.Text;
@@ -159,7 +254,12 @@ internal sealed partial class ReportPreviewWindow : Window
         }
     }
 
-    private void ClearSelection_Click(object sender, RoutedEventArgs e) => ShowPage(_pages[Thumbnails.SelectedIndex]);
+    private void ClearSelection_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSelection(-1, 0);
+        if (Paper.Child is ReportPreviewCanvas page) page.Selection?.Highlight(_selection);
+    }
+
     private void Previous_Click(object sender, RoutedEventArgs e) => MoveToPage(Thumbnails.SelectedIndex - 1);
     private void Next_Click(object sender, RoutedEventArgs e) => MoveToPage(Thumbnails.SelectedIndex + 1);
 
@@ -171,7 +271,7 @@ internal sealed partial class ReportPreviewWindow : Window
             MaterialGroupBox.IsDropDownOpen || OrientationBox.IsDropDownOpen || PartLabelBox.IsDropDownOpen) return;
         switch (e.Key)
         {
-            case Key.Escape when _selectedSheet.HasValue: ClearSelection_Click(sender, e); break;
+            case Key.Escape when _selection.Sheet >= 0: ClearSelection_Click(sender, e); break;
             case Key.PageUp: Previous_Click(sender, e); break;
             case Key.PageDown: Next_Click(sender, e); break;
             case Key.Left when e.OriginalSource is not ComboBox: Previous_Click(sender, e); break;
@@ -304,7 +404,7 @@ internal sealed partial class ReportPreviewWindow : Window
 
     private void Preview_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (_preferences.ZoomMode != ReportZoomMode.Custom) ApplyZoom();
+        if (IsLoaded && _preferences.ZoomMode != ReportZoomMode.Custom) ApplyZoom();
     }
 
     private void ZoomBox_KeyDown(object sender, KeyEventArgs e)
@@ -381,15 +481,20 @@ internal sealed partial class ReportPreviewWindow : Window
         _preferences.ZoomPercent = Math.Round(Math.Clamp(percent, 10, 500), 1);
         _preferencesChanged = true;
         ApplyZoom();
-        viewport.UpdateLayout();
-        var delta = canvas.TranslatePoint(before, viewport) - target;
-        viewport.ScrollToHorizontalOffset(viewport.HorizontalOffset + delta.X);
-        viewport.ScrollToVerticalOffset(viewport.VerticalOffset + delta.Y);
+        // Use the next layout pass rather than forcing synchronous layout on every wheel event.
+        _anchorUpdate = Dispatcher.InvokeAsync(() =>
+        {
+            if (!ReferenceEquals(canvas, Paper.Child)) return;
+            var delta = canvas.TranslatePoint(before, viewport) - target;
+            viewport.ScrollToHorizontalOffset(viewport.HorizontalOffset + delta.X);
+            viewport.ScrollToVerticalOffset(viewport.VerticalOffset + delta.Y);
+        }, DispatcherPriority.Loaded);
     }
 
-    private void ApplyZoom()
+    private void ApplyZoom(bool newPage = false)
     {
-        if (Paper.Child is not Canvas canvas) return;
+        _anchorUpdate?.Abort();
+        _anchorUpdate = null;
         double percent = _preferences.ZoomPercent;
         if (_preferences.ZoomMode != ReportZoomMode.Custom && PageScrollViewer.ActualWidth > 0)
         {
@@ -404,7 +509,14 @@ internal sealed partial class ReportPreviewWindow : Window
         }
 
         _zoomPercent = percent;
-        canvas.LayoutTransform = new ScaleTransform(percent / 100, percent / 100);
+        if (newPage) ShowPage();
+        else if (Paper.Child is Canvas canvas)
+        {
+            // Scale the existing vector image immediately. Only rebuild tiny holes after zoom settles.
+            canvas.LayoutTransform = new ScaleTransform(percent / 100, percent / 100);
+            _refineZoom.Stop();
+            _refineZoom.Start();
+        }
         ZoomBox.Text = $"{percent:0.#}%";
         ZoomIn.IsEnabled = percent < 500;
         ZoomOut.IsEnabled = percent > 10;

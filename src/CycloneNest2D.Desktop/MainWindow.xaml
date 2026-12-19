@@ -138,16 +138,24 @@
                             <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
                             <Setter TargetName="Indicator" Property="Data" Value="M0,0 L10,0 6,5 6,10 4,9 4,5 Z"/>
                         </Trigger>
+                        <DataTrigger Binding="{Binding SortDirection, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Ascending">
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
+                            <Setter TargetName="Indicator" Property="Data" Value="M5,0 L10,5 H6 V11 H4 V5 H0 Z"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding SortDirection, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Descending">
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
+                            <Setter TargetName="Indicator" Property="Data" Value="M5,11 L10,6 H6 V0 H4 V6 H0 Z"/>
+                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
     <DataTemplate x:Key="PartFilterHeader">
-        <Button Style="{StaticResource PartFilterButton}" Content="{Binding}" Click="OpenPartFilter" ToolTip="Lọc cột này"/>
+        <Button Style="{StaticResource PartFilterButton}" Content="{Binding}" Click="OpenPartFilter" ToolTip="Sắp xếp và lọc cột này"/>
     </DataTemplate>
     <DataTemplate x:Key="PartFilteredHeader">
-        <Button Style="{StaticResource PartFilterButton}" Content="{Binding}" Click="OpenPartFilter" Tag="active" ToolTip="Đang lọc · Bấm để sửa hoặc xóa bộ lọc"/>
+        <Button Style="{StaticResource PartFilterButton}" Content="{Binding}" Click="OpenPartFilter" Tag="active" ToolTip="Đang lọc · Bấm để sắp xếp, sửa hoặc xóa bộ lọc"/>
     </DataTemplate>
     <DataTemplate x:Key="PartPriorityBadge" DataType="{x:Type ui:PriorityOption}">
         <Border x:Name="Badge" CornerRadius="5" MinWidth="26" Padding="5,2" Background="{DynamicResource AccentTintBrush}">
@@ -770,6 +778,14 @@
                                             TextElement.Foreground="{DynamicResource TextPrimaryBrush}"
                                             KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="PartFilter_KeyDown">
                                         <StackPanel>
+                                            <TextBlock x:Name="PartSortTitle" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                            <UniformGrid Columns="2">
+                                                <Button x:Name="PartSortAscending" Content="↑  Tăng dần" Padding="6,5" Margin="0,0,4,0" Click="ApplyPartSort"/>
+                                                <Button x:Name="PartSortDescending" Content="↓  Giảm dần" Padding="6,5" Margin="4,0,0,0" Click="ApplyPartSort"/>
+                                            </UniformGrid>
+                                            <Button x:Name="PartSortClear" Content="Bỏ sắp xếp" Margin="0,6,0,0" Padding="6,4"
+                                                    Click="ApplyPartSort" ToolTip="Trở về thứ tự STT và giữ các bộ lọc"/>
+                                            <Separator Margin="0,12"/>
                                             <TextBlock x:Name="PartFilterTitle" FontWeight="SemiBold" Margin="0,0,0,10"/>
                                             <TextBox x:Name="PartFilterText" AutomationProperties.Name="Chứa nội dung"/>
                                             <CheckBox x:Name="PartFilterErrors" Margin="0,10,0,0" Content="Chỉ hiện dòng có lỗi"/>

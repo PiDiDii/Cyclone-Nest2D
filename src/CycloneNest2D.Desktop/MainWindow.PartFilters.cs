@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -69,16 +70,44 @@ public partial class MainWindow
 
     private void UpdateFilterHeaders()
     {
+        var sort = _partView.CustomSort as PartListSort;
         foreach (var column in PartsGrid.Columns)
             if (Enum.TryParse<PartFilterField>(column.SortMemberPath, out var field))
+            {
+                column.SortDirection = sort?.Field == field ? sort.Direction : null;
                 column.HeaderTemplate = (DataTemplate)FindResource(
                     _partFilter[field].Active ? "PartFilteredHeader" : "PartFilterHeader");
+            }
     }
 
-    private void RefreshPartFilters()
+    private void ApplyPartSort(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.IsIdle || !CommitPartEdits()) return;
+        PartFilterPopup.IsOpen = false;
+        var sort = sender == PartSortClear ? null : new PartListSort(_filterField,
+            sender == PartSortAscending ? ListSortDirection.Ascending : ListSortDirection.Descending);
+        using (_partView.DeferRefresh()) SetPartSort(sort);
+        UpdateFilterHeaders();
+    }
+
+    private void SetPartSort(PartListSort? sort)
+    {
+        // CustomSort needs explicit property names to follow edits in a live WPF view.
+        _partView.LiveSortingProperties.Clear();
+        if (sort != null)
+        {
+            _partView.LiveSortingProperties.Add(sort.Field.ToString());
+            _partView.LiveSortingProperties.Add(nameof(PartItem.Sequence));
+        }
+        _partView.CustomSort = sort;
+        _partView.IsLiveSorting = sort != null;
+    }
+
+    private void RefreshPartFilters(bool clearSort = false)
     {
         using (_partView.DeferRefresh())
         {
+            if (clearSort) SetPartSort(null);
             _partView.IsLiveFiltering = _partFilter.Active;
             _partView.Filter = _partFilter.Active ? item => _partFilter.Matches((PartItem)item) : null;
         }
@@ -95,15 +124,15 @@ public partial class MainWindow
         RefreshPartFilters();
     }
 
-    private void ClearPartFilters_Click(object sender, RoutedEventArgs e) => ResetPartFilters();
+    private void ClearPartFilters_Click(object sender, RoutedEventArgs e) => ResetPartFilters(clearSort: false);
 
-    private void ResetPartFilters()
+    private void ResetPartFilters(bool clearSort = true)
     {
         PartFilterPopup.IsOpen = false;
-        if (!_partFilter.Active || !CommitPartEdits()) return;
+        if ((!_partFilter.Active && !(clearSort && _partView.CustomSort != null)) || !CommitPartEdits()) return;
         _partFilter.Clear();
         PartSearch.Clear();
-        RefreshPartFilters();
+        RefreshPartFilters(clearSort);
     }
 
     private void OpenPartFilter(object sender, RoutedEventArgs e)
@@ -115,6 +144,16 @@ public partial class MainWindow
         if (parent is not DataGridColumnHeader header ||
             !Enum.TryParse(header.Column.SortMemberPath, out _filterField) || !CommitPartEdits()) return;
 
+        var direction = header.Column.SortDirection;
+        PartSortAscending.Style = (Style)FindResource(direction == ListSortDirection.Ascending ? "PrimaryButton" : "BaseButton");
+        PartSortDescending.Style = (Style)FindResource(direction == ListSortDirection.Descending ? "PrimaryButton" : "BaseButton");
+        PartSortClear.Visibility = _partView.CustomSort == null ? Visibility.Collapsed : Visibility.Visible;
+        PartSortTitle.Text = _filterField switch
+        {
+            PartFilterField.Quantity => "Xếp theo tổng số lượng",
+            PartFilterField.MaterialThicknessLabel => "Xếp theo vật liệu rồi độ dày",
+            _ => $"Xếp theo {header.Column.Header}"
+        };
         var rule = _partFilter[_filterField];
         bool text = _filterField is PartFilterField.Name or PartFilterField.Info;
         bool range = _filterField is PartFilterField.Width or PartFilterField.Height;

@@ -97,6 +97,114 @@ public sealed class CombinedDrawingSafetyTests
     }
 
     [Fact]
+    public void TwoLineHeaderOverlappingAShortTopRowCanDescribeTheDrawing()
+    {
+        // Its midpoint (97) lies below the short top row (98..102).
+        var drawing = Scan(InfoText(0, 100, "DO DAY: 2") + InfoText(0, 94, "VAT LIEU: ZAM") +
+            Circle(60, 100, 2) + InfoText(60, 100, "A - 02") +
+            Circle(60, 60, 3) + InfoText(60, 60, "B - 04"));
+        Assert.Empty(drawing.Warnings);
+        Assert.Equal(2, drawing.Labels.Count);
+        Assert.All(drawing.Labels, row =>
+        {
+            Assert.True(row.Include, row.Note);
+            Assert.False(row.HasLabelIssue);
+            Assert.Equal(("ZAM", "2"), (row.Material, row.Thickness));
+        });
+    }
+
+    [Theory]
+    [InlineData(100, 94)] // Each line overlaps a different row.
+    [InlineData(120, 115)] // The complete heading is far above the drawing.
+    public void UnresolvedHeadingDoesNotGuessStockForAnyRow(int first, int second)
+    {
+        var drawing = Scan(InfoText(0, first, "DO DAY: 2") + InfoText(0, second, "VAT LIEU: ZAM") +
+            Circle(60, 100, 2) + InfoText(60, 100, "A - 02") +
+            Circle(60, 94, 2) + InfoText(60, 94, "B - 04"));
+        Assert.NotEmpty(drawing.Warnings);
+        Assert.All(drawing.Labels, row =>
+        {
+            Assert.False(row.Include);
+            Assert.True(row.HasLabelIssue);
+            Assert.Contains("Thiếu vật liệu", row.Note);
+            Assert.Contains("Thiếu độ dày", row.Note);
+        });
+    }
+
+    [Fact]
+    public void InlineCodeWithoutStockCanBeReviewedAtItsAnchorAndFixedWithoutChangingSelection()
+    {
+        var drawing = Scan(Circle(50, 60, 8) + InfoText(53, 61, "A - 01"));
+        var row = Assert.Single(drawing.Labels);
+        Assert.Equal((53d, 61d), (row.X, row.Y));
+        Assert.True(row.HasSourceLabel && row.HasLabelIssue && row.HasBlockingIssue);
+        Assert.False(row.Include);
+        row.Material = "ZAM";
+        row.Thickness = "1,5";
+        row.Quantity = "0";
+        drawing.Revalidate();
+        Assert.Contains("Số lượng", row.Note);
+        Assert.DoesNotContain("vật liệu", row.Note);
+        row.Quantity = "5";
+        drawing.Revalidate();
+        Assert.False(row.NeedsReview);
+        Assert.False(row.HasLabelIssue);
+        Assert.False(row.Include);
+        row.Include = true;
+        drawing.Revalidate();
+        Assert.True(row.Include);
+    }
+
+    [Fact]
+    public void DuplicateLineIsRemovedOnlyFromTheSplitCopyAndStillHasALocalWarning()
+    {
+        const string rectangle = "0\nLWPOLYLINE\n8\nCUT\n90\n4\n70\n1\n10\n1000\n20\n100\n10\n1060\n20\n100\n10\n1060\n20\n120\n10\n1000\n20\n120\n";
+        const string duplicate = "0\nLINE\n8\nCUT\n10\n1060\n20\n100\n11\n1000\n21\n100.0025\n";
+        var drawing = Scan(rectangle + duplicate + Circle(1010, 110, 3) +
+            MarkText(1020, 110, "A") + Label(1010, 90, "A", "1"));
+        var group = Assert.Single(drawing.Groups);
+        var row = Assert.Single(drawing.Labels);
+        Assert.True(row.Include, row.Note);
+        Assert.True(row.HasWarning);
+        Assert.False(row.HasBlockingIssue || row.HasLabelIssue);
+        Assert.Contains("trùng", row.Note);
+        var point = Assert.Single(group.IssuePoints);
+        Assert.Equal(30, point.X, 6);
+        Assert.Equal(0.00125, point.Y, 6);
+        Assert.Equal(4, group.Segments.OfType<LineSeg>().Count());
+        Assert.Single(group.Segments.OfType<CircleSeg>());
+        var root = Directory.CreateTempSubdirectory("nest_duplicate_");
+        try
+        {
+            var items = new PartManagementService().ExtractDrawing(drawing,
+                Path.Combine(root.FullName, "parts.nest2d"), new NestSettings());
+            var part = Assert.Single(items);
+            Assert.True(part.IsValid, part.Error);
+            Assert.Equal(4, part.Geometry!.Segments.OfType<LineSeg>().Count());
+            Assert.Equal(2, ShapeOps.Build(part.Geometry).Loops.Count);
+            Assert.Equal("A", Assert.Single(part.Geometry.MarkTexts).Content);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public void RealGapStaysBlockedAndEndpointsAreNotMistakenForLabelErrors()
+    {
+        const string open = "0\nLWPOLYLINE\n8\nCUT\n90\n6\n70\n0\n10\n16\n20\n20\n10\n10\n20\n20\n10\n10\n20\n30\n10\n30\n20\n30\n10\n30\n20\n20\n10\n17\n20\n20\n";
+        var drawing = Scan(open + Label(20, 15, "A", "1"));
+        var row = Assert.Single(drawing.Labels);
+        Assert.False(row.Include);
+        Assert.True(row.HasBlockingIssue);
+        Assert.False(row.HasLabelIssue);
+        var group = Assert.Single(drawing.Groups);
+        Assert.Contains((6d, 0d), group.IssuePoints);
+        Assert.Contains((7d, 0d), group.IssuePoints);
+        row.Material = "ZAM";
+        drawing.Revalidate();
+        Assert.True(row.HasBlockingIssue);
+    }
+
+    [Fact]
     public void SingleStockHeaderAppliesToInlinePartsAcrossSeparateRows()
     {
         var drawing = Scan(InfoText(0, 102, "DO DAY: 1.5") + InfoText(0, 99, "VAT LIEU: SS400") +

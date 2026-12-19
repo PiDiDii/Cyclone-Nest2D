@@ -28,6 +28,12 @@ public sealed class LoopSet
 
     public string? Problem { get; internal set; }
 
+    /// <summary>Vị trí cần kiểm tra theo hệ tọa độ các đoạn đầu vào (mm).</summary>
+    public IReadOnlyList<(double X, double Y)> IssuePoints { get; internal set; } = [];
+
+    /// <summary>Tham chiếu đến nét trùng đã bỏ khi dựng đồ thị. Không thay đổi dữ liệu nguồn.</summary>
+    public IReadOnlyList<LineSeg> DuplicateLines { get; internal set; } = [];
+
     /// <summary>Diện tích vật liệu từ các loop; giá trị chẩn đoán của contour lỗi không được dùng để nesting.</summary>
     public double Area { get; internal set; }
 
@@ -200,7 +206,7 @@ public sealed class LoopSet
     }
 }
 
-public static class ShapeOps
+public static partial class ShapeOps
 {
     private const double ChordTol = 0.05; // sai số dây cung khi rời rạc hóa cung tròn (mm)
     private const double JoinTol = 0.02;  // hai đầu mút gần hơn mức này được coi là nối nhau (mm)
@@ -318,6 +324,7 @@ public static class ShapeOps
     {
         public double[] Px = Array.Empty<double>(), Py = Array.Empty<double>();
         public int N0, N1;
+        public (double X, double Y) Tip(int end) => end == 0 ? (Px[0], Py[0]) : (Px[^1], Py[^1]);
     }
 
     /// <summary>Số đoạn để rời rạc hóa cung bán kính r, góc quét sweep (rad) sao cho sai số dây cung &lt;= ChordTol.</summary>
@@ -331,10 +338,20 @@ public static class ShapeOps
     public static LoopSet Build(DxfShape shape) => Build(shape.Segments, shape.Width, shape.Height);
 
     /// <summary>
+    /// Kiểm tra khi tách bản vẽ tổng. Chỉ ở bước này mới dò nét trùng và lưu tham chiếu
+    /// tới đoạn nguồn để bên nhập kiểm tra lại bản tách bằng Build trước khi sử dụng.
+    /// </summary>
+    public static LoopSet InspectDrawing(DxfShape shape) =>
+        BuildCore(shape.Segments, shape.Width, shape.Height, new List<LineSeg?>());
+
+    /// <summary>
     /// Nối các đoạn thành loop kín. Kết quả không tin cậy (Reliable=false) nếu có điểm giao &gt; 2 đường,
     /// hoặc các loop ngoài không khớp hộp bao mong đợi (biên ngoài bị hở).
     /// </summary>
-    public static LoopSet Build(IEnumerable<Seg> segs, double expectW, double expectH)
+    public static LoopSet Build(IEnumerable<Seg> segs, double expectW, double expectH) =>
+        BuildCore(segs, expectW, expectH, null);
+
+    private static LoopSet BuildCore(IEnumerable<Seg> segs, double expectW, double expectH, List<LineSeg?>? sourceLines)
     {
         var result = new LoopSet();
         var edges = new List<Edge>();
@@ -365,6 +382,7 @@ public static class ShapeOps
                 case LineSeg l:
                     {
                         if (Math.Abs(l.X1 - l.X2) < JoinTol && Math.Abs(l.Y1 - l.Y2) < JoinTol) break; // đoạn suy biến
+                        sourceLines?.Add(l);
                         edges.Add(new Edge
                         {
                             Px = new[] { l.X1, l.X2 },
@@ -412,6 +430,7 @@ public static class ShapeOps
                             py[i] = a.Cy + a.R * Math.Sin(t);
                         }
                         int n0 = NodeId(px[0], py[0]), n1 = NodeId(px[steps], py[steps]);
+                        sourceLines?.Add(null); // Cùng chỉ số với edges, chỉ xét cạnh thẳng cho nét trùng.
                         edges.Add(new Edge { Px = px, Py = py, N0 = n0, N1 = n1 });
                         break;
                     }
@@ -419,18 +438,21 @@ public static class ShapeOps
         }
 
         int circles = result.Loops.Count;
-        TraceLoops(result, edges, nodes.Count, expectW, expectH, out var adjacency);
+        TraceLoops(result, edges, nodes.Count, expectW, expectH, sourceLines, out var adjacency);
+        if (sourceLines != null) CollectIssuePoints(result, nodes, adjacency);
         if (result.Reliable || result.OpenChains == 0 || !JoinCrossingCorners(edges, adjacency, nodes, grid))
             return result;
 
         var retry = new LoopSet();
         retry.Loops.AddRange(result.Loops.Take(circles));
-        TraceLoops(retry, edges, nodes.Count, expectW, expectH, out _);
-        return retry is { Reliable: true, OuterContours: 1, Problem: null } ? retry : result;
+        TraceLoops(retry, edges, nodes.Count, expectW, expectH, sourceLines, out var retryAdjacency);
+        if (retry is not { Reliable: true, OuterContours: 1, Problem: null }) return result;
+        if (sourceLines != null) CollectIssuePoints(retry, nodes, retryAdjacency);
+        return retry;
     }
 
     private static void TraceLoops(LoopSet result, List<Edge> edges, int nodeCount,
-        double expectW, double expectH, out List<(int Edge, int End)>[] adj)
+        double expectW, double expectH, List<LineSeg?>? sourceLines, out List<(int Edge, int End)>[] adj)
     {
         // Danh sách kề: mỗi nút -> (cạnh, đầu 0/1)
         adj = new List<(int Edge, int End)>[nodeCount];
@@ -442,6 +464,7 @@ public static class ShapeOps
         }
 
         var active = Enumerable.Repeat(true, edges.Count).ToArray();
+        var retained = sourceLines == null ? null : RemoveCoincidentLines(result, edges, sourceLines, adj, active);
         var pruned = new bool[edges.Count];
         var degree = adj.Select(a => a.Count).ToArray();
         var leaves = new Queue<int>(Enumerable.Range(0, degree.Length).Where(node => degree[node] <= 1));
@@ -460,6 +483,12 @@ public static class ShapeOps
                 if (degree[other] <= 1) leaves.Enqueue(other);
             }
         }
+
+        // A separate open stroke can be intentional. Only deduplicate edges of a
+        // closed outline, never two strokes along an open chain.
+        if (retained != null)
+            foreach (var edge in retained)
+                if (pruned[edge]) result.Problem = "nét trùng nằm trên đường hở";
 
         bool junction = false;
         var visited = new bool[nodeCount];
@@ -589,11 +618,11 @@ public static class ShapeOps
         double dw = Math.Abs((maxX - minX) - expectW), dh = Math.Abs((maxY - minY) - expectH);
         if (dw > 0.5 || dh > 0.5)
         {
-            result.Problem = "biên ngoài không kín (hở) nên không khớp hộp bao";
+            result.Problem ??= "biên ngoài không kín (hở) nên không khớp hộp bao";
             return;
         }
 
-        result.Reliable = true;
+        result.Reliable = result.Problem == null;
     }
 
     // Some flat patterns have two straight cuts that cross just before their

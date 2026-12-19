@@ -8,10 +8,29 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <TextBlock x:Name="Summary" TextAlignment="Center" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" TextWrapping="Wrap"/>
   <Grid Grid.Row="1">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="0.36*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="0.64*"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="0.36*" MinWidth="238"/><ColumnDefinition Width="8"/><ColumnDefinition Width="0.64*" MinWidth="390"/></Grid.ColumnDefinitions>
    <DockPanel>
-    <Button DockPanel.Dock="Top" Content="Xem toàn cảnh" HorizontalAlignment="Center" Margin="0,0,0,6" Click="ShowOverview"/>
-    <TextBlock x:Name="Caption" DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="4"/>
+    <WrapPanel DockPanel.Dock="Top" HorizontalAlignment="Center">
+     <Button Content="Xem toàn cảnh" Margin="3,0,3,6" Click="ShowOverview"/>
+     <Button Content="Vừa khung" Margin="3,0,3,6" Click="FitPart"/>
+     <Button x:Name="NextIssue" Content="Tới dòng cần xem" Visibility="Collapsed" Margin="3,0,3,6" Click="SelectNextIssue"/>
+    </WrapPanel>
+    <TextBlock x:Name="Caption" DockPanel.Dock="Bottom" TextAlignment="Center" Margin="4" TextTrimming="CharacterEllipsis"/>
+    <Border DockPanel.Dock="Bottom" x:Name="IssuePanel" Visibility="Collapsed" Background="{DynamicResource CardBgBrush}"
+            BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="7" Margin="0,7,4,2" Padding="10,8">
+     <StackPanel>
+      <DockPanel>
+       <Ellipse Stroke="{DynamicResource DangerBrush}" StrokeThickness="2.5" Width="15" Height="15" Margin="0,0,9,0"/>
+       <TextBlock x:Name="IssueText" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+      </DockPanel>
+      <WrapPanel HorizontalAlignment="Center">
+       <TextBlock x:Name="LocationText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                  Margin="0,6,10,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+       <Button x:Name="FocusPoint" Content="Phóng tới vị trí" Click="FocusIssue" FontSize="13" Margin="0,6,0,0" Padding="9,4" MinHeight="28"/>
+       <Button x:Name="NextPoint" Content="Vị trí tiếp" Click="FocusNextIssue" FontSize="13" Margin="6,6,0,0" Padding="9,4" MinHeight="28"/>
+      </WrapPanel>
+     </StackPanel>
+    </Border>
     <local:CombinedDrawingMap x:Name="Map" ClipToBounds="True"/>
    </DockPanel>
    <GridSplitter Grid.Column="1" Width="4" Background="{DynamicResource AppBorderBrush}" HorizontalAlignment="Center"/>
@@ -49,13 +68,19 @@
      </Style>
     </DataGrid.CellStyle>
     <DataGrid.Columns>
-     <DataGridCheckBoxColumn Width="58" Header="Nhập" Binding="{Binding Include, UpdateSourceTrigger=PropertyChanged}"/>
-     <DataGridComboBoxColumn x:Name="ShapeIds" ElementStyle="{StaticResource ShapeBox}" EditingElementStyle="{StaticResource ShapeBox}" Width="64" Header="Hình" SelectedItemBinding="{Binding GroupId, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"/>
-     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="1.1*" MinWidth="138" Header="Tên chi tiết" Binding="{Binding Name}"/>
-     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="92" Header="Dày (mm)" Binding="{Binding Thickness}"/>
-     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="84" Header="Số lượng" Binding="{Binding Quantity}"/>
-     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="95" Header="Vật liệu" Binding="{Binding Material}"/>
-     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="1.5*" MinWidth="150" Header="Kết quả quét" IsReadOnly="True" Binding="{Binding Note}"/>
+     <DataGridCheckBoxColumn Width="58" MinWidth="52" Header="Nhập" Binding="{Binding Include, UpdateSourceTrigger=PropertyChanged}"/>
+     <DataGridComboBoxColumn x:Name="ShapeIds" ElementStyle="{StaticResource ShapeBox}" EditingElementStyle="{StaticResource ShapeBox}" Width="72" MinWidth="64" Header="Hình" SelectedItemBinding="{Binding GroupId, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"/>
+     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="1.1*" MinWidth="118" Header="Tên chi tiết" Binding="{Binding Name, NotifyOnSourceUpdated=True}"/>
+     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="92" MinWidth="82" Header="Dày (mm)" Binding="{Binding Thickness, NotifyOnSourceUpdated=True}"/>
+     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="84" MinWidth="80" Header="Số lượng" Binding="{Binding Quantity, NotifyOnSourceUpdated=True}"/>
+     <DataGridTextColumn ElementStyle="{StaticResource CenteredText}" EditingElementStyle="{StaticResource CenteredEditor}" Width="95" MinWidth="76" Header="Vật liệu" Binding="{Binding Material, NotifyOnSourceUpdated=True}"/>
+     <DataGridTextColumn Width="1.5*" MinWidth="110" Header="Kết quả quét" IsReadOnly="True" Binding="{Binding Note}">
+      <DataGridTextColumn.ElementStyle>
+       <Style TargetType="TextBlock" BasedOn="{StaticResource CenteredText}">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+       </Style>
+      </DataGridTextColumn.ElementStyle>
+     </DataGridTextColumn>
     </DataGrid.Columns>
    </DataGrid>
   </Grid>

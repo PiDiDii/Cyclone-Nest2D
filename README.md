@@ -1,6 +1,6 @@
 # Cyclone Nest2D
 
-Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF/DWG, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản **1.0.50** cập nhật ngày **19/12/2026**.
+Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF/DWG, bố trí chi tiết lên tấm, chỉnh bản xếp và xuất DXF gia công hoặc PDF. Phiên bản **1.0.51** cập nhật ngày **19/12/2026**.
 
 Phần mềm dùng nội bộ. Xem [LICENSE.txt](LICENSE.txt) về bản quyền và phạm vi sử dụng.
 
@@ -29,6 +29,7 @@ Xem [sơ đồ luồng xử lý dự án](.archify/workflow-cyclone-nest2d-20261
 ## Lọc danh sách và ưu tiên xếp
 
 - Tìm nhanh theo tên, vật liệu hoặc ghi chú. Bấm tiêu đề cột để kết hợp bộ lọc tên, vật liệu và độ dày, khoảng rộng/cao, tiến độ xếp, ưu tiên, trạng thái lật hoặc ghi chú và lỗi. Dùng **Xóa lọc cột** hoặc **Xóa bộ lọc** để xem lại các dòng.
+- Trong bộ lọc ở tiêu đề cột, chọn **Tăng dần**, **Giảm dần** hoặc **Bỏ sắp xếp**. Cột Số lượng sắp theo tổng số cần xếp. Mã T2 đứng trước T10 khi tăng dần. Xóa lọc giữ cách sắp xếp hiện tại. Thứ tự hiển thị độc lập với ưu tiên AutoNest và thứ tự lưu dự án.
 - **Chọn tất cả** chỉ chọn các dòng đang hiện. **AutoNest** và **Xóa dòng** áp dụng cho các dòng được chọn trong kết quả lọc.
 - Đặt **Ưu tiên** từng dòng hoặc chọn nhiều dòng và bấm chuột phải để đặt cùng mức. Trong cùng nhóm vật liệu và độ dày, AutoNest xếp từ mức **5** xuống **1** và tận dụng chỗ trống còn lại cho các chi tiết phù hợp. Mức mặc định của chi tiết mới và dự án cũ là **3**. Đổi ưu tiên giữ nguyên các chi tiết đã xếp và áp dụng khi xếp phần còn thiếu.
 
@@ -50,6 +51,10 @@ Trong **Chi tiết → Nhập DXF/DWG tổng**, ứng dụng đọc nhãn từ l
 - Với nhãn `mã - số lượng` trong hình, đặt `DO DAY` và `VAT LIEU` bên trái hàng. Nếu cả bản vẽ dùng chung vật liệu và độ dày, chỉ cần ghi một lần bên trái hàng trên cùng. Khi có nhiều tiêu đề, ứng dụng chỉ gán thông tin cho hàng ghép được với đúng một tiêu đề.
 
 Ứng dụng không yêu cầu hay kiểm tra mã khắc. Chữ và nét thuộc `TEXT_MARK` hoặc `IV_MARK_THROUGH` đi theo chi tiết ở chế độ **Attach**. Cảnh báo nhãn nằm ngoài biên dạng áp dụng cho nhãn nhập liệu trên `DXF_INFO`.
+
+Cửa sổ đối chiếu khoanh đỏ nơi cần kiểm tra. Chọn **Phóng tới vị trí** để xem gần hoặc **Vị trí tiếp** khi có nhiều điểm. Nhấp đúp để vừa khung. Tọa độ trên chi tiết tính từ góc dưới trái của khung bao. Khi sửa tên, số lượng, độ dày hoặc vật liệu, bảng cập nhật kết quả kiểm tra và giữ nguyên các ô chọn nhập.
+
+Với hai nét cắt thẳng trùng nhau, ứng dụng chỉ bỏ nét thừa trong bản tách khi xác định được nét liên tục và kiểm tra lại thành công biên ngoài, số vòng và diện tích. Vị trí đó vẫn được khoanh đỏ kèm cảnh báo. Nếu đầu biên thực sự hở, hãy kiểm tra và sửa trong CAD.
 
 Ở cửa sổ đối chiếu, chọn dòng để xem hình được ghép, sửa thông tin hoặc gán hình thủ công. Dòng thiếu trường, ghép không duy nhất, mã trùng và hình có biên dạng cần kiểm tra sẽ không được tự chọn để nhập. Xem toàn cảnh để đối chiếu hình và nhãn trước khi xác nhận. Mỗi hình được nhập sẽ lưu thành DXF riêng trong dữ liệu dự án.
 

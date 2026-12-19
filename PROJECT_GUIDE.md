@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.50** (19/12/2026), schema dự án **9**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.51** (19/12/2026), schema dự án **9**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
@@ -35,7 +35,11 @@ Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclon
 
 `PartManagementService` điều phối nhập file, thư mục và metadata tên. Các trường `T<độ dày>_Q<số lượng>_<vật liệu>`, `_xN` và `_norot` được tách trong `DxfReader`. Catalog trong `NestSettings.SheetPresets` là nguồn đối chiếu vật liệu, độ dày và khổ.
 
-`CombinedDrawing` chỉ nhận thông tin chi tiết trên `DXF_INFO` xanh lá và ghép nhãn với hình theo tọa độ. Với nhãn `mã - số lượng` trong hình, một tiêu đề duy nhất bên trái hàng trên cùng cung cấp vật liệu và độ dày cho các hàng bên dưới. Nếu có nhiều tiêu đề, mỗi hàng phải khớp duy nhất với tiêu đề riêng. Nhãn nhập liệu nằm ngoài biên dạng có cảnh báo riêng. Ứng dụng không kiểm tra sự hiện diện, nội dung, màu, số lượng hay vị trí của mã khắc.
+`CombinedDrawing` chỉ nhận thông tin chi tiết trên `DXF_INFO` xanh lá và ghép nhãn với hình theo tọa độ. Với nhãn `mã - số lượng` trong hình, một tiêu đề duy nhất bên trái hàng trên cùng cung cấp vật liệu và độ dày cho các hàng bên dưới. Đối chiếu cả khoảng từ dòng trên đến dòng dưới của tiêu đề với phạm vi dọc của hàng hình. Chỉ nhận khi tiêu đề và hàng ghép duy nhất theo cả hai chiều. Nếu có nhiều tiêu đề, mỗi hàng phải khớp với tiêu đề riêng. Nhãn nhập liệu nằm ngoài biên dạng có cảnh báo riêng. Ứng dụng không kiểm tra sự hiện diện, nội dung, màu, số lượng hay vị trí của mã khắc.
+
+`ShapeOps.InspectDrawing` xác định đầu hở, nút phân nhánh và nét trùng theo mm trong hệ tọa độ cục bộ. Khi hai đoạn thẳng cùng layer cùng đi qua một cặp nút ba nhánh, phải có một đầu trùng trong 0,000001 mm, đầu kia lệch tối đa 0,005 mm và 0,1% chiều dài. Cạnh được giữ phải nối khít với cả hai cạnh kề. `CombinedDrawing` chỉ loại đúng nét thừa trong bản tách sau khi `ShapeOps.Build` xác minh lại một biên ngoài kín, cùng số vòng và diện tích. Cảnh báo cùng vị trí nét thừa vẫn hiện khi đối chiếu. Tệp gốc, lớp khắc và quy tắc kiểm tra khi xếp giữ nguyên.
+
+`CombinedDrawing.Revalidate` cập nhật trường thiếu, trùng mã và thông tin ghép sau khi sửa trên bảng. Vị trí nhãn lấy từ bản vẽ gốc. `CombinedDrawingMap` quy đổi vị trí hình học theo đơn vị bản vẽ khi vẽ vòng đỏ, chỉ dựng đường vẽ cho các hình cần xem và dùng lại khi chuyển sang toàn cảnh.
 
 `CombinedDrawingWindow` cho người dùng sửa nhãn, liên kết và xem cảnh báo. Sau khi xác nhận, `PartManagementService.ExtractDrawing` dùng netDxf (MIT) ghi từng hình theo đơn vị mm dưới `<tên dự án>.data/DXF/<GUID>/`, giữ layer nguồn và nội dung khắc, rồi nạp thành `PartItem` và dò khổ tấm.
 
@@ -56,7 +60,7 @@ DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được n
 
 ## Từ danh sách chi tiết đến bản xếp
 
-`PartListFilter` lọc qua một `ListCollectionView` riêng của bảng. Việc chọn hàng, đổi ưu tiên hàng loạt, xóa và chạy AutoNest dùng các dòng đang hiển thị. Dữ liệu dự án và danh sách chi tiết trong tab Nesting vẫn đầy đủ.
+`PartListSort` so sánh giá trị số, tên có cụm số và dùng STT gốc khi bằng nhau. Bảng dùng `CustomSort` để giữ thứ tự dự án và AutoNest độc lập. `PartListFilter` lọc qua một `ListCollectionView` riêng của bảng. Việc chọn hàng, đổi ưu tiên hàng loạt, xóa và chạy AutoNest dùng các dòng đang hiển thị. Dữ liệu dự án và danh sách chi tiết trong tab Nesting vẫn đầy đủ.
 
 `PartItem.Priority` theo chi tiết vào `PartDefinition`. Trong mỗi nhóm vật liệu và độ dày, khi có nhiều mức, các chiến lược xếp giữ thứ tự ưu tiên giảm dần. Khi so sánh phương án, `NestingPriority` so số lượng thực xếp từ mức 5 đến mức 1 trước các tiêu chí hiệu suất. Nếu toàn bộ chi tiết cùng mức, thuật toán giữ cách xếp trước đây.
 

@@ -40,7 +40,7 @@ tests/CycloneNest2D.Tests → CycloneNest2D.Core
 6. Thay đổi phép xoay, gốc tọa độ, transform block/OCS, arc/bulge, loop orientation, chứa lỗ hoặc distance test PHẢI có test hồi quy hình học.
 7. Mọi placement do thuật toán trả về và thao tác đặt/kéo/xoay/lật tay phải được xác minh độc lập bằng `Validator`/API hợp lệ tương ứng.
 8. Dung sai hình học phải được giữ nhất quán giữa raster, exact check và validator. Nếu thay đổi, cập nhật docs, thông báo người dùng nếu ảnh hưởng chất lượng cắt, và thêm test sát biên.
-9. `RasterNester.GapTol` hiện là 0,1 mm để bù sai số rời rạc hóa cung. Với contour thật, ngưỡng xác minh khoảng cách là `max(0, spacing - GapTol)`; không chấp nhận chồng lấn và không áp dụng dung sai này cho cặp chữ nhật thuần. Không được thay đổi giá trị/ngữ nghĩa nếu không có benchmark, regression test sát biên và cập nhật tài liệu.
+9. `RasterNester.GapTol` hiện là 0,0000001 mm để bù sai số số học. Với contour thật, ngưỡng xác minh khoảng cách là `max(0, spacing - GapTol)`; không chấp nhận chồng lấn và không áp dụng dung sai này cho cặp chữ nhật thuần. Không được thay đổi giá trị/ngữ nghĩa nếu không có benchmark, regression test sát biên và cập nhật tài liệu.
 10. Không báo một nest là “đã xếp đủ” nếu còn `Unplaced`, bị hủy hoặc hết thời gian. Trạng thái một phần phải hiển thị rõ.
 
 ## 4. Quy tắc nhập DXF và dữ liệu

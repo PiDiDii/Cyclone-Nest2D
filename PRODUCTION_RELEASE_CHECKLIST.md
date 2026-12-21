@@ -2,9 +2,9 @@
 
 Dùng checklist này cho từng ứng viên phát hành Windows x64. Gắn kết quả với commit, phiên bản, hash gói và máy đã kiểm tra.
 
-## Ứng viên hiện tại 1.0.51 · 19/12/2026
+## Ứng viên hiện tại 1.0.52 · 19/12/2026
 
-Phiên bản Desktop **1.0.51**, schema dự án **9**. Bản này thêm sắp xếp trong bộ lọc, khoanh vị trí lỗi và cải thiện nhận diện tiêu đề, nét cắt trùng khi nhập bản vẽ tổng. Chưa đóng gói MSI hoặc nghiệm thu trên CAD/CAM đích.
+Phiên bản Desktop **1.0.52**, schema dự án **9**. Bản này siết kiểm tra khe hở và dồn chi tiết sau khi xếp. Đo lại biên cắt DXF với khe 5 mm, lề 30 mm trên tấm 3000 × 1219 mm. Chưa đóng gói MSI hoặc nghiệm thu trên CAD/CAM đích.
 
 - [ ] Publish self-contained Windows x64 và kiểm tra metadata, bảng MSI, payload/cabinet, đường dẫn cài mặc định bằng Windows Installer.
 - [ ] Kiểm tra tiêu đề hai dòng trên hàng hẹp, tiêu đề giao nhiều hàng, đầu hở thực và nét cắt trùng. Đối chiếu số vòng kín, lớp khắc và kích thước trong CAD sau tách.

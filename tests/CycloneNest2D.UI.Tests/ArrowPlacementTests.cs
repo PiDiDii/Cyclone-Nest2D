@@ -106,7 +106,8 @@ public sealed class ArrowPlacementTests
 
     [Theory]
     [InlineData(0, 120)]
-    [InlineData(2, 121.9)]
+    [InlineData(2, 122)]
+    [InlineData(5, 125)]
     public void ArrowStopsAtTheStepOfTwoSteppedParts(double spacing, double expectedY)
     {
         var points = new (double X, double Y)[] { (0, 0), (220, 0), (220, 105), (150, 105), (150, 100), (0, 100), (0, 0) };

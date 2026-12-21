@@ -819,7 +819,7 @@ public sealed class CoreRegressionTests
             True(lineEntities == 8, $"đoạn trùng bị khử, phần cạnh không trùng vẫn được giữ (thực tế {lineEntities} LINE)");
         });
 
-        Test("GapTol arc/circle: chấp nhận thiếu khe trong dung sai và từ chối khi vượt ngưỡng", () =>
+        Test("GapTol arc/circle: chấp nhận đúng khe và từ chối thiếu khe", () =>
         {
             var arcPart = DxfReader.Read(Save("arc-profile.dxf", DxfDoc(
                 DxfArc("0", 10, 10, 10, 0, 180) + DxfArc("0", 10, 10, 10, 180, 360))));
@@ -843,13 +843,13 @@ public sealed class CoreRegressionTests
                 return Validator.Check(result, sheet);
             }
 
-            var acceptedErrors = CheckGap(0.15, out var acceptedPlacementError);
+            var acceptedErrors = CheckGap(0.2, out var acceptedPlacementError);
             True(acceptedErrors.Count == 0 && acceptedPlacementError == null,
-                "khoảng cách thực 0,15 mm được chấp nhận khi yêu cầu 0,2 mm");
+                "khoảng cách thực 0,2 mm được chấp nhận khi yêu cầu 0,2 mm");
 
-            var rejectedErrors = CheckGap(0.05, out var rejectedPlacementError);
+            var rejectedErrors = CheckGap(0.15, out var rejectedPlacementError);
             True(rejectedErrors.Count == 1 && rejectedPlacementError?.Contains("quá gần", StringComparison.Ordinal) == true,
-                "khoảng cách thực 0,05 mm bị cả hai API Validator từ chối");
+                "khoảng cách thực 0,15 mm bị cả hai API Validator từ chối");
 
             var nested = NestEngine.Run(new[] { arcPart.ToDefinition(), circlePart.ToDefinition() }, sheet,
                 new NestOptions { AllowRotation = false, MaxSeconds = 1, TargetUtilizationPercent = 0 });

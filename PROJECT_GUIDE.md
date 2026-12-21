@@ -1,6 +1,6 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.51** (19/12/2026), schema dự án **9**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.52** (19/12/2026), schema dự án **9**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
@@ -67,7 +67,7 @@ DXF thiếu biên kín được đánh dấu lỗi. Với file đọc được n
 1. `MainViewModel` lấy các dòng được chọn và số lượng còn thiếu. Preflight kiểm tra biên dạng, vật liệu, độ dày, khổ tấm, lề và thiết lập. Các dòng phù hợp được nhóm theo vật liệu và độ dày. Những tấm đặt tự động được thêm sau các tấm đã xếp.
 2. `NestingOrchestrator` điều phối thử các khổ tấm. `NestingService` chạy engine ở tác vụ nền, báo tiến độ, hỗ trợ hủy và kiểm tra kết quả bằng `Validator`.
 3. `ShapeOps` nối đoạn thành loop với dung sai nối 0,02 mm và sai số dây cung 0,05 mm. Khi biên ngoài chưa kín, bộ dựng biên thử dùng giao điểm thật của các đoạn thẳng hở nếu mỗi đầu đoạn vượt giao điểm tối đa 0,04 mm. Bước này chỉ thay đổi đồ thị tạm, giữ nguyên các đoạn DXF và chỉ nhận kết quả có một biên ngoài tin cậy. Quy tắc chẵn/lẻ xác định lỗ và diện tích vật liệu. Contour DXF không đáng tin cậy bị từ chối ở bước kiểm tra.
-4. `RasterNester` dùng mặt nạ raster để sinh ứng viên rồi xác minh bằng contour thật. Heuristic thử các thứ tự chi tiết và biến thể xoay trong ngân sách của chế độ Nhanh, Cân bằng hoặc Chất lượng. Mỗi lượt hỗ trợ tối đa 250.000 bản sao. Raster giới hạn 8.192 ô mỗi chiều và 16.777.216 ô tổng. Với contour thật, ngưỡng khe hở xác minh là `max(0, Spacing - 0,1 mm)`. Cặp chữ nhật thuần dùng spacing chính xác.
+4. `RasterNester` dùng mặt nạ raster để sinh ứng viên rồi xác minh bằng contour thật. Heuristic thử các thứ tự chi tiết và biến thể xoay trong ngân sách của chế độ Nhanh, Cân bằng hoặc Chất lượng. Mỗi lượt hỗ trợ tối đa 250.000 bản sao. Raster giới hạn 8.192 ô mỗi chiều và 16.777.216 ô tổng. Với contour thật, ngưỡng khe hở xác minh là `max(0, Spacing - 0,0000001 mm)`. Cặp chữ nhật thuần dùng spacing chính xác. Sau tìm kiếm, thuật toán dồn theo hai trục để giảm phần dư do lưới, kiểm tra lại biên khi hộp bao lồng nhau.
 5. `NestResult` chứa các tấm và bản sao đã đặt. `NestingPatternGrouping` nhóm theo vật liệu, độ dày, khổ và bố trí, bao gồm hình học khắc. Số lượng đã xếp được đếm từ các placement trên mọi tấm của workspace. Mã mẫu tăng theo các nhóm trong một dự án.
 
 ### Chọn khổ và giới hạn của engine

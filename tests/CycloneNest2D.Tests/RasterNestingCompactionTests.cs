@@ -6,6 +6,36 @@ namespace CycloneNest2D.Tests;
 
 public sealed class RasterNestingCompactionTests
 {
+    [Theory]
+    [InlineData(4.90, false)]
+    [InlineData(4.999, false)]
+    [InlineData(5, true)]
+    public void FiveMillimetreClearanceIsRequiredForContours(double actual, bool valid)
+    {
+        var sheet = new SheetDefinition(3000, 1219, 30, 5);
+        var sr = new SheetResult { Index = 1, Width = sheet.Width, Height = sheet.Height };
+        var first = new Placement("Panel", 1, 30, 30, 100, 60, false, ShapeOps.RectShape("Panel", 100, 60));
+        var second = first with { X = 130 + actual, Instance = 2 };
+        sr.Placements.AddRange([first, second]);
+        var result = new NestResult();
+        result.Sheets.Add(sr);
+        Assert.Equal(valid, Validator.CheckPlacement(sr, 1, second, sheet) == null);
+        Assert.Equal(valid, Validator.Check(result, sheet).Count == 0);
+    }
+
+    [Fact]
+    public void PositiveSpacingRemovesRasterSlackWithoutChangingOrder()
+    {
+        var sheet = new SheetDefinition(3000, 1219, 30, 5);
+        var v = new RasterNester.Variant { W = 302.979699, H = 78.0111 };
+        List<RasterNester.Placed> items = [new(0, 1, v, 340, 30), new(0, 2, v, 30, 30), new(0, 3, v, 30, 115)];
+        RasterNester.CompactSpacing(items, sheet, default);
+        Assert.Equal(30, items[1].X);
+        Assert.Equal(30, items[1].Y);
+        Assert.Equal(5, items[0].X - items[1].X - v.W, 8);
+        Assert.Equal(5, items[2].Y - items[1].Y - v.H, 8);
+    }
+
     [Fact]
     public void ZeroSpacingCompactionRevisitsPartAfterLaterBlockerMoves()
     {

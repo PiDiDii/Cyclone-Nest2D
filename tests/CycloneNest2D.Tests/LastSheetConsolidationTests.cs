@@ -39,7 +39,10 @@ public sealed class LastSheetConsolidationTests
         Assert.Equal(new[] { 1, 2 }, result.Sheets.Select(s => s.Placements.Count));
         static IEnumerable<(int, string, int, double, double, double)> Layout(NestResult layout) =>
             layout.Sheets.SelectMany(s => s.Placements.Select(p => (s.Index, p.PartName, p.Instance, p.X, p.Y, p.AngleDeg)));
-        Assert.Equal(Layout(original), Layout(result));
+        // The cancelled run skips final compaction. Only the second insert moves.
+        var expected = Layout(original).ToArray();
+        expected[2].Item5 = insert.Height + sheet.Spacing;
+        Assert.Equal(expected, Layout(result));
         Assert.Empty(result.Unplaced);
         Assert.Empty(Validator.Check(result, sheet));
     }

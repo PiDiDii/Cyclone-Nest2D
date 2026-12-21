@@ -14,10 +14,10 @@ namespace CycloneNest2D.Core;
 internal static class RasterNester
 {
     /// <summary>
-    /// Dung sai tối đa (mm) trừ khỏi khe hở yêu cầu khi xác minh contour thật để bù sai số rời rạc hóa cung.
+    /// Chỉ bù sai số số học khi so sánh tọa độ (mm).
     /// Ngưỡng kiểm tra là max(0, spacing - GapTol); contour chồng lấn vẫn bị từ chối. Validator dùng cùng giá trị.
     /// </summary>
-    public const double GapTol = 0.1;
+    public const double GapTol = 1e-7;
 
     private const int MaxRejects = 400;
     private const int MaxConsolidationCandidates = 4096;
@@ -280,6 +280,9 @@ internal static class RasterNester
         if (sheet.Spacing <= 1e-9)
             foreach (var packedSheet in best.Sheets)
                 CompactZeroSpacing(packedSheet, sheet, opt, sw, opt.Diagnostics);
+        else
+            foreach (var packedSheet in best.Sheets)
+                CompactSpacing(packedSheet.Items, sheet, opt.Cancel);
 
         int idx = 1;
         foreach (var sh in best.Sheets)
@@ -1161,6 +1164,73 @@ internal static class RasterNester
         finally
         {
             diagnostics.RecordConflict(Stopwatch.GetTimestamp() - conflictStart);
+        }
+    }
+
+    // Final output only. Keep the placement order and never move through
+    // another bounding box. For interlocked boxes, verify each trial against the actual contours.
+    internal static void CompactSpacing(List<Placed> items, SheetDefinition sheet, CancellationToken cancel)
+    {
+        int budget = 4_000_000;
+        int contourBudget = 2048;
+        var nearby = new List<Placed>();
+        double gap = sheet.Spacing;
+        for (int pass = 0; pass < 3; pass++)
+        {
+            bool moved = false;
+            foreach (bool horizontal in new[] { true, false })
+            {
+                double Start(Placed p) => horizontal ? p.X : p.Y;
+                double End(Placed p) => Start(p) + (horizontal ? p.V.W : p.V.H);
+                double Cross(Placed p) => horizontal ? p.Y : p.X;
+                double CrossEnd(Placed p) => Cross(p) + (horizontal ? p.V.H : p.V.W);
+
+                foreach (int i in Enumerable.Range(0, items.Count).OrderBy(i => Start(items[i])))
+                {
+                    if (cancel.IsCancellationRequested) return;
+                    var p = items[i];
+                    double target = sheet.Margin;
+                    nearby.Clear();
+                    for (int j = 0; j < items.Count && target < Start(p) - GapTol; j++)
+                    {
+                        if (--budget < 0) return;
+                        var q = items[j];
+                        if (i == j || Start(q) >= End(p) + gap - GapTol ||
+                            Cross(q) >= CrossEnd(p) + gap - GapTol ||
+                            Cross(p) >= CrossEnd(q) + gap - GapTol) continue;
+                        if (End(q) + gap > Start(p) + GapTol && (p.V.HasContour || q.V.HasContour))
+                            nearby.Add(q);
+                        else
+                            target = Math.Max(target, End(q) + gap);
+                    }
+                    if (nearby.Count > 0 && target < Start(p) - GapTol)
+                    {
+                        // Limit travel to one clearance so we cannot jump across a wall.
+                        double low = Math.Max(target, Start(p) - gap), high = Start(p);
+                        for (int step = 0; step < 22 && high - low > GapTol; step++)
+                        {
+                            double trial = step == 0 ? low : (low + high) / 2;
+                            bool blocked = false;
+                            foreach (var q in nearby)
+                            {
+                                if (contourBudget <= 0 || cancel.IsCancellationRequested) return;
+                                contourBudget--;
+                                if (!ShapeOps.Conflict(p.V.Loops, horizontal ? trial : p.X, horizontal ? p.Y : trial,
+                                        q.V.Loops, q.X, q.Y, gap + GapTol)) continue;
+                                blocked = true;
+                                break;
+                            }
+                            if (blocked) low = trial;
+                            else high = trial;
+                        }
+                        target = high;
+                    }
+                    if (target >= Start(p) - GapTol) continue;
+                    items[i] = horizontal ? p with { X = target } : p with { Y = target };
+                    moved = true;
+                }
+            }
+            if (!moved) break;
         }
     }
 

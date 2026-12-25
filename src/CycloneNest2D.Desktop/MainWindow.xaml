@@ -380,9 +380,17 @@
  <TextBlock Text="Nesting" VerticalAlignment="Center"/>
  </StackPanel>
  </RadioButton>
+ <RadioButton x:Name="NavCam" Tag="4" GroupName="MainNavigation" Style="{StaticResource RailNavButton}"
+              Click="TabNav_Click" Checked="RailNav_Checked" ToolTip="Gia công"
+              Background="{DynamicResource AccentTintBrush}" BorderBrush="{DynamicResource PrimaryDarkBrush}">
+ <StackPanel Orientation="Horizontal">
+ <Border Style="{StaticResource RailIconTile}"><Path Data="M3,2 H13 L12,7 L9,10 H7 L4,7 Z M8,10 V14 M5,13 L3,15 M11,13 L13,15 M3,19 H13 L20,12 V4 H16" Style="{StaticResource NavIco}" Width="18" Height="18"/></Border>
+ <TextBlock Text="Gia công" VerticalAlignment="Center"/>
+ </StackPanel>
+ </RadioButton>
  </StackPanel>
  <StackPanel DockPanel.Dock="Bottom">
- <RadioButton x:Name="NavInfo" Tag="4" GroupName="MainNavigation" Style="{StaticResource RailNavButton}"
+ <RadioButton x:Name="NavInfo" Tag="5" GroupName="MainNavigation" Style="{StaticResource RailNavButton}"
               Click="TabNav_Click" Checked="RailNav_Checked" ToolTip="Thông tin"
               Background="{DynamicResource InfoTintBrush}" BorderBrush="{DynamicResource InfoTextBrush}">
  <StackPanel Orientation="Horizontal">
@@ -1300,6 +1308,9 @@
  </Grid>
  </Grid>
  </TabItem>
+            <TabItem x:Name="CamTab" Header="Gia công">
+                <local:CamPage x:Name="Machining" IsEnabled="{Binding IsIdle}" ReturnToNesting="Cam_ReturnToNesting"/>
+            </TabItem>
             <TabItem Header="Thông tin">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="24" MaxWidth="920" HorizontalAlignment="Left">

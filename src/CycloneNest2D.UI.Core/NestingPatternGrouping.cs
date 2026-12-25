@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using CycloneNest2D.Core;
 
 namespace CycloneNest2D.UI;
@@ -77,6 +79,7 @@ public static class NestingPatternGrouping
     }
 
     private static readonly ConditionalWeakTable<DxfShape, string> ShapeKeys = new();
+    private static readonly ConditionalWeakTable<DxfShape, string> CamShapeKeys = new();
     private static readonly ConditionalWeakTable<Placement, PartKey> PartKeys = new();
 
     private sealed class CachedLayout
@@ -134,6 +137,46 @@ public static class NestingPatternGrouping
             .ThenBy(key => key.Shape, StringComparer.Ordinal).ToArray();
         return new LayoutKey(builder.ToString(), placements);
     }
+
+    // The sidebar can group identical geometry regardless of source ordering.
+    // A CAM start fraction also depends on the original traversal of each loop.
+    internal static string CamLayoutKey(SheetResult sheet, SheetDefinition definition)
+    {
+        var builder = new StringBuilder("cam1");
+        Append(builder, (sheet.Material ?? "").Trim().ToUpperInvariant());
+        Append(builder, sheet.Thickness);
+        Append(builder, sheet.Width);
+        Append(builder, sheet.Height);
+        Append(builder, sheet.Margin ?? definition.Margin);
+        Append(builder, sheet.Spacing ?? definition.Spacing);
+        var parts = sheet.Placements.Select(p => (
+            Position: PartKeys.GetValue(p, PlacementSignature).Position,
+            Geometry: CamShapeKeyFor(p.Shape)));
+        foreach (var part in parts.OrderBy(p => p.Position, StringComparer.Ordinal)
+                                  .ThenBy(p => p.Geometry, StringComparer.Ordinal))
+        {
+            Append(builder, part.Position);
+            Append(builder, part.Geometry);
+        }
+        return Digest(builder);
+    }
+
+    internal static string CamShapeKeyFor(DxfShape? shape) =>
+        shape == null ? "" : CamShapeKeys.GetValue(shape, CamShapeKey);
+
+    private static string CamShapeKey(DxfShape shape)
+    {
+        var builder = new StringBuilder();
+        Append(builder, shape.UnitScale);
+        foreach (var segment in shape.Segments) Append(builder, SegmentSignature(segment));
+        foreach (var segment in shape.MarkSegments) Append(builder, "Mark:" + SegmentSignature(segment));
+        Append(builder, JsonSerializer.Serialize(shape.Texts));
+        Append(builder, JsonSerializer.Serialize(shape.MarkTexts));
+        return Digest(builder);
+    }
+
+    private static string Digest(StringBuilder builder) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
 
     private static PartKey PlacementSignature(Placement placement)
     {

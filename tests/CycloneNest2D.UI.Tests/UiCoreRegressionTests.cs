@@ -1114,8 +1114,9 @@ public sealed class UiCoreRegressionTests
             Check(System.Text.RegularExpressions.Regex.Matches(x, "<GridSplitter").Count >= 2, "đủ thanh kéo cho các vùng có thể đổi kích thước trong bố cục hiện tại");
             Check(x.Contains("Toasts.Items"), "toast host");
             Check(x.Contains("VerticalAlignment=\"Top\"") && x.Contains("HorizontalAlignment=\"Right\""), "toast ở góc trên bên phải");
-            Check(x.Contains("Header=\"Thông tin\"") && x.Contains("NavInfo\" Tag=\"4\"") &&
-                !x.Contains("NavSetup"), "trang Thông tin nối tiếp Nesting");
+            Check(x.Contains("Header=\"Thông tin\"") && x.Contains("NavInfo\" Tag=\"5\"") &&
+                x.Contains("NavCam\" Tag=\"4\"") && x.Contains("Header=\"Gia công\"") &&
+                !x.Contains("NavSetup"), "trang Gia công nằm giữa Nesting và Thông tin");
             Check(x.Contains("DeleteSelectedSheet_Click") && x.Contains("IsProjectDirty"), "xóa nesting theo tấm có xác nhận và trạng thái dự án chưa lưu");
             Check(x.Contains("SelectedItem=\"{Binding SelectedProjectGroup, Mode=TwoWay}\"") &&
                   x.Contains("Header=\"Tạo nhóm vật liệu…\"") && x.Contains("Click=\"RenameProjectGroup_Click\""),
@@ -1341,8 +1342,8 @@ public sealed class UiCoreRegressionTests
                   partAlignmentCode.Contains("Normalize(alignment)", StringComparison.Ordinal) &&
                   mainWindowCode.Contains("PartColumnAlignment_Click", StringComparison.Ordinal),
                 "không tự đo cột; menu căn tiêu đề/nội dung chỉ có trái/giữa và lưu thiết lập");
-            Check(desktopProject.Contains("<Version>1.0.52</Version>", StringComparison.Ordinal) &&
-                  desktopProject.Contains("<ReleaseDate>19/12/2026</ReleaseDate>", StringComparison.Ordinal),
+            Check(desktopProject.Contains("<Version>1.0.56</Version>", StringComparison.Ordinal) &&
+                  desktopProject.Contains("<ReleaseDate>23/12/2026</ReleaseDate>", StringComparison.Ordinal),
                 "tăng phiên bản và cập nhật ngày phát hành");
             var presetColumns = presetsGrid.Descendants(wpf + "DataGridTextColumn").ToArray();
             Check((string?)presetsGrid.Attribute("SelectionMode") == "Extended" &&

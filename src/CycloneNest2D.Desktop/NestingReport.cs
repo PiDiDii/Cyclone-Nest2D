@@ -164,13 +164,13 @@ internal static class NestingReportPagePlan
 {
     public static IReadOnlyList<ReportPage> SelectPages(IReadOnlyList<ReportPage> pages,
         ReportPageSelection selection, int fromPage, int toPage) =>
-        pages.Where((_, index) => selection switch
+        selection switch
         {
-            ReportPageSelection.AllPages => true,
-            ReportPageSelection.OddPages => index % 2 == 0,
-            ReportPageSelection.PageRange => index + 1 >= fromPage && index + 1 <= toPage,
-            _ => false
-        }).ToList();
+            ReportPageSelection.AllPages => pages,
+            ReportPageSelection.OddPages => pages.Where(page => page.Number % 2 == 1).ToArray(),
+            ReportPageSelection.PageRange => ReportPagination.SelectRange(pages, fromPage, toPage),
+            _ => []
+        };
 
     public const double DipPerPoint = 96d / 72;
 

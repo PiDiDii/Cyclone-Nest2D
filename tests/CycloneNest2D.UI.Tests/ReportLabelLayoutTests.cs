@@ -60,9 +60,46 @@ public sealed class ReportLabelLayoutTests
     }
 
     [Fact]
+    public void SmallPartKeepsAllThreeCodeSegmentsBeforeUsingId()
+    {
+        const string code = "DB-PUM-T19";
+        var label = Assert.IsType<ReportLabel>(Place(14.8, 18.7, code));
+        Assert.Equal(code, label.Text);
+        Assert.Equal(new[] { "DB-", "PUM-", "T19" }, label.Lines);
+        Assert.Equal(0, label.Angle);
+        Assert.True(label.Width <= 14.8 && label.Height <= 18.7);
+        Assert.True(label.Height >= label.FontSize + 2 * label.LineSpacing);
+    }
+
+    [Theory]
+    [InlineData("DB-X3-CAN-T19", 17, 19.8)]
+    [InlineData("DB-X3-CAN-T19", 14.8, 18.7)]
+    [InlineData("LV5.1_T52", 18, 13)]
+    [InlineData("APF5.1 T47", 13, 20)]
+    [InlineData("APF5.1 T47", 18, 12)]
+    public void CompactLayoutPreservesEveryCharacterAndFitsTheBackground(string code, double width, double height)
+    {
+        var label = Assert.IsType<ReportLabel>(ReportLabelLayout.FindInline(width, height, code, "19", true,
+            0, (text, size) => text.Length * size * .56, null));
+        Assert.Equal(code, label.Text);
+        Assert.NotNull(label.Lines);
+        Assert.Equal(code, string.Concat(label.Lines));
+        Assert.True(label.Width <= (label.Angle == 0 ? width : height));
+        Assert.True(label.Height <= (label.Angle == 0 ? height : width));
+    }
+
+    [Fact]
+    public void WrappedNameDoesNotBridgeADeepCutout()
+    {
+        var label = Assert.IsType<ReportLabel>(Place(15, 19, "DB-PUM-T19", contains: (x, y) => y <= 8));
+        Assert.Equal("63", label.Text);
+        Assert.Null(label.Lines);
+    }
+
+    [Fact]
     public void CompactIdComesBeforeAnyLeader()
     {
-        Assert.Equal("63", Place(18, 12)?.Text);
+        Assert.Equal("63", Place(10, 9)?.Text);
         var narrow = Assert.IsType<ReportLabel>(Place(4, 35));
         Assert.Equal("63", narrow.Text);
         Assert.Equal(-90, narrow.Angle);

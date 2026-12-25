@@ -153,7 +153,14 @@ internal static class ReportSheetDiagram
         var saved = label.Angle == 0 ? null : d.Graphics.Save();
         if (saved != null) d.Graphics.RotateAtTransform(label.Angle, new XPoint(x, y));
         d.Graphics.DrawRoundedRectangle(XBrushes.White, area.X, area.Y, area.Width, area.Height, diameter, diameter);
-        d.Text(label.Text, x, y, label.FontSize, area.Width, true, Navy, XStringAlignment.Center);
+        if (label.Lines is { } lines)
+        {
+            double top = y - (lines.Length - 1) * label.LineSpacing / 2;
+            for (int i = 0; i < lines.Length; i++)
+                d.Text(lines[i], x, top + i * label.LineSpacing, label.FontSize, area.Width, true, Navy, XStringAlignment.Center);
+        }
+        else
+            d.Text(label.Text, x, y, label.FontSize, area.Width, true, Navy, XStringAlignment.Center);
         if (saved != null) d.Graphics.Restore(saved);
 
         if (d.Selection == null) return;

@@ -145,7 +145,7 @@ public partial class MainWindow : Window
 
     private void SyncRail()
     {
-        var rail = new[] { NavFile, NavPart, NavSheets, NavNesting, NavInfo };
+        var rail = new[] { NavFile, NavPart, NavSheets, NavNesting, NavCam, NavInfo };
         int i = MainTabs.SelectedIndex;
         if (i >= 0 && i < rail.Length && rail[i].IsChecked != true) rail[i].IsChecked = true;
     }
@@ -155,6 +155,8 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(e.OriginalSource, MainTabs)) return;
         SyncRail();
     }
+
+    private void Cam_ReturnToNesting(object? sender, EventArgs e) => MainTabs.SelectedItem = NestingTab;
 
     private void RailNav_Checked(object sender, RoutedEventArgs e)
     {
@@ -547,6 +549,7 @@ public partial class MainWindow : Window
         {
             var c = VisualTreeHelper.GetChild(root, i);
             if (c is SheetThumbnailView t) t.InvalidateVisual();
+            else if (c is CamPage cam) cam.UpdatePalette();
             else if (c is PartPreviewView p) p.InvalidateVisual();
             InvalidateThumbnails(c);
         }
@@ -582,7 +585,8 @@ public partial class MainWindow : Window
             "Ctrl+N — dự án mới\n" +
             "Ctrl+O — mở dự án\n" +
             "Ctrl+S — xác nhận lưu dự án\n" +
-            "Ctrl+Z / Ctrl+Y — hoàn tác / làm lại chỉnh sửa Nesting\n" +
+            "Ctrl+Z / Ctrl+Y — hoàn tác / làm lại trong Nesting hoặc Gia công\n" +
+            "Esc — hủy đặt điểm đầu trong Gia công\n" +
             "Ctrl+D — thêm DXF/DWG\n" +
             "F5 — nesting các dòng đã chọn\n" +
             "R — xoay chi tiết\n" +
@@ -1509,6 +1513,11 @@ public partial class MainWindow : Window
     private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (_importingDrawing) { e.Handled = true; return; }
+        if (CamTab.IsSelected && _vm.IsIdle && !ShortcutOverlayPopup.IsOpen && Machining.HandleShortcut(e))
+        {
+            e.Handled = true;
+            return;
+        }
         if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
         {
             if (e.Key == System.Windows.Input.Key.S)

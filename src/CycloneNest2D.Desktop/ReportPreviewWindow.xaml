@@ -42,7 +42,7 @@
                     <ComboBox x:Name="OrientationBox" Width="106" SelectedValuePath="Tag"
                               ToolTip="Hướng giấy" AutomationProperties.Name="Hướng giấy"/>
                     <ComboBox x:Name="PartLabelBox" Width="128" Margin="8,0,14,0" SelectedValuePath="Tag"
-                              ToolTip="Nhãn trên sơ đồ cắt" AutomationProperties.Name="Nhãn chi tiết"/>
+                              ToolTip="Tên ưu tiên hiển thị đầy đủ mã chi tiết. Khi không đủ chỗ, sơ đồ dùng ID." AutomationProperties.Name="Nhãn chi tiết"/>
                     <Border Background="{DynamicResource BgBrush}" CornerRadius="8" Padding="2">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="OnePage" Style="{DynamicResource NavButton}" Height="32" Content="1 tấm / trang"/>
@@ -147,7 +147,7 @@
                 Background="{DynamicResource SurfaceBrush}" Padding="14,6">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <Button Content="In báo cáo…" ToolTip="In và thiết lập máy in" Padding="12,5" FontSize="12" Click="PrintReport_Click"/>
+                    <Button Content="In báo cáo…" ToolTip="In tất cả, trang hiện tại hoặc khoảng trang theo bản xem trước" Padding="12,5" FontSize="12" Click="PrintReport_Click"/>
                     <Button Content="Đóng" IsCancel="True" Padding="12,5" FontSize="12" Margin="0"/>
                 </StackPanel>
                 <Path Style="{DynamicResource Ico}" Data="{DynamicResource IcSelect}" Width="14" Height="14" Margin="0,0,8,0"/>

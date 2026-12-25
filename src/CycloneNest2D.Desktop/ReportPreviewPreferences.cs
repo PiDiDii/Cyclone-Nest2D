@@ -12,7 +12,7 @@ internal sealed class ReportPreviewPreferences
 
     public NestingPageOrientation Orientation { get; set; } = NestingPageOrientation.Landscape;
     public NestingPageLayout Layout { get; set; } = NestingPageLayout.OnePerPage;
-    public PartLabelMode PartLabel { get; set; } = PartLabelMode.IdNumber;
+    public PartLabelMode PartLabel { get; set; } = PartLabelMode.PartName;
     public ReportZoomMode ZoomMode { get; set; } = ReportZoomMode.Page;
     public double ZoomPercent { get; set; } = 100;
     public ReportPageSelection PageSelection { get; set; } = ReportPageSelection.AllPages;

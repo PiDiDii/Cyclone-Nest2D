@@ -11,6 +11,38 @@ public sealed class ReportPaginationTests
         new(count, new SheetDefinition(width, height, 5, 3));
 
     [Fact]
+    public void CurrentPageCanBeAContinuationWithItsOriginalFooter()
+    {
+        var pages = ReportPagination.Build([Sheet(200), Sheet(1)], landscape: true, twoPerPage: true);
+        var current = Assert.Single(ReportPagination.SelectRange(pages, 2, 2));
+        Assert.Same(pages[1], current);
+        Assert.Equal(2, current.Number);
+        Assert.Equal(pages.Count, current.PageCount);
+        Assert.Equal(1, Assert.Single(current.Reports).PartPageIndex);
+    }
+
+    [Fact]
+    public void InclusivePrintRangeUsesPreviewPagesRatherThanSheetNumbers()
+    {
+        var pages = ReportPagination.Build(Enumerable.Repeat(Sheet(3), 8).ToArray(), landscape: true, twoPerPage: true);
+        var selected = ReportPagination.SelectRange(pages, 2, 3);
+        Assert.Equal(new[] { 2, 3 }, selected.Select(page => page.Number));
+        Assert.Equal(new[] { 2, 3, 4, 5 }, selected.SelectMany(page => page.Reports).Select(slice => slice.SheetIndex));
+        Assert.Equal(pages, ReportPagination.SelectRange(pages, 1, 4));
+        Assert.Same(pages[^1], Assert.Single(ReportPagination.SelectRange(pages, 4, 4)));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(2, 1)]
+    [InlineData(1, 3)]
+    public void InvalidPrintRangeDoesNotFallBackToPrintingAll(int from, int to)
+    {
+        var pages = ReportPagination.Build([Sheet(1), Sheet(1)], landscape: false, twoPerPage: false);
+        Assert.Throws<ArgumentException>(() => ReportPagination.SelectRange(pages, from, to));
+    }
+
+    [Fact]
     public void ZoomReusesThePageUntilAHoleCrossesTheVisibilityThreshold()
     {
         var screen = new ReportPreviewDetail(1.5);

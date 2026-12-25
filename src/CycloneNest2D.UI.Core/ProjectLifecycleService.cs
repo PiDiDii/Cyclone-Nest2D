@@ -266,11 +266,12 @@ public sealed class ProjectLifecycleService
     }
 
     public void SaveActiveWorkspace(ProjectGroupItem? group, NestSettings settings, IEnumerable<PartItem> parts, NestResult? result,
-        SheetDefinition? resultSheet, bool isStale, bool isEdited, TimeSpan lastNestDuration, DateTime? lastNestAt)
+        SheetDefinition? resultSheet, bool isStale, bool isEdited, TimeSpan lastNestDuration, DateTime? lastNestAt,
+        IReadOnlyList<CamPlan>? camPlans = null)
     {
         if (group == null || string.IsNullOrWhiteSpace(group.Path)) return;
         ProjectStore.SaveWorkspace(group.Path, settings, parts, result, resultSheet, isStale, isEdited,
-            lastNestDuration, lastNestAt, group.Metrics?.TotalSeconds);
+            lastNestDuration, lastNestAt, group.Metrics?.TotalSeconds, camPlans);
     }
 
     public string BuildChildProjectPath(string projectPath, string groupId)

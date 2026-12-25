@@ -2,9 +2,13 @@
 
 Dùng checklist này cho từng ứng viên phát hành Windows x64. Gắn kết quả với commit, phiên bản, hash gói và máy đã kiểm tra.
 
-## Ứng viên hiện tại 1.0.52 · 19/12/2026
+## Ứng viên hiện tại 1.0.56 · 23/12/2026
 
-Phiên bản Desktop **1.0.52**, schema dự án **9**. Bản này siết kiểm tra khe hở và dồn chi tiết sau khi xếp. Đo lại biên cắt DXF với khe 5 mm, lề 30 mm trên tấm 3000 × 1219 mm. Chưa đóng gói MSI hoặc nghiệm thu trên CAD/CAM đích.
+Phiên bản Desktop **1.0.56**, schema dự án **11**. Bản này thêm xuất NCEX trực tiếp từ Gia công để kiểm tra ngoại tuyến trong Bodor Thinker 3.0. Tệp để trống thông số công nghệ máy. Không dùng để chạy máy cắt. Giữ thay đổi ưu tiên tên chi tiết và in theo trang xem trước. Kiểm tra nhãn nhiều dòng trên chi tiết nhỏ, in trang hiện tại, một trang chỉ định và khoảng trang ở cả hai bố cục. Chưa đóng gói MSI hoặc nghiệm thu sản xuất.
+
+- [ ] Mở bản sao dự án v9 và v10, chọn mẫu nhiều tấm, chỉnh đường và kiểm tra lưu/mở v11, đổi nhóm, đổi bố trí và hoàn tác.
+- [ ] Đối chiếu biên, lỗ, khắc, điểm đầu và chiều trên mẫu xoay/lật ở nhiều mức DPI. Xác nhận chỉnh CAM giữ nguyên đầu ra DXF/PDF và chỉ xuất NCEX khi người dùng chọn lệnh, đích lưu và xác nhận.
+- [ ] Kiểm tra kéo M-Joint, râu cung và râu thẳng trên lỗ, cạnh ghép một phần, xung đột bù mạch và thao tác hàng loạt. Đối chiếu chiều dài, vị trí đi qua các khe giữ phôi và số đường khi tua mô phỏng.
 
 - [ ] Publish self-contained Windows x64 và kiểm tra metadata, bảng MSI, payload/cabinet, đường dẫn cài mặc định bằng Windows Installer.
 - [ ] Kiểm tra tiêu đề hai dòng trên hàng hẹp, tiêu đề giao nhiều hàng, đầu hở thực và nét cắt trùng. Đối chiếu số vòng kín, lớp khắc và kích thước trong CAD sau tách.
@@ -40,6 +44,15 @@ Ngày 26/11/2026, bản làm việc chứa sửa lỗi di chuyển bằng phím 
 - [ ] Mở DXF xuất bằng CAM đích. Xác nhận đường Cut thực hiện thao tác cắt, đường Attach đi vào Mark để khắc, lớp Not Cut bị bỏ qua. Thử tên layer tùy chỉnh và kiểm tra cả đường khắc nằm trên chi tiết xoay/lật.
 - [ ] Mở PDF và đối chiếu biên Cut, khung tấm, nhãn, khổ và danh mục. Chọn phạm vi có tấm sửa để kiểm tra hộp xác nhận. Đối chiếu rằng Mark vắng mặt trong PDF.
 - [ ] Nếu bật xóa cạnh chung hoặc block, xác minh cách công cụ CAM xử lý từng tùy chọn. Ghi dung sai và kết quả nghiệm thu với bộ bản vẽ đại diện.
+
+### NCEX cho Bodor Thinker 3.0 · chỉ kiểm tra ngoại tuyến
+
+Mẫu 12 chi tiết đã mở, lưu lại và mở lại trong Thinker 3.0. Hình học và chuyển động theo mã CAD trùng khi đối chiếu. Thứ tự giữa các nhóm thay đổi khi lưu, cần kiểm tra trước khi sử dụng. Xem [biên bản](artifacts/cam-qa/KET-QUA-BODOR-3.0.md).
+
+- [ ] Chọn một mẫu có nhiều tấm. Kiểm tra tên tệp, số lượng, vật liệu, độ dày, khổ tấm, cảnh báo ngoại tuyến và hộp ghi đè. Hủy lưu, từ chối ghi đè và thử lỗi ghi để xác nhận tệp cũ còn nguyên.
+- [ ] Thử nguồn đã đổi, đường vượt khổ, chữ khắc chưa chuyển thành nét, cạnh trùng chưa ghép và bù mạch khác 0. Xác nhận ứng dụng chặn xuất và báo nguyên nhân.
+- [ ] Lưu bản xuất gốc và ghi phiên bản Thinker. Mở tệp bằng trình soạn thảo ngoại tuyến, đối chiếu gốc, hướng trục, kích thước, số chi tiết, lỗ, lớp Cut/Mark và thứ tự với bản mô phỏng. Không gửi tệp tới bộ điều khiển.
+- [ ] Dùng **Save As** lưu sang tệp khác rồi mở lại. So sánh đường CAD và chuyển động CNC, gồm cung, râu vào và ra, vị trí và bề rộng M-Joint, cạnh chung một phần và số lượt qua đoạn chung. Ghi lại mọi sai lệch, kể cả thay đổi tham số mặc định sau khi lưu.
 
 ## 3. Nghiệm thu Windows và đóng gói
 

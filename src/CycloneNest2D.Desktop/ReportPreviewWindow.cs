@@ -2,13 +2,10 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using System.Printing;
 using Microsoft.Win32;
 using CycloneNest2D.UI;
 
@@ -47,8 +44,8 @@ internal sealed partial class ReportPreviewWindow : Window
         OrientationBox.Items.Add(new ComboBoxItem { Content = "A4 ngang", Tag = NestingPageOrientation.Landscape });
         OrientationBox.Items.Add(new ComboBoxItem { Content = "A4 dọc", Tag = NestingPageOrientation.Portrait });
         OrientationBox.SelectedValue = _preferences.Orientation;
-        PartLabelBox.Items.Add(new ComboBoxItem { Content = "ID", Tag = PartLabelMode.IdNumber });
         PartLabelBox.Items.Add(new ComboBoxItem { Content = "Tên", Tag = PartLabelMode.PartName });
+        PartLabelBox.Items.Add(new ComboBoxItem { Content = "ID", Tag = PartLabelMode.IdNumber });
         PartLabelBox.Items.Add(new ComboBoxItem { Content = "Không nhãn", Tag = PartLabelMode.None });
         PartLabelBox.SelectedValue = _preferences.PartLabel;
         OnePage.IsChecked = _preferences.Layout == NestingPageLayout.OnePerPage;
@@ -341,43 +338,14 @@ internal sealed partial class ReportPreviewWindow : Window
     {
         try
         {
-            var dialog = new PrintDialog();
-            dialog.PrintTicket ??= new PrintTicket();
-            dialog.PrintTicket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4);
-            dialog.PrintTicket.PageOrientation = _preferences.Orientation == NestingPageOrientation.Landscape
-                ? System.Printing.PageOrientation.Landscape : System.Printing.PageOrientation.Portrait;
+            if (Thumbnails.SelectedItem is not Thumbnail current) return;
+            var job = new ReportPrintJob(_pages, current.Page.Number, _preferences.Orientation, _preferences.PartLabel);
+            var dialog = job.CreateDialog();
             if (dialog.ShowDialog() != true) return;
 
-            if (dialog.PrintTicket?.PageOrientation == System.Printing.PageOrientation.Portrait)
-                OrientationBox.SelectedValue = NestingPageOrientation.Portrait;
-            else if (dialog.PrintTicket?.PageOrientation == System.Printing.PageOrientation.Landscape)
-                OrientationBox.SelectedValue = NestingPageOrientation.Landscape;
-            if (!ConfirmOutput(_pages, "In báo cáo", "In tiếp")) return;
-
-            var document = new FixedDocument();
-            double printableWidth = dialog.PrintableAreaWidth;
-            double printableHeight = dialog.PrintableAreaHeight;
-            if (!(printableWidth > 0 && printableHeight > 0))
-            {
-                printableWidth = PageWidth;
-                printableHeight = PageHeight;
-            }
-            foreach (var page in _pages)
-            {
-                var fixedPage = new FixedPage { Width = printableWidth, Height = printableHeight, Background = Brushes.White };
-                var view = new Viewbox
-                {
-                    Width = printableWidth, Height = printableHeight, Stretch = Stretch.Uniform,
-                    Child = ReportPageRenderer.CreatePreview(_report, page, _preferences.Orientation, _preferences.PartLabel)
-                };
-                fixedPage.Children.Add(view);
-                fixedPage.Measure(new Size(printableWidth, printableHeight));
-                fixedPage.Arrange(new Rect(0, 0, printableWidth, printableHeight));
-                fixedPage.UpdateLayout();
-                var content = new PageContent();
-                ((IAddChild)content).AddChild(fixedPage);
-                document.Pages.Add(content);
-            }
+            var pages = job.SelectPages(dialog);
+            if (!ConfirmOutput(pages, "In báo cáo", "In tiếp")) return;
+            var document = job.CreateDocument(_report, pages, new Size(dialog.PrintableAreaWidth, dialog.PrintableAreaHeight));
             dialog.PrintDocument(document.DocumentPaginator, "Cyclone Nest2D - Báo cáo nesting theo tấm");
         }
         catch (Exception ex)

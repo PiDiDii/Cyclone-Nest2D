@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CycloneNest2D.Core;
 
 namespace CycloneNest2D.UI;
@@ -9,7 +10,7 @@ public static class ProjectStore
     public const string Extension = ".nest2d";
     public const string ProjectKind = "CycloneNest2D.Project";
     public const string GroupKind = "CycloneNest2D.Group";
-    public const int CurrentFormatVersion = 9;
+    public const int CurrentFormatVersion = 12;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     public sealed class PartDto
@@ -53,6 +54,10 @@ public static class ProjectStore
         public List<GroupReferenceDto> Groups { get; set; } = new();
         public NestResultDto? Result { get; set; }
         public SheetDefinitionDto? ResultSheet { get; set; }
+        // Preserve optional CAM data when copying or rescanning inactive groups.
+        // Parse it separately so a bad edit never prevents loading the nesting result.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public JsonElement CamPlans { get; set; }
         public bool IsStale { get; set; }
         public bool IsEdited { get; set; }
         public double? TotalNestSeconds { get; set; }
@@ -65,6 +70,7 @@ public static class ProjectStore
         public List<PartItem> Parts { get; init; } = new();
         public NestResult? Result { get; init; }
         public SheetDefinition? ResultSheet { get; init; }
+        public IReadOnlyList<CamPlan> CamPlans { get; init; } = [];
         public bool IsStale { get; init; }
         public bool IsEdited { get; init; }
         public double TotalNestSeconds { get; init; }
@@ -123,7 +129,8 @@ public static class ProjectStore
 
     public static void SaveWorkspace(string path, NestSettings settings, IEnumerable<PartItem> parts,
         NestResult? result, SheetDefinition? resultSheet, bool isStale, bool isEdited,
-        TimeSpan lastNestDuration, DateTime? lastNestAt, double? totalSeconds = null)
+        TimeSpan lastNestDuration, DateTime? lastNestAt, double? totalSeconds = null,
+        IReadOnlyList<CamPlan>? camPlans = null)
     {
         string dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
         var dto = new ProjectDto { Kind = GroupKind, Version = CurrentFormatVersion, Settings = settings.ToJson() };
@@ -163,6 +170,7 @@ public static class ProjectStore
         }
 
         dto.Result = result == null ? null : ToDto(result);
+        dto.CamPlans = CamPlanStorage.Write(camPlans);
         if (resultSheet != null)
             dto.ResultSheet = new SheetDefinitionDto
             {
@@ -303,6 +311,7 @@ public static class ProjectStore
             Parts = items,
             Result = result,
             ResultSheet = result == null ? savedDefinition : savedDefinition ?? settings.ToSheet(),
+            CamPlans = CamPlanStorage.Read(dto.CamPlans, problems),
             IsStale = dto.IsStale || (result != null && (hasDamagedDxf || hasMissingPart)),
             IsEdited = dto.IsEdited,
             LastNestDuration = TimeSpan.FromSeconds(Math.Max(0, dto.LastNestDurationSeconds)),

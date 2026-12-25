@@ -24,6 +24,14 @@ public static class ReportPagination
     public static double SingleTop(bool landscape) => landscape ? 66 : 106;
     public static double PairTop(bool landscape, bool shared) => shared && !landscape ? 88 : 56;
 
+    /// <summary>Use inclusive, one-based preview page numbers. Keep the original footers and slices.</summary>
+    public static IReadOnlyList<ReportPage> SelectRange(IReadOnlyList<ReportPage> pages, int fromPage, int toPage)
+    {
+        if (fromPage < 1 || toPage < fromPage || toPage > pages.Count)
+            throw new ArgumentException($"Khoảng trang phải nằm trong giới hạn từ 1 đến {pages.Count} và theo thứ tự tăng dần.");
+        return pages.Skip(fromPage - 1).Take(toPage - fromPage + 1).ToArray();
+    }
+
     public static IReadOnlyList<ReportPage> Build(IReadOnlyList<ReportSheetInfo> sheets, bool landscape, bool twoPerPage)
     {
         var pages = new List<ReportSlice[]>();

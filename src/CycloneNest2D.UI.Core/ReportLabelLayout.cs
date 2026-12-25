@@ -4,7 +4,11 @@ namespace CycloneNest2D.UI;
 
 // Centre relative to the top left of the part in page points, clockwise angle in degrees.
 public readonly record struct ReportLabel(string Text, double X, double Y, double Width, double Height,
-    double FontSize, double Angle);
+    double FontSize, double Angle, string[]? Lines = null)
+{
+    internal static double Spacing(double font) => font * 1.12;
+    public double LineSpacing => Spacing(FontSize);
+}
 
 public static class ReportLabelLayout
 {
@@ -49,6 +53,15 @@ public static class ReportLabelLayout
                 foreach (double angle in angles)
                     if (angle != 0 && Fit(name, font, angle) is { } rotated) return rotated;
             }
+
+            // Keep a complete code legible on short parts. Try natural breaks before the ID.
+            for (double font = 8; font >= 4.5; font -= .5)
+            {
+                if (FitName(name, font, 0, width) is { } flat) return flat;
+                if (FitName(name, font, -90, height) is { } upright) return upright;
+                if (edgeAngle is not (0 or -90) &&
+                    FitName(name, font, edgeAngle, Math.Max(width, height)) is { } slanted) return slanted;
+            }
         }
 
         for (int font = compact ? 10 : 12; font >= 5; font--)
@@ -61,11 +74,33 @@ public static class ReportLabelLayout
         return Fit(id, 4.5, 0, tight: true) ?? Fit(id, 4.5, -90, tight: true)
             ?? (edgeAngle is not (0 or -90) ? Fit(id, 4.5, edgeAngle, tight: true) : null);
 
+        ReportLabel? FitName(string code, double font, double angle, double available)
+        {
+            const double padding = 1.2;
+            if (Math.Min(width, height) < font + padding || available <= padding) return null;
+            double limit = available - padding;
+            double fullWidth = measure(code, font);
+            if (fullWidth <= limit)
+                return Place(code, font, angle, fullWidth + padding, font + padding);
+            double spacing = ReportLabel.Spacing(font);
+            if (Math.Min(width, height) < font + spacing + padding || fullWidth > 3 * limit) return null;
+            // A dash can move to the next line when e.g. "DB-X3" fits but "DB-X3-" does not.
+            var lines = Wrap(code, font, limit, measure, false) ?? Wrap(code, font, limit, measure, true);
+            if (lines == null) return null;
+            return Place(code, font, angle, lines.Max(line => measure(line, font)) + padding,
+                font + (lines.Length - 1) * spacing + padding, lines);
+        }
+
         ReportLabel? Fit(string text, double font, double angle, bool tight = false)
         {
             double h = tight ? 3.2 : font + 1.5;
             if (Math.Min(width, height) < h) return null;
             double w = measure(text, font) + (tight ? 0 : 3);
+            return Place(text, font, angle, w, h);
+        }
+
+        ReportLabel? Place(string text, double font, double angle, double w, double h, string[]? lines = null)
+        {
             var (sin, cos) = Math.SinCos(angle * Math.PI / 180);
             double dx = (width - Math.Abs(cos) * w - Math.Abs(sin) * h) / 2;
             double dy = (height - Math.Abs(sin) * w - Math.Abs(cos) * h) / 2;
@@ -76,10 +111,32 @@ public static class ReportLabelLayout
                 double x = width / 2 + ux * Math.Max(0, dx - .25);
                 double y = height / 2 + uy * Math.Max(0, dy - .25);
                 if (contains == null || FitsMaterial(contains, x, y, w, h, cos, sin))
-                    return new ReportLabel(text, x, y, w, h, font, angle);
+                    return new ReportLabel(text, x, y, w, h, font, angle, lines);
             }
             return null;
         }
+    }
+
+    // Break only at separators, retaining every character of the original part code.
+    private static string[]? Wrap(string code, double font, double limit, Func<string, double, double> measure,
+        bool breakBeforeSeparator)
+    {
+        var lines = new List<string>(3);
+        int start = 0, lastBreak = 0;
+        for (int end = 1; end <= code.Length; end++)
+        {
+            if (end < code.Length && code[breakBeforeSeparator ? end : end - 1] is not ('-' or '_' or ' ' or '/')) continue;
+            if (measure(code[start..end], font) > limit)
+            {
+                if (lastBreak == start || lines.Count == 2) return null;
+                lines.Add(code[start..lastBreak]);
+                start = lastBreak;
+                if (measure(code[start..end], font) > limit) return null;
+            }
+            lastBreak = end;
+        }
+        lines.Add(code[start..]);
+        return lines.ToArray();
     }
 
     private static bool FitsMaterial(Func<double, double, bool> contains, double x, double y,

@@ -134,6 +134,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.SheetPresets.CollectionChanged += (_, _) => IsProjectDirty = true;
         Parts.CollectionChanged += OnPartsChanged;
         ProjectGroups.CollectionChanged += (_, _) => NotifyProjectSummary();
+        Cam.Changed += () => IsProjectDirty = true;
 
         AddDxfCommand = new AsyncRelayCommand(AddDxfDialog, () => !IsBusy, ex => Fail(ex.Message));
         AddFolderCommand = new AsyncRelayCommand(AddFolderDialog, () => !IsBusy, ex => Fail(ex.Message));
@@ -182,6 +183,28 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<PartItem> Parts => _parts;
     public ObservableCollection<SheetItem> Sheets { get; } = new();
     public ObservableCollection<NestingSheetGroup> SheetGroups { get; } = new();
+    public CamWorkspace Cam { get; } = new();
+
+    public CamEditor? OpenCam()
+    {
+        string? problem = IsStale ? "Bản xếp đã cũ. Hãy cập nhật Nesting trước khi chỉnh đường cắt." : null;
+        if (SelectedNestingPattern is { } pattern && pattern.Sheets.Any(item =>
+            _manualPlacementErrors.TryGetValue(item.Sheet, out var errors) && errors.Count > 0))
+            problem = "Mẫu có vị trí không hợp lệ. Hãy sửa các chi tiết được đánh dấu trong Nesting.";
+        return Cam.Open(SelectedNestingPattern, DefinitionFor, problem);
+    }
+
+    public IReadOnlyList<string> CheckCamPattern()
+    {
+        if (SelectedNestingPattern is not { } pattern) return ["Hãy chọn mẫu trong Nesting."];
+        if (pattern.Sheet.Placements.Count == 0) return ["Mẫu đang chọn chưa có chi tiết."];
+        var names = pattern.Sheet.Placements.Select(p => p.PartName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (GetChangedDxfSourceReason(Parts.Where(p => names.Contains(p.Name))) is { } reason) return [reason];
+        var result = new NestResult();
+        result.Sheets.Add(pattern.Sheet);
+        return ValidateResultForExport(result);
+    }
+
     public ObservableCollection<ProjectGroupItem> ProjectGroups { get; } = new();
     public ObservableCollection<string> Messages { get; } = new();
     /// <summary>Thông báo nhanh góc phải dưới cửa sổ.</summary>
@@ -2283,6 +2306,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ResetProject(ProjectGroupItem group, string? path)
     {
+        Cam.Reset();
         Parts.Clear();
         ClearResult();
         _workspaceNestSeconds = 0;
@@ -2375,6 +2399,7 @@ public sealed partial class MainViewModel : ObservableObject
             _projectGroupPatternCounts.Clear();
             if (isProjectIndex)
             {
+                Cam.Reset();
                 foreach (var group in groups!)
                     ProjectGroups.Add(group);
                 ProjectPath = fullPath;
@@ -2469,7 +2494,8 @@ public sealed partial class MainViewModel : ObservableObject
                 active.PartCount = Parts.Count;
                 active.SheetCount = Result?.Sheets.Count ?? 0;
                 _projectLifecycleService.SaveActiveWorkspace(active, Settings, Parts, Result, _resultSheet,
-                    IsStale, IsEdited, LastNestDuration, LastNestAt);
+                    IsStale, IsEdited, LastNestDuration, LastNestAt,
+                    Cam.ForSave(SheetGroups.SelectMany(group => group.Patterns), DefinitionFor));
             }
             _projectLifecycleService.SaveProjectIndex(fullPath, groups);
             for (int i = 0; i < groups.Count; i++)
@@ -2625,6 +2651,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RestoreWorkspace(ProjectStore.WorkspaceSnapshot snapshot, List<string> problems)
     {
+        Cam.Reset(snapshot.CamPlans);
         Parts.Clear();
         ClearResult();
         _parts.AppendBatch(snapshot.Parts);

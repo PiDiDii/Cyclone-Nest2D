@@ -1,15 +1,15 @@
 # Kiến trúc Cyclone Nest2D
 
-Phiên bản Desktop hiện tại là **1.0.52** (19/12/2026), schema dự án **9**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
+Phiên bản Desktop hiện tại là **1.0.56** (23/12/2026), schema dự án **12**. Ứng dụng dùng .NET 10. Desktop nhắm `net10.0-windows` và WPF. Core và UI Core độc lập với WPF. [README](README.md) dành cho cài đặt và thao tác. [Sơ đồ workflow](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html) minh họa luồng người dùng, dữ liệu và các lớp xử lý.
 
 ## Cấu trúc dự án
 
 | Thư mục | Trách nhiệm | Điểm vào chính |
 | --- | --- | --- |
-| `src/CycloneNest2D.Core` | Đọc DXF, hình học, thuật toán xếp, kiểm tra và ghi DXF | `DxfReader`, `ShapeOps`, `NestEngine`, `RasterNester`, `Validator`, `DxfExportWriter` |
-| `src/CycloneNest2D.UI.Core` | Điều phối nghiệp vụ, dữ liệu dự án, thiết lập, trạng thái bản xếp và preview scene | `MainViewModel`, `PartItem`, `NestingOrchestrator`, `ManualPlacementService`, `ProjectStore`, `ExportCoordinator` |
-| `src/CycloneNest2D.Desktop` | Khởi động WPF, XAML, vẽ preview, thao tác chuột/phím, hộp thoại, báo cáo PDFsharp | `App`, `MainWindow`, `SheetView`, `WpfDialogService`, `DxfExportDialog`, `NestingReportBuilder`, `PdfReportWriter` |
-| `tests/CycloneNest2D.Tests` | Hồi quy DXF, hình học, nesting, validation và DXF xuất | xUnit |
+| `src/CycloneNest2D.Core` | Đọc DXF, hình học, thuật toán xếp, kiểm tra và ghi DXF, NCEX | `DxfReader`, `ShapeOps`, `NestEngine`, `RasterNester`, `Validator`, `DxfExportWriter`, `NcexDrawing`, `NcexPackage` |
+| `src/CycloneNest2D.UI.Core` | Điều phối nghiệp vụ, dữ liệu dự án, thiết lập, trạng thái bản xếp, xem trước và kế hoạch gia công | `MainViewModel`, `PartItem`, `NestingOrchestrator`, `ManualPlacementService`, `ProjectStore`, `ExportCoordinator`, `CamEditor`, `NcexExportService` |
+| `src/CycloneNest2D.Desktop` | Khởi động WPF, XAML, vẽ preview, thao tác chuột/phím, hộp thoại, báo cáo PDFsharp | `App`, `MainWindow`, `SheetView`, `CamPage`, `WpfDialogService`, `DxfExportDialog`, `NestingReportBuilder`, `PdfReportWriter` |
+| `tests/CycloneNest2D.Tests` | Hồi quy DXF, hình học, nesting, validation và đầu ra DXF, NCEX | xUnit |
 | `tests/CycloneNest2D.UI.Tests` | Hồi quy nghiệp vụ, migration, cấu hình, preview scene và kiểm tra tĩnh XAML | xUnit, `Category=EndToEnd` và `Domain=XamlRegression` |
 | `tests/CycloneNest2D.Performance` | Đo hiệu năng và chất lượng nesting trên dữ liệu tổng hợp hoặc DXF | Console benchmark, JSON/CSV |
 | `installer` | Đóng gói ứng dụng tự chứa runtime thành một MSI Windows x64 | `Build-Msi.ps1`, `Database.ps1`, `Product.ps1`, `Dialogs.ps1`, `Test-Msi.ps1` |
@@ -26,6 +26,7 @@ Giao diện WPF dùng tài nguyên chung trong `Themes/DesignSystem.xaml`. `Desi
 4. `NestingOrchestrator` nhóm công việc theo vật liệu/độ dày; `NestingService` chạy trên tác vụ nền, báo tiến độ và hỗ trợ hủy. `NestEngine`/`RasterNester` tìm vị trí rồi `Validator.Check` xác minh trước khi trả kết quả.
 5. Desktop trình bày tấm đã xếp, phần chưa xếp và cảnh báo. Các thao tác chỉnh tay được kiểm tra lại. Khi lưu, `ProjectStore` ghi workspace rồi cập nhật chỉ mục dự án.
 6. Xuất DXF/PDF xác minh nguồn và placement trước khi ghi file. DXF xuất theo layer gia công Cut/Mark; PDF dùng kết quả Cut. Hai nhánh đầu ra không thay thế tệp DXF nguồn hoặc dữ liệu workspace.
+7. Trong Gia công, người dùng kiểm tra và xuất trực tiếp mẫu đang chỉnh sang NCEX để đối chiếu ngoại tuyến trong Bodor Thinker 3.0. Lệnh xuất giữ nguyên dữ liệu dự án và trạng thái cần lưu.
 
 Sơ đồ tương ứng: [workflow-cyclone-nest2d.html](.archify/workflow-cyclone-nest2d-20261208-112556/workflow-cyclone-nest2d.html).
 
@@ -88,10 +89,28 @@ Khi xóa dòng hoặc đổi thuộc tính đã ảnh hưởng đến bản xế
 
 Mỗi tấm giữ lề và khe hở lúc tạo. Preview, chỉnh vị trí, xác minh trước xuất và số liệu PDF dùng thông số của tấm tương ứng. Lượt xếp tiếp theo dùng thiết lập hiện tại cho các tấm mới. Khi thêm tấm thủ công, `NestingOrchestrator` lọc danh mục theo vật liệu, độ dày, kích thước và khả năng xoay của những chi tiết còn cần xếp.
 
+### Gia công theo mẫu tấm
+
+`CamPage` dùng chung `SelectedNestingPattern` với Nesting. `CamWorkspace` chỉ dựng đường khi mở mẫu, dựa trên tấm đại diện. `CamGeometry` lấy các vòng thật từ `PlacementOutline`, xác định lỗ theo số vòng bao quanh và đặt nét Mark cùng phép biến đổi với Cut. Biên lỗi hoặc hở được báo về trang Gia công. `CamCanvas` hiển thị và bắt điểm trên cùng đường đa đoạn tính bằng mm. Đường xem trước này chưa phải đầu vào đã kiểm chứng cho máy.
+
+`CamEditor` lưu vị trí theo tỷ lệ chiều dài đường gốc, bề rộng điểm giữ, râu vào và ra, cờ đảo và thứ tự trong từng nhóm. Các thay đổi nhiều đường được kiểm tra cùng nhau trước khi ghi. Lịch sử tối đa 30 thao tác riêng của mẫu, độc lập với lịch sử Nesting. Chỉnh đường đặt cờ dự án cần lưu, giữ nguyên placement, `SheetResult.IsModified` và luồng DXF/PDF.
+
+`CamTechnology` phân bố M-Joint theo khoảng cách dọc đường, tính râu theo hướng và phía phế liệu, kiểm tra giao với biên, nét khắc và mép tấm. `CamRouting.FindEdges` chỉ ghép các đoạn thẳng trùng nhau, kể cả một phần, của hai biên ngoài có vật liệu ở hai phía đối diện. Đoạn thuộc đường đi trước. Khi đổi thứ tự, `CamRouting.Build` tính lại các khoảng cắt, giữ phôi, bỏ qua và chạy không. Giá trị bù mạch khác 0 khóa ghép cạnh, chưa dịch biên.
+
+`CamOrderConstraints` dùng cây hộp bao để tìm quan hệ bao, liên kết các điều kiện trước sau của những biên chung. `CamOptimizer` xếp đường gần nhất còn hợp lệ, sau đó chế độ nâng cao thử 2-opt, chuyển vị trí và các điểm đầu, chiều đi. Bộ tối ưu giữ các khóa, M-Joint và thông số râu. Chiều dài và số lượt đục dự kiến lấy từ `CamRouting.Build`. Kết quả được kiểm tra lại trước khi áp dụng vào lịch sử chỉnh sửa. Tác vụ chạy nền và hỗ trợ hủy. Ngân sách tìm kiếm là 2 giây cho chế độ nhanh, 8 giây cho chế độ nâng cao và 16 giây cho tìm kiếm mở rộng, chưa gồm dựng ràng buộc và kiểm tra kết quả. Tìm kiếm mở rộng dùng Simulated Annealing với các phép đổi chỗ, đảo đoạn và chuyển vị trí.
+
+`CamOrderPlanner` lập thứ tự theo hướng chọn trong `CamOrderPanel`, giữ quan hệ bao, khóa vị trí và giới hạn lượt đục. Xem trước dùng đường của mẫu đang mở. `CamWorkspace.OrderBatch` chuẩn bị từng bố trí, kiểm tra tất cả trước khi ghi và giữ dữ liệu hoàn tác theo đợt trong phiên. Chỉnh sửa CAM tiếp theo làm hết hiệu lực hoàn tác cả đợt.
+
+`CamLearning` khớp hồi quy tuyến tính có điều chuẩn từ thời gian người vận hành nhập, dùng chiều dài chạy không, chiều dài cắt và số lượt đục. Dữ liệu được nhóm theo máy, vật liệu, độ dày và dấu vân tay NCEX cùng ánh xạ lớp. Kiểm chứng theo nhóm bố trí để các lần chạy cùng bố trí không nằm ở cả tập huấn luyện và kiểm chứng. Chỉ gợi ý khi đủ dữ liệu, sai số kiểm chứng tốt hơn mức trung bình và ứng viên nằm trong miền dữ liệu. `CamLearningStore` ghi tệp cục bộ có khóa và thay thế nguyên tử. Chưa có mô hình nhiệt hoặc kết nối tự động tới máy cắt.
+
+`CamSimulation` tra cứu theo tổng chiều dài tích lũy, dùng chung các đoạn chạy với `CamCanvas`. Bước phát gom các đoạn liên tiếp cùng đường và cùng thao tác. Vị trí xem không ghi vào dự án. `CamTools` lưu cấu hình nhập liệu theo công cụ, vật liệu, độ dày và loại biên trong `%APPDATA%\Nesting2D\cam-profiles.json` khi người dùng yêu cầu.
+
+`CamPlans` lưu trong nhóm dự án. Mã bố trí phụ thuộc khổ, vật liệu, độ dày, lề, khe hở, vị trí, hướng và hình học Cut/Mark có thứ tự. Số thứ tự mẫu và số bản sao không tham gia mã. Khi mở, danh sách mã đường và nhóm phải khớp đầy đủ. Bố trí đã đổi không nhận chỉnh sửa cũ. Hoàn tác Nesting khôi phục đúng bố trí có thể dùng lại chỉnh sửa trong phiên. Khi lưu chỉ ghi kế hoạch của các bố trí còn tồn tại. Dữ liệu CAM hỏng được bỏ qua kèm cảnh báo.
+
 ## Dự án, cấu hình và dữ liệu trên máy
 
 - File `.nest2d` cấp dự án là chỉ mục JSON giữ ID, tên, đường dẫn tương đối và số liệu tóm tắt của các nhóm. Thư mục `<tên dự án>.data` giữ workspace độc lập. DXF nguồn vẫn là file ngoài.
-- Workspace giữ danh sách chi tiết, thiết lập, kết quả, thông tin lần nesting và cờ theo tấm. Schema **8** thêm tỷ lệ kích thước phụ của mẫu hình thang và vành khuyên. Schema **9** lưu mức ưu tiên 1–5, với giá trị 3 cho dữ liệu cũ. `ProjectFormatMigrator` đọc schema 1–9. Khi đọc file cũ, các tấm dùng lề và khe hở của bản xếp đã lưu và trạng thái cũ được xác định lại từ dữ liệu chi tiết. Danh sách layer bật ở file đời cũ được hiểu là Cut. Cờ chỉnh sửa cấp workspace ở các phiên bản cũ được áp dụng cho tất cả tấm hiện có khi di chuyển dữ liệu.
+- Workspace giữ danh sách chi tiết, thiết lập, kết quả, thông tin lần nesting và cờ theo tấm. Schema **8** thêm tỷ lệ kích thước phụ của mẫu hình thang và vành khuyên. Schema **9** lưu mức ưu tiên 1–5, với giá trị 3 cho dữ liệu cũ. Schema **10** thêm kế hoạch gia công tùy chọn. Schema **11** bổ sung M-Joint, râu cắt, mã đoạn ghép và giá trị bù mạch để kiểm tra. Schema **12** bổ sung khóa thứ tự và điểm đầu cho bộ tối ưu. `ProjectFormatMigrator` đọc schema 1–12. Khi đọc file cũ, các tấm dùng lề và khe hở của bản xếp đã lưu và trạng thái cũ được xác định lại từ dữ liệu chi tiết. Danh sách layer bật ở file đời cũ được hiểu là Cut. Cờ chỉnh sửa cấp workspace ở các phiên bản cũ được áp dụng cho tất cả tấm hiện có khi di chuyển dữ liệu.
 - `ProjectStore` ghi JSON qua file tạm rồi thay file đích. Khi nguồn DXF thiếu hoặc lỗi, thông tin lỗi được đưa vào báo cáo mở dự án. Khi mở chỉ mục, ứng dụng thử từng nhóm hiện hữu tới khi mở được nhóm đầu tiên. Nhóm có số liệu tổng hợp lưu sẵn có thể chưa được nạp đầy đủ lúc này. Nếu không có nhóm nào mở được, phải xem thông báo và khôi phục trước khi sửa.
 - Dữ liệu cá nhân của ứng dụng nằm trong `%APPDATA%\Nesting2D`, gồm `settings.json`, `project-history.json` `notification-history.json`, `theme.txt`, `part-grid-alignment.json`, `report-preview.json` và `startup-error.log` khi có lỗi khởi động hoặc lỗi WPF chưa được xử lý.
 
@@ -100,13 +119,29 @@ Mỗi tấm giữ lề và khe hở lúc tạo. Preview, chỉnh vị trí, xác
 
 ## Đường đi xuất
 
+### NCEX ngoại tuyến
+
+`CamPage` dừng phát mô phỏng khi kiểm tra hoặc xuất. `NcexExportService.Check` kiểm tra nguồn và bố trí, các lỗi từ `CamEditor.Review` và sự khớp nhau giữa mã bố trí của tất cả tấm trong mẫu với kế hoạch đang mở. Các điều kiện chặn xuất gồm thiếu độ dày hợp lệ, chữ khắc chưa chuyển thành đường, cạnh trùng chưa ghép, bù mạch khác 0 hoặc đường chạy rỗng. Sau khi người dùng chọn đích và xác nhận, `Export` kiểm tra lại, chỉ nhận phần mở rộng `.ncex` và ghi qua `ProjectStore.WriteAtomically`.
+
+`NcexLayout.Build` chuyển một mẫu và số tấm tương ứng thành `NcexDrawing`. Hình chi tiết lưu trong hệ tọa độ cục bộ. Bản nháp và kết quả dùng hệ tọa độ tấm theo mm. Từ `CamSimulation.Moves`, mỗi đoạn chạy không tách các thực thể CAD, còn M-Joint tách các lượt cắt CNC và giữ thông tin khoảng ngắt trên cùng thực thể CAD. Các chi tiết chung cạnh được liên kết thành nhóm. Cut dùng lớp 0, Mark dùng lớp 1. Đường tròn nguồn đủ điều kiện được ghi thành đường tròn CAD và hai nửa cung CNC. Các biên cong khác có thể dùng đường đa đoạn của bản xem trước.
+
+`NcexDrawing` ghi thông tin tấm, chi tiết và SVG. `NcexCnc` ghi các đường chạy và khung cho `Base` và `Plate0`. `NcexPackage` kiểm tra liên kết mã và lớp giữa CAD với CNC rồi đóng gói ZIP bằng .NET. Khi mở Gia công, `NcexDefaultTechnology` nạp `Example/File cong nghe.ncex` cạnh ứng dụng với Cut 0 và Mark 1. Tệp được sao chép vào thư mục build và publish. Nút **Công nghệ** cho phép chọn tệp khác trong phiên. Khi thiếu hoặc lỗi tệp mặc định, giao diện báo chưa nạp và cho chọn tệp khác. `NcexTechnologyTemplate` kiểm tra bảng CAD và CNC đồng bộ, chỉ đọc dữ liệu dạng literal và không chạy Lua của tệp tham chiếu. Cần xác nhận thông số phù hợp máy và vật liệu, đối chiếu trong Thinker ngoại tuyến trước khi sử dụng.
+
+Mẫu thử 12 chi tiết đã mở và lưu lại bằng Thinker 3.0. Hình học và chuyển động theo mã CAD được giữ trong phép đối chiếu, nhưng thứ tự giữa các nhóm đã thay đổi khi lưu. Xem [kết quả kiểm chứng](artifacts/cam-qa/KET-QUA-BODOR-3.0.md) và kiểm tra thứ tự trong Thinker trước khi sử dụng.
+
+Các tệp xuất cũ thiếu dữ liệu công nghệ Punch/Cut, có thể gây lỗi biên dịch trong Thinker. Xem [chẩn đoán](artifacts/cam-qa/CHAN-DOAN-PUNCH.md). Trước khi xuất, chọn NCEX tham chiếu có công nghệ phù hợp máy, vật liệu và độ dày, rồi xác nhận lớp cắt và khắc. `tools/audit_ncex_technology.py` kiểm tra dấu hiệu trường công nghệ ở chế độ chỉ đọc. Việc tìm thấy trường không xác nhận thông số phù hợp với máy.
+
+Xem [kết quả sửa bộ xuất](artifacts/cam-qa/KHAC-PHUC-PUNCH.md) để biết phạm vi kiểm thử và giới hạn xác minh.
+
+### DXF và báo cáo
+
 `MainViewModel.ExportDxf` chọn phạm vi vật liệu và độ dày, xác minh nguồn/placement và cảnh báo theo các tấm đã chỉnh sửa. `ExportCoordinator` gọi `ExportService` để ghi từng mẫu theo tên dạng `0001-ZAM 1.2-1.dxf`. `DxfExportWriter` ghi DXF theo mm với phiên bản được chọn (R12, 2000, 2007, 2010 hoặc 2018). Cut và Mark có tên người dùng đặt, phân biệt theo vai trò. Layer chuẩn `0` phục vụ cấu trúc DXF và block. Nội dung gia công nằm trong hai layer đã đặt. Tùy chọn xóa cạnh chung áp dụng lên hình học Cut. Khi ghi DXF gộp có nhãn mẫu, writer tạo thêm layer chú thích `NEST_INFO` và nối dấu gạch dưới nếu tên trùng. Khi gộp theo vật liệu, nhiều độ dày có thể nằm trong cùng file. Lô nhiều mẫu riêng hoặc xuất theo vật liệu được tạo trong thư mục tạm rồi đổi tên thành `Nest-…`. File đơn được ghi tạm trước khi chuyển tới đích.
 
 `NestingReportBuilder` tạo báo cáo theo vật liệu và độ dày, giữ khổ, lề và khe hở của từng mẫu tấm. `ReportPagination` trong UI Core tính chiều cao từng sơ đồ, số cột và phạm vi dòng theo diện tích A4 còn lại. Nếu hai danh mục không vừa khi ghép, mẫu đầu dùng trọn trang. Chỉ khi danh mục vượt cả trang riêng mới chia theo chỉ số dòng.
 
-`ReportPreviewWindow` và `PdfReportWriter` dùng chung `ReportPageRenderer` để vẽ lên WPF và PDFsharp theo đơn vị point. `ReportSheetDiagram` lưu biên Cut theo hình gốc và hướng đặt, giữ lỗ theo quy tắc chẵn lẻ. `ReportLabelLayout` trong UI Core thử tên ngang, tên xoay rồi ID trong chi tiết. Khi cả ID cũng không vừa, bộ vẽ mới tìm chỗ trống cho nhãn có đường dẫn và dùng ID thu nhỏ nếu không còn chỗ. Chữ, nền và vùng chọn xoay cùng góc. `ReportSelection` đối chiếu hình và dòng theo tấm, ID, kiểm tra điểm trên biên thật kể cả khi lỗ đang ẩn.
+`ReportPreviewWindow` và `PdfReportWriter` dùng chung `ReportPageRenderer` để vẽ lên WPF và PDFsharp theo đơn vị point. `ReportSheetDiagram` lưu biên Cut theo hình gốc và hướng đặt, giữ lỗ theo quy tắc chẵn lẻ. `ReportLabelLayout` trong UI Core thử tên ngang, tên xoay, tên thu gọn hoặc ngắt tối đa ba dòng tại dấu phân cách, sau đó mới dùng ID trong chi tiết. Khi cả ID cũng không vừa, bộ vẽ mới tìm chỗ trống cho nhãn có đường dẫn và dùng ID thu nhỏ nếu không còn chỗ. Chữ, nền và vùng chọn xoay cùng góc. `ReportSelection` đối chiếu hình và dòng theo tấm, ID, kiểm tra điểm trên biên thật kể cả khi lỗ đang ẩn.
 
-Chỉ màn hình và ảnh thu nhỏ truyền tỉ lệ pixel cho `ReportPreviewDetail` để bỏ qua lỗ tròn nhỏ hơn 1,5 pixel. Bộ nhớ đệm giữ tối đa 3 trang tương tác và 20 ảnh thu nhỏ. Khi thu phóng, trang chỉ cần vẽ lại nếu có lỗ đổi trạng thái hiển thị. In và xuất PDF dùng đầy đủ biên Cut và bỏ lớp chọn. Lỗi va chạm hoặc vượt mép vẫn chặn xuất. Xác nhận chỉnh sửa áp dụng khi phạm vi xuất có tấm mang cờ `IsModified`.
+Chỉ màn hình và ảnh thu nhỏ truyền tỉ lệ pixel cho `ReportPreviewDetail` để bỏ qua lỗ tròn nhỏ hơn 1,5 pixel. Bộ nhớ đệm giữ tối đa 3 trang tương tác và 20 ảnh thu nhỏ. Khi thu phóng, trang chỉ cần vẽ lại nếu có lỗ đổi trạng thái hiển thị. In và xuất PDF dùng đầy đủ biên Cut và bỏ lớp chọn. `ReportPrintJob` giữ phân trang và trang hiện tại từ bản xem trước, dùng `ReportPagination.SelectRange` để chọn trang như khi xuất PDF và chỉ dựng `FixedDocument` cho các trang cần in. Lỗi va chạm hoặc vượt mép vẫn chặn xuất. Xác nhận chỉnh sửa áp dụng khi phạm vi xuất có tấm mang cờ `IsModified`.
 
 ## Biên dịch và xác minh
 

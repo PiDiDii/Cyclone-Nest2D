@@ -1,0 +1,44 @@
+using CycloneNest2D.Core;
+
+namespace CycloneNest2D.UI;
+
+/// <summary>Export exactly the layout whose CAM editor is on screen. Do not update the project or its dirty flags.</summary>
+public static class NcexExportService
+{
+    public static IReadOnlyList<string> Check(MainViewModel model, CamEditor editor)
+    {
+        if (!model.IsIdle || model.IsStale || model.SelectedNestingPattern is not { } pattern ||
+            !ReferenceEquals(model.Cam.Editor, editor) ||
+            NestingPatternGrouping.CamLayoutKey(pattern.Sheet, model.DefinitionFor(pattern.Sheet)) != editor.LayoutKey)
+            return ["Bản xếp đã thay đổi. Mở lại mẫu trong Gia công trước khi xuất NCEX."];
+        var issues = model.CheckCamPattern().Concat(editor.Review()).ToList();
+        if (editor.PlanRejected && editor.Revision == 0)
+            issues.Add("Kế hoạch đã lưu không hợp lệ. Hãy lập lại đường gia công cho mẫu này.");
+        if (pattern.Sheet.Placements.Any(p => p.Shape?.MarkTexts.Count > 0))
+            issues.Add("Có chữ khắc chưa chuyển thành đường. Hãy chuyển chữ thành nét trước khi xuất NCEX.");
+        if (!double.IsFinite(pattern.Thickness) || pattern.Thickness <= 0)
+            issues.Add("Khai báo độ dày tấm lớn hơn 0 mm trước khi xuất NCEX.");
+        if (pattern.Sheets.Any(s => NestingPatternGrouping.CamLayoutKey(s.Sheet, model.DefinitionFor(s.Sheet)) != editor.LayoutKey))
+            issues.Add("Các tấm cùng mẫu có đường nguồn hoặc thông số khác nhau. Hãy tách mẫu trước khi xuất NCEX.");
+        if (editor.Simulation.Moves.Count == 0) issues.Add("Không có đường cắt hoặc khắc.");
+        return issues;
+    }
+
+    public static void Export(MainViewModel model, CamEditor editor, string path, bool overwrite,
+        NcexTechnologyProfile? profile = null)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !string.Equals(Path.GetExtension(path), ".ncex", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Chọn tên tệp có phần mở rộng .ncex.");
+        var issues = Check(model, editor);
+        if (issues.Count > 0) throw new InvalidDataException(string.Join(Environment.NewLine, issues.Take(5)));
+        if (profile != null && profile.MarkLayer == null && editor.Paths.Any(p => p.Kind == CamPathKind.Mark))
+            throw new InvalidDataException("Chọn lớp công nghệ Mark cho đường khắc trước khi xuất.");
+        var drawing = NcexLayout.Build(model.SelectedNestingPattern!, editor);
+        ProjectStore.WriteAtomically(path, temp =>
+        {
+            using var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            drawing.Write(stream, profile);
+            stream.Flush(flushToDisk: true);
+        }, overwrite);
+    }
+}

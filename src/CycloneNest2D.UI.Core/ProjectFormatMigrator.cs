@@ -78,6 +78,18 @@ internal static class ProjectFormatMigrator
                         foreach (var part in project.Parts) part.Priority = NestingPriority.Default;
                     project.Version = 9;
                     break;
+                case 9:
+                    // Version 10 adds per-layout CAM edits. Their absence means no edits.
+                    project.Version = 10;
+                    break;
+                case 10:
+                    // Version 11 adds optional joints, leads and shared edges to CAM plans.
+                    project.Version = 11;
+                    break;
+                case 11:
+                    // Version 12 adds optional optimization locks. Existing paths are unlocked.
+                    project.Version = 12;
+                    break;
                 default:
                     throw new InvalidDataException($"Không có migration cho phiên bản dữ liệu dự án {project.Version}.");
             }

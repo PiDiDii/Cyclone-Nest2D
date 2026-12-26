@@ -5,172 +5,577 @@
              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13">
     <UserControl.Resources>
         <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
-            <Setter Property="Margin" Value="1,4,1,0"/>
-            <Setter Property="Padding" Value="7,5"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="2,3,2,3"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-            <Setter Property="Margin" Value="1,6,1,0"/>
-            <Setter Property="Padding" Value="9,6"/>
-            <Setter Property="FontSize" Value="13"/>
-        </Style>
-        <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap"/>
-            <Setter Property="Margin" Value="1,3"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="Margin" Value="0,5,0,3"/>
+            <Setter Property="Padding" Value="10,6"/>
             <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style x:Key="Soft" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
+            <Setter Property="Margin" Value="0,4,4,3"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+        <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource DangerButton}">
+            <Setter Property="Margin" Value="0,4,0,3"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+        <Style x:Key="Block" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Margin" Value="0,4,0,3"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style x:Key="CardBox" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBgAltBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="Margin" Value="0,0,0,9"/>
+        </Style>
+        <Style x:Key="SecTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="Margin" Value="1,5,1,5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Fld" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Margin" Value="1,2,1,3"/>
+        </Style>
+        <Style x:Key="Helper" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="LineHeight" Value="16"/>
+            <Setter Property="Margin" Value="1,3"/>
+        </Style>
+        <Style x:Key="Note" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="LineHeight" Value="15"/>
+            <Setter Property="Margin" Value="1,3"/>
+        </Style>
+        <Style x:Key="ModeToggle" TargetType="ToggleButton">
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Padding" Value="4,6"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryLightBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
             <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="MinHeight" Value="31"/>
             <Setter Property="HorizontalContentAlignment" Value="Right"/>
         </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="MinHeight" Value="31"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
     </UserControl.Resources>
+
     <StackPanel>
-        <TextBlock x:Name="Title" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="1,0,0,4"/>
-        <StackPanel x:Name="ScopePanel">
-            <ComboBox x:Name="Scope" SelectedIndex="0" SelectionChanged="ScopeChanged" AutomationProperties.Name="Phạm vi áp dụng">
-                <ComboBoxItem Content="Đường đang chọn"/>
-                <ComboBoxItem Content="Chi tiết đang chọn"/>
-                <ComboBoxItem Content="Các chi tiết cùng tên"/>
-                <ComboBoxItem Content="Cùng tên và góc xoay"/>
-                <ComboBoxItem Content="Toàn tấm"/>
-            </ComboBox>
-            <TextBlock x:Name="ScopeLabel" Style="{StaticResource Label}"/>
+        <StackPanel x:Name="ScopePanel" Visibility="Collapsed" Margin="0,0,0,8">
+            <TextBlock Text="Phạm vi áp dụng" Style="{StaticResource Fld}"/>
+            <ComboBox x:Name="Scope" SelectionChanged="ScopeChanged" AutomationProperties.Name="Phạm vi áp dụng"/>
+            <TextBlock x:Name="ScopeLabel" Style="{StaticResource Note}"/>
         </StackPanel>
+
+        <Border x:Name="TechNotice" Background="{DynamicResource InfoTintBrush}" CornerRadius="9" Padding="9,7"
+                Margin="0,0,0,8" Visibility="Collapsed">
+            <TextBlock x:Name="TechNoticeText" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="11.5"
+                       Foreground="{DynamicResource PrimaryDarkBrush}"/>
+        </Border>
+
+        <!-- ===== Bước 2: M-Joint ===== -->
         <StackPanel x:Name="JointPanel">
-            <DockPanel Margin="0,3">
-                <TextBox x:Name="JointWidth" Width="82" DockPanel.Dock="Right" Text="0.5" TextChanged="WidthChanged" AutomationProperties.Name="Bề rộng M-Joint"/>
-                <TextBlock Text="Bề rộng (mm)" VerticalAlignment="Center"/>
-            </DockPanel>
-            <DockPanel Margin="0,3">
-                <TextBox x:Name="JointAmount" Width="82" DockPanel.Dock="Right" Margin="6,0,0,0" Text="2" AutomationProperties.Name="Số điểm hoặc bước lớn nhất"/>
-                <ComboBox x:Name="Distribution" SelectedIndex="0" AutomationProperties.Name="Chế độ chia M-Joint">
-                    <ComboBoxItem Content="Số điểm"/>
-                    <ComboBoxItem Content="Bước tối đa (mm)"/>
-                </ComboBox>
-            </DockPanel>
-            <UniformGrid Columns="2">
-                <Button Style="{StaticResource Action}" Content="Chia đều" Click="Distribute_Click" ToolTip="Thay các M-Joint cũ trong phạm vi đã chọn"/>
-                <Button Content="Xóa theo phạm vi" Click="ClearJoints_Click"/>
-            </UniformGrid>
-            <TextBlock x:Name="JointInfo" Style="{StaticResource Label}"/>
-            <UniformGrid x:Name="JointActions" Columns="2">
-                <Button Content="Đổi bề rộng" Click="Resize_Click"/>
-                <Button Content="Xóa điểm" Click="Remove_Click"/>
-            </UniformGrid>
+            <Border Style="{StaticResource CardBox}">
+                <StackPanel>
+                    <TextBlock Text="Chia đều M-Joint" FontSize="12.5" FontWeight="Bold" Margin="1,1,1,5"/>
+                    <UniformGrid Columns="2">
+                        <StackPanel Margin="0,0,4,0">
+                            <TextBlock Text="Cách chia" Style="{StaticResource Fld}"/>
+                            <ComboBox x:Name="Distribution" SelectedIndex="0" SelectionChanged="DistributionChanged"
+                                      AutomationProperties.Name="Chế độ chia M-Joint">
+                                <ComboBoxItem Content="Số điểm"/>
+                                <ComboBoxItem Content="Bước tối đa (mm)"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="4,0,0,0">
+                            <TextBlock x:Name="JointAmountLabel" Text="Số điểm" Style="{StaticResource Fld}"/>
+                            <TextBox x:Name="JointAmount" Text="2" AutomationProperties.Name="Số điểm hoặc bước lớn nhất"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <UniformGrid Columns="2" Margin="0,5,0,0">
+                        <StackPanel Margin="0,0,4,0">
+                            <TextBlock Text="Bề rộng (mm)" Style="{StaticResource Fld}"/>
+                            <TextBox x:Name="JointWidth" Text="0.5" TextChanged="WidthChanged" AutomationProperties.Name="Bề rộng M-Joint"/>
+                        </StackPanel>
+                        <StackPanel Margin="4,0,0,0">
+                            <TextBlock Text="Sẽ áp dụng cho" Style="{StaticResource Fld}"/>
+                            <TextBlock x:Name="JointTarget" Style="{StaticResource Helper}" Margin="1,7,1,0"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <Button Content="Chia đều theo phạm vi" Style="{StaticResource Action}" Click="Distribute_Click"
+                            ToolTip="Thay các M-Joint cũ trong phạm vi đã chọn"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Thao tác tay · trên bản vẽ" Style="{StaticResource SecTitle}"/>
+            <Border Background="{DynamicResource AccentTintAltBrush}" BorderBrush="{DynamicResource PrimaryLightBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock x:Name="JointInfo" Style="{StaticResource Helper}" Margin="1,0,1,2"/>
+                    <TextBlock Text="Dùng ô Bề rộng phía trên rồi bấm Đổi bề rộng cho điểm đang chọn." Style="{StaticResource Note}"/>
+                    <UniformGrid x:Name="JointActions" Columns="2" Margin="0,4,0,0">
+                        <Button Content="Đổi bề rộng" Style="{StaticResource Soft}" Click="Resize_Click"/>
+                        <Button Content="Xóa điểm" Style="{StaticResource Danger}" Click="Remove_Click"/>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+            <Button Content="Xóa theo phạm vi" Style="{StaticResource Block}" Click="ClearJoints_Click"/>
+
+            <Expander Header="Cấu hình đã lưu" Margin="0,9,0,0"
+                      Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
+                <StackPanel Margin="4,5,4,4">
+                    <TextBlock x:Name="ProfileLabel" Style="{StaticResource Note}"/>
+                    <UniformGrid Columns="2" Margin="0,4,0,0">
+                        <Button Content="Lưu cấu hình" Click="SaveProfile_Click"/>
+                        <Button Content="Nạp cấu hình" Click="LoadProfile_Click"/>
+                    </UniformGrid>
+                    <TextBlock x:Name="ProfileStatus" Style="{StaticResource Helper}" Foreground="{DynamicResource PrimaryDarkBrush}"/>
+                </StackPanel>
+            </Expander>
         </StackPanel>
+
+        <!-- ===== Bước 3: Râu cắt ===== -->
         <StackPanel x:Name="LeadPanel">
-            <DockPanel Margin="0,6,0,4">
-                <CheckBox x:Name="EntryOn" Content="Râu vào" VerticalAlignment="Center" MinWidth="90"/>
-                <ComboBox x:Name="EntryType" SelectedIndex="0" SelectionChanged="LeadTypeChanged" IsEnabled="{Binding IsChecked, ElementName=EntryOn}">
-                    <ComboBoxItem Content="Thẳng"/><ComboBoxItem Content="Cung tròn"/>
-                </ComboBox>
-            </DockPanel>
-            <UniformGrid Columns="2" IsEnabled="{Binding IsChecked, ElementName=EntryOn}">
-                <StackPanel Margin="0,0,4,0">
-                    <TextBlock x:Name="EntrySizeLabel" Text="Chiều dài (mm)" Style="{StaticResource Label}"/>
-                    <TextBox x:Name="EntrySize" Text="2" AutomationProperties.Name="Kích thước râu vào"/>
+            <Border x:Name="EntryCard" Style="{StaticResource CardBox}" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox x:Name="EntryOn" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,7,0"
+                                  Click="LeadToggle_Changed" AutomationProperties.Name="Bật râu vào"/>
+                        <TextBlock Grid.Column="1" Text="Râu vào" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" x:Name="EntrySummary" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel x:Name="EntryBody" Margin="0,8,0,0">
+                        <TextBlock Text="Kiểu râu" Style="{StaticResource Fld}"/>
+                        <ComboBox x:Name="EntryType" SelectedIndex="0" SelectionChanged="LeadTypeChanged"
+                                  AutomationProperties.Name="Kiểu râu vào">
+                            <ComboBoxItem Content="Thẳng"/><ComboBoxItem Content="Cung tròn"/>
+                        </ComboBox>
+                        <UniformGrid Columns="2" Margin="0,5,0,0">
+                            <StackPanel Margin="0,0,4,0">
+                                <TextBlock x:Name="EntrySizeLabel" Text="Chiều dài (mm)" Style="{StaticResource Fld}"/>
+                                <TextBox x:Name="EntrySize" Text="2" TextChanged="LeadField_Changed" AutomationProperties.Name="Kích thước râu vào"/>
+                            </StackPanel>
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock x:Name="EntryAngleLabel" Text="Góc (°)" Style="{StaticResource Fld}"/>
+                                <TextBox x:Name="EntryAngle" Text="45" TextChanged="LeadField_Changed" AutomationProperties.Name="Góc râu vào"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
                 </StackPanel>
-                <StackPanel Margin="4,0,0,0">
-                    <TextBlock x:Name="EntryAngleLabel" Text="Góc (°)" Style="{StaticResource Label}"/>
-                    <TextBox x:Name="EntryAngle" Text="45" AutomationProperties.Name="Góc râu vào"/>
+            </Border>
+
+            <Border x:Name="ExitCard" Style="{StaticResource CardBox}" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox x:Name="ExitOn" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,7,0"
+                                  Click="LeadToggle_Changed" AutomationProperties.Name="Bật râu ra"/>
+                        <TextBlock Grid.Column="1" Text="Râu ra" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" x:Name="ExitSummary" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel x:Name="ExitBody" Margin="0,8,0,0">
+                        <TextBlock Text="Kiểu râu" Style="{StaticResource Fld}"/>
+                        <ComboBox x:Name="ExitType" SelectedIndex="0" SelectionChanged="LeadTypeChanged"
+                                  AutomationProperties.Name="Kiểu râu ra">
+                            <ComboBoxItem Content="Thẳng"/><ComboBoxItem Content="Cung tròn"/>
+                        </ComboBox>
+                        <UniformGrid Columns="2" Margin="0,5,0,0">
+                            <StackPanel Margin="0,0,4,0">
+                                <TextBlock x:Name="ExitSizeLabel" Text="Chiều dài (mm)" Style="{StaticResource Fld}"/>
+                                <TextBox x:Name="ExitSize" Text="1" TextChanged="LeadField_Changed" AutomationProperties.Name="Kích thước râu ra"/>
+                            </StackPanel>
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock x:Name="ExitAngleLabel" Text="Góc (°)" Style="{StaticResource Fld}"/>
+                                <TextBox x:Name="ExitAngle" Text="45" TextChanged="LeadField_Changed" AutomationProperties.Name="Góc râu ra"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
                 </StackPanel>
-            </UniformGrid>
-            <DockPanel Margin="0,6,0,4">
-                <CheckBox x:Name="ExitOn" Content="Râu ra" VerticalAlignment="Center" MinWidth="90"/>
-                <ComboBox x:Name="ExitType" SelectedIndex="0" SelectionChanged="LeadTypeChanged" IsEnabled="{Binding IsChecked, ElementName=ExitOn}">
-                    <ComboBoxItem Content="Thẳng"/><ComboBoxItem Content="Cung tròn"/>
-                </ComboBox>
-            </DockPanel>
-            <UniformGrid Columns="2" IsEnabled="{Binding IsChecked, ElementName=ExitOn}">
-                <StackPanel Margin="0,0,4,0">
-                    <TextBlock x:Name="ExitSizeLabel" Text="Chiều dài (mm)" Style="{StaticResource Label}"/>
-                    <TextBox x:Name="ExitSize" Text="1" AutomationProperties.Name="Kích thước râu ra"/>
-                </StackPanel>
-                <StackPanel Margin="4,0,0,0">
-                    <TextBlock x:Name="ExitAngleLabel" Text="Góc (°)" Style="{StaticResource Label}"/>
-                    <TextBox x:Name="ExitAngle" Text="45" AutomationProperties.Name="Góc râu ra"/>
-                </StackPanel>
-            </UniformGrid>
-            <CheckBox x:Name="AutoStart" Margin="1,9,0,4" Content="Tìm điểm phù hợp nếu bị vướng" IsChecked="True"
+            </Border>
+
+            <CheckBox x:Name="AutoStart" Margin="1,2,0,4" Content="Tìm điểm phù hợp nếu bị vướng" IsChecked="True"
+                      Foreground="{DynamicResource TextPrimaryBrush}"
                       ToolTip="Thử điểm đầu hiện có trước, sau đó thử các vị trí khác trên biên"/>
-            <UniformGrid Columns="2">
-                <Button Content="Áp dụng râu" Style="{StaticResource Action}" Click="ApplyLeads_Click"/>
-                <Button Content="Xóa râu" Click="ClearLeads_Click"/>
+            <TextBlock Style="{StaticResource Note}" Margin="1,2,1,6"
+                       Text="Râu vào dẫn mũi cắt vào biên, râu ra đưa mũi cắt rời biên an toàn. Râu chỉ áp dụng cho lỗ và biên ngoài."/>
+            <UniformGrid Columns="2" Margin="0,0,0,4">
+                <Button Content="Áp dụng râu" Style="{StaticResource Soft}" Click="ApplyLeads_Click"/>
+                <Button Content="Xóa râu" Style="{StaticResource Danger}" Click="ClearLeads_Click"/>
             </UniformGrid>
+
+            <Expander Header="Cấu hình đã lưu" Margin="0,5,0,0"
+                      Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
+                <StackPanel Margin="4,5,4,4">
+                    <TextBlock x:Name="LeadProfileLabel" Style="{StaticResource Note}"/>
+                    <UniformGrid Columns="2" Margin="0,4,0,0">
+                        <Button Content="Lưu cấu hình" Click="SaveProfile_Click"/>
+                        <Button Content="Nạp cấu hình" Click="LoadProfile_Click"/>
+                    </UniformGrid>
+                    <TextBlock x:Name="LeadProfileStatus" Style="{StaticResource Helper}" Foreground="{DynamicResource PrimaryDarkBrush}"/>
+                </StackPanel>
+            </Expander>
         </StackPanel>
-        <StackPanel x:Name="ProfilePanel">
-            <TextBlock x:Name="ProfileLabel" Style="{StaticResource Label}" Margin="1,9,1,0"/>
-            <UniformGrid Columns="2">
-                <Button Content="Lưu cấu hình" Click="SaveProfile_Click"/>
-                <Button Content="Nạp cấu hình" Click="LoadProfile_Click"/>
-            </UniformGrid>
-            <TextBlock x:Name="ProfileStatus" TextWrapping="Wrap" Foreground="{DynamicResource PrimaryDarkBrush}"/>
-        </StackPanel>
+
+        <!-- ===== Bước 4: Chung cạnh ===== -->
         <StackPanel x:Name="EdgePanel">
-            <TextBlock x:Name="EdgeInfo" Style="{StaticResource Label}"/>
-            <ComboBox x:Name="EdgeList" DisplayMemberPath="Label" SelectionChanged="EdgeChanged" AutomationProperties.Name="Cạnh chung"/>
-            <TextBlock x:Name="EdgeDetail" Style="{StaticResource Label}"/>
-            <Button x:Name="ToggleEdge" Style="{StaticResource Action}" Click="ToggleEdge_Click"/>
-            <UniformGrid x:Name="AllEdges" Columns="2">
+            <Border x:Name="EdgeSummary" Background="{DynamicResource SuccessTintBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+                <DockPanel>
+                    <TextBlock x:Name="EdgeCountBig" DockPanel.Dock="Left" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource SuccessTextBrush}"
+                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="EdgeInfo" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource SuccessTextBrush}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+            <Border x:Name="EdgeNotice" Background="{DynamicResource WarningBadgeBgBrush}" BorderBrush="{DynamicResource WarningBadgeBorderBrush}"
+                    BorderThickness="1" CornerRadius="9" Padding="9,7" Margin="0,0,0,8" Visibility="Collapsed">
+                <TextBlock x:Name="EdgeNoticeText" TextWrapping="Wrap" FontSize="11.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource WarningBadgeTextBrush}"/>
+            </Border>
+
+            <StackPanel x:Name="EdgeControls">
+            <TextBlock Text="Cạnh trùng trên tấm" Style="{StaticResource SecTitle}"/>
+            <ListBox x:Name="EdgeList" BorderThickness="0" Padding="0" Background="Transparent" Margin="0,0,0,6"
+                     SelectionChanged="EdgeChanged" AutomationProperties.Name="Cạnh chung"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     MaxHeight="260">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="OverridesDefaultStyle" Value="True"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                        <Setter Property="AutomationProperties.Name" Value="{Binding CheckLabel}"/>
+                        <Setter Property="Margin" Value="0,1"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Row" Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
+                                            CornerRadius="9" Padding="8,7">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentTintAltBrush}"/>
+                                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentTintAltBrush}"/>
+                                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource PrimaryLightBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Grid.Column="0" IsChecked="{Binding Merged, Mode=OneWay}" Tag="{Binding Edge}"
+                                      Click="EdgeCheck_Click" VerticalAlignment="Top" Margin="0,1,7,0"
+                                      AutomationProperties.Name="{Binding CheckLabel}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="{Binding Sub}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                            </StackPanel>
+                            <Border x:Name="StateTag" Grid.Column="2" Background="{DynamicResource CardBgAltBrush}" CornerRadius="5"
+                                    Padding="5,1" Height="18" Margin="5,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="StateText" Text="{Binding StateText}" FontSize="10" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Merged}" Value="True">
+                                <Setter TargetName="StateTag" Property="Background" Value="{DynamicResource SuccessTintBrush}"/>
+                                <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource SuccessTextBrush}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="EdgeDetail" Style="{StaticResource Note}"/>
+            <Button x:Name="ToggleEdge" Style="{StaticResource Block}" Click="ToggleEdge_Click"/>
+            <UniformGrid Columns="2" Margin="0,2,0,4">
                 <Button Content="Ghép tất cả" Click="Merge_Click"/>
                 <Button Content="Hủy ghép tất cả" Click="Unmerge_Click"/>
             </UniformGrid>
-            <DockPanel Margin="0,9,0,2">
-                <Button Content="Ghi" DockPanel.Dock="Right" Click="Kerf_Click" Margin="5,0,0,0"/>
-                <TextBox x:Name="Kerf" Width="68" DockPanel.Dock="Right" Text="0" AutomationProperties.Name="Bù mạch dự kiến"/>
-                <TextBlock Text="Bù mạch (mm)" VerticalAlignment="Center"/>
-            </DockPanel>
-            <TextBlock Style="{StaticResource Label}" Text="Chỉ ghép cạnh thẳng trùng nhau khi bù mạch bằng 0. Mô phỏng theo đường gốc."/>
+            <TextBlock Style="{StaticResource Note}" Margin="1,2,1,4"
+                       Text="Chọn cạnh trên bản vẽ hoặc trong danh sách. Đánh dấu ô bên cạnh để ghép, bỏ dấu để hủy ghép."/>
+            </StackPanel>
+
+            <Border Style="{StaticResource CardBox}" Margin="0,5,0,0">
+                <StackPanel>
+                    <TextBlock Text="Bù mạch" FontSize="12.5" FontWeight="Bold" Margin="1,1,1,5"/>
+                    <DockPanel Margin="0,1">
+                        <Button DockPanel.Dock="Right" Content="Ghi" Click="Kerf_Click" Margin="6,0,0,0" MinWidth="48"/>
+                        <StackPanel Margin="0,4,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Bù mạch (mm)" Style="{StaticResource Fld}" Margin="0,0,0,2"/>
+                        </StackPanel>
+                        <TextBox x:Name="Kerf" Width="76" DockPanel.Dock="Right" Text="0"
+                                 AutomationProperties.Name="Bù mạch dự kiến"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Text="Chỉ ghép cạnh thẳng trùng nhau khi bù mạch bằng 0. Mô phỏng theo đường gốc."/>
+                </StackPanel>
+            </Border>
         </StackPanel>
+
+        <!-- ===== Bước 5: Thứ tự cắt ===== -->
         <StackPanel x:Name="OrderPanel">
-            <local:CamOrderPanel x:Name="OrderSelector"/>
-            <Expander x:Name="ManualOrder" Header="Chỉnh tay và tối ưu nâng cao" Margin="2,10,2,0"
-                      Expanded="ManualOrder_Changed" Collapsed="ManualOrder_Changed">
-              <StackPanel>
-            <CheckBox IsChecked="{Binding ShowOrder, Mode=TwoWay}" Content="Hiện số thứ tự trên bản vẽ" Margin="1,6"/>
-            <CheckBox IsChecked="{Binding SelectedOrderLocked, Mode=OneWay}" Content="Khóa vị trí thứ tự đường chọn"
-                      Click="LockOrder_Click" Margin="1,4"/>
-            <CheckBox IsChecked="{Binding SelectedStartLocked, Mode=OneWay}" Content="Khóa điểm đầu và chiều đường chọn"
-                      Click="LockStart_Click" Margin="1,4"/>
-            <DockPanel Margin="0,3">
-                <Button Content="Chuyển" DockPanel.Dock="Right" Click="MoveTo_Click" Margin="5,0,0,0"/>
-                <TextBox x:Name="NewSequence" Width="70" DockPanel.Dock="Right" AutomationProperties.Name="Thứ tự mới"/>
-                <TextBlock Text="Đến số" VerticalAlignment="Center"/>
-            </DockPanel>
-            <Button Content="Đảo chiều theo phạm vi" Click="ReverseGroup_Click"/>
-            <UniformGrid Columns="2">
-                <Button x:Name="QuickOptimize" Content="Tối ưu nhanh" Style="{StaticResource Action}" Click="QuickOptimize_Click"/>
-                <Button x:Name="AdvancedOptimize" Content="Nâng cao" Style="{StaticResource Action}" Click="AdvancedOptimize_Click"/>
-            </UniformGrid>
-              <Button x:Name="AnnealOptimize" Content="Tìm kiếm mở rộng" Click="AnnealOptimize_Click"
-                      ToolTip="Simulated Annealing, giữ các ràng buộc hiện tại."/>
-              <Button x:Name="LearningButton" Content="Dữ liệu và gợi ý AI" Click="Learning_Click"/>
-            <Button x:Name="CancelOptimize" Content="Dừng tối ưu" Click="CancelOptimize_Click" Visibility="Collapsed"/>
-            <Button Content="Khôi phục thứ tự gốc" Click="ResetOrder_Click"/>
-            <TextBlock x:Name="OrderLength" Style="{StaticResource Label}"/>
-              </StackPanel>
+            <Border Style="{StaticResource CardBox}" Padding="7" Margin="0,0,0,9">
+                <UniformGrid Columns="3">
+                    <StackPanel Margin="3,1">
+                        <TextBlock Text="Chạy không" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock x:Name="OrderTravel" TextWrapping="Wrap" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Margin="3,1">
+                        <TextBlock Text="Quãng cắt" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock x:Name="OrderCut" TextWrapping="Wrap" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Margin="3,1">
+                        <TextBlock Text="Thứ tự" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock x:Name="OrderState" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+
+            <local:CamOrderPanel x:Name="OrderSelector" Margin="0,0,0,9"/>
+
+            <Border Style="{StaticResource CardBox}">
+                <StackPanel>
+                    <TextBlock Text="Tối ưu tự động · Mẫu đang mở" FontSize="12.5" FontWeight="Bold" Margin="1,1,1,5"/>
+                    <UniformGrid Columns="3" x:Name="OptimizeModes">
+                        <ToggleButton Style="{StaticResource ModeToggle}" Tag="Quick" Click="Mode_Click" IsChecked="True" AutomationProperties.Name="Tối ưu nhanh">
+                            <StackPanel>
+                                <TextBlock Text="Tối ưu nhanh" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="gần nhất" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource ModeToggle}" Tag="Advanced" Click="Mode_Click" AutomationProperties.Name="Nâng cao">
+                            <StackPanel>
+                                <TextBlock Text="Nâng cao" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="kỹ hơn" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource ModeToggle}" Tag="Annealing" Click="Mode_Click" AutomationProperties.Name="Tìm kiếm mở rộng">
+                            <StackPanel>
+                                <TextBlock Text="Tìm kiếm mở rộng" TextAlignment="Center" TextWrapping="Wrap" FontSize="11.5" FontWeight="Bold"/>
+                                <TextBlock Text="lâu hơn" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </ToggleButton>
+                    </UniformGrid>
+                    <Button x:Name="StartOptimize" Content="Bắt đầu tối ưu" Style="{StaticResource Soft}" Click="StartOptimize_Click"
+                            HorizontalAlignment="Stretch" Margin="0,5,0,3"/>
+
+                    <Border x:Name="OptimizeRunning" Background="{DynamicResource AccentTintAltBrush}" BorderBrush="{DynamicResource PrimaryLightBrush}"
+                            BorderThickness="1" CornerRadius="9" Padding="9,7" Margin="0,4,0,3" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock x:Name="OptimizeRunningTitle" Text="Đang tối ưu…" FontSize="12" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryDarkBrush}"/>
+                            <ProgressBar IsIndeterminate="True" Height="6" Margin="0,6,0,2"
+                                         Foreground="{DynamicResource PrimaryBrush}" Background="{DynamicResource ProgressTrackBrush}"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="CancelOptimize" Content="Dừng tối ưu" Style="{StaticResource Danger}" Click="CancelOptimize_Click"
+                            Visibility="Collapsed" HorizontalAlignment="Stretch"/>
+
+                    <Border x:Name="OptimizeResult" Background="{DynamicResource AccentTintAltBrush}" BorderBrush="{DynamicResource PrimaryLightBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,5,0,3" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock x:Name="OptimizeResultTitle" TextWrapping="Wrap" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <local:CamRouteComparison x:Name="OptimizeCompare"/>
+                            <TextBlock x:Name="OptimizeExplanation" Style="{StaticResource Helper}"/>
+                            <DockPanel Margin="0,6,0,0">
+                                <Button DockPanel.Dock="Right" Content="Bỏ qua" Click="DiscardOptimize_Click" Margin="6,5,0,3"/>
+                                <Button x:Name="ApplyOptimize" Content="Áp dụng phương án" Style="{StaticResource Action}" Click="ApplyOptimize_Click"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="OrderLength" Style="{StaticResource Note}"/>
+                    <Button x:Name="LearningButton" Content="Dữ liệu và gợi ý AI" Style="{StaticResource Block}" Click="Learning_Click"/>
+                    <TextBlock Style="{StaticResource Note}" Margin="1,1,1,1"
+                               Text="AI chỉ gợi ý, không tự áp dụng. Dữ liệu học nằm trên máy này."/>
+                </StackPanel>
+            </Border>
+
+            <Expander Header="Chỉnh tay và khóa" Expanded="ManualOrder_Expanded"
+                      Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5">
+                <StackPanel Margin="4,6,4,4">
+                    <CheckBox IsChecked="{Binding ShowOrder, Mode=TwoWay}" Content="Hiện số thứ tự trên bản vẽ" Margin="1,5"
+                              Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <CheckBox IsChecked="{Binding SelectedOrderLocked, Mode=OneWay}" Content="Khóa vị trí thứ tự đường chọn"
+                              Click="LockOrder_Click" Margin="1,4" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <CheckBox IsChecked="{Binding SelectedStartLocked, Mode=OneWay}" Content="Khóa điểm đầu và chiều đường chọn"
+                              Click="LockStart_Click" Margin="1,4" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock x:Name="ManualSelection" Style="{StaticResource Note}" Margin="1,5"/>
+                    <UniformGrid Columns="2" Margin="0,2,0,2">
+                        <Button Content="Đưa lên" Click="Up_Click" IsEnabled="{Binding CanMoveUp}" AutomationProperties.Name="Đưa đường lên"/>
+                        <Button Content="Đưa xuống" Click="Down_Click" IsEnabled="{Binding CanMoveDown}" AutomationProperties.Name="Đưa đường xuống"/>
+                    </UniformGrid>
+                    <DockPanel Margin="0,5,0,2">
+                        <Button Content="Chuyển" DockPanel.Dock="Right" Click="MoveTo_Click" Margin="6,0,0,0" MinWidth="64"/>
+                        <TextBox x:Name="NewSequence" Width="64" DockPanel.Dock="Right" AutomationProperties.Name="Thứ tự mới"/>
+                        <TextBlock Text="Chuyển đến số" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </DockPanel>
+                    <TextBlock Text="Phạm vi đảo chiều" Style="{StaticResource Fld}" Margin="1,6,1,3"/>
+                    <ComboBox x:Name="ReverseScope" AutomationProperties.Name="Phạm vi đảo chiều"
+                              SelectedIndex="{Binding SelectedIndex, ElementName=Scope, Mode=TwoWay}"/>
+                    <TextBlock x:Name="ReverseScopeLabel" Style="{StaticResource Note}"/>
+                    <Button Content="Đảo chiều theo phạm vi" Style="{StaticResource Block}" Click="ReverseGroup_Click"/>
+                    <TextBlock Style="{StaticResource Note}" Text="Bộ tối ưu giữ nguyên các vị trí và điểm đầu đã khóa."/>
+                    <Button Content="Khôi phục thứ tự gốc" Style="{StaticResource Block}" Click="ResetOrder_Click"/>
+                </StackPanel>
             </Expander>
         </StackPanel>
+
+        <!-- ===== Bước 6: Mô phỏng ===== -->
         <StackPanel x:Name="PlayPanel">
-            <TextBlock x:Name="Motion" TextWrapping="Wrap" FontWeight="SemiBold"/>
-            <TextBlock x:Name="Coordinate" Style="{StaticResource Label}"/>
-            <Slider x:Name="Timeline" Minimum="0" Maximum="1" SmallChange="0.001" LargeChange="0.01" Margin="0,6"
-                    IsMoveToPointEnabled="True" ValueChanged="TimelineChanged" AutomationProperties.Name="Tiến độ mô phỏng"/>
-            <UniformGrid Columns="3">
-                <Button Content="Bước trước" Click="Previous_Click"/>
-                <Button x:Name="Play" Content="Phát" Style="{StaticResource Action}" Click="Play_Click"/>
-                <Button Content="Bước sau" Click="Next_Click"/>
-            </UniformGrid>
-            <DockPanel Margin="1,8,1,6">
-                <Button DockPanel.Dock="Left" Content="Về đầu" Margin="0,0,8,0" Click="Home_Click"/>
-                <ComboBox x:Name="Speed" SelectedIndex="1" AutomationProperties.Name="Tốc độ phát tương đối">
-                    <ComboBoxItem Content="0,5 ×"/><ComboBoxItem Content="1 ×"/><ComboBoxItem Content="2 ×"/>
-                    <ComboBoxItem Content="5 ×"/><ComboBoxItem Content="10 ×"/>
-                </ComboBox>
-            </DockPanel>
-            <TextBlock x:Name="Distances" Style="{StaticResource Label}"/>
-            <TextBlock x:Name="PlayNotice" TextWrapping="Wrap" Foreground="{DynamicResource WarningBadgeTextBrush}" FontSize="12"/>
+            <Border Style="{StaticResource CardBox}" Padding="7" Margin="0,0,0,8">
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="3,2">
+                        <TextBlock Text="Cắt" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock x:Name="SimCut" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Margin="3,2">
+                        <TextBlock Text="Khắc" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock x:Name="SimMark" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Margin="3,2">
+                        <TextBlock Text="Chạy không" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock x:Name="SimTravel" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Margin="3,2">
+                        <TextBlock Text="Giữ phôi" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock x:Name="SimJoints" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+            <Border Style="{StaticResource CardBox}" Padding="10,7">
+                <DockPanel>
+                    <TextBlock x:Name="SimShared" DockPanel.Dock="Right" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PrimaryDarkBrush}"/>
+                    <TextBlock Text="Trong đó cắt chung" Style="{StaticResource Fld}" VerticalAlignment="Center" Margin="0"/>
+                </DockPanel>
+            </Border>
+            <Border Background="{DynamicResource InfoTintBrush}" CornerRadius="9" Padding="9,7" Margin="0,0,0,8">
+                <TextBlock x:Name="PlayNotice" TextWrapping="Wrap" FontSize="11.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource PrimaryDarkBrush}"/>
+            </Border>
+
+            <Border Style="{StaticResource CardBox}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,5">
+                        <TextBlock x:Name="PlayCount" DockPanel.Dock="Right" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Hành trình" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock x:Name="Motion" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock x:Name="Coordinate" Style="{StaticResource Note}"/>
+                    <DockPanel Margin="0,3,0,5">
+                        <Button DockPanel.Dock="Right" Content="Về đầu" Click="Home_Click" Margin="5,4,0,3"/>
+                        <Button x:Name="Play" Content="Phát mô phỏng" Style="{StaticResource Soft}" Click="Play_Click"
+                                HorizontalAlignment="Stretch" Margin="0,4,0,3"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}"
+                               Text="Dùng thanh phát trên bản vẽ để tua, chuyển bước hoặc đổi tốc độ 0,5×–10×. Nhấn Space để phát hoặc tạm dừng."/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Kiểm tra nhanh · trước khi xuất" Style="{StaticResource SecTitle}"/>
+            <Border Style="{StaticResource CardBox}" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <DockPanel Margin="0,2">
+                        <TextBlock x:Name="SimJointsCheck" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold"/>
+                        <TextBlock Text="M-Joint" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,2">
+                        <TextBlock x:Name="SimLeadsCheck" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold"/>
+                        <TextBlock Text="Râu cắt" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,2">
+                        <TextBlock x:Name="SimEdgesCheck" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold"/>
+                        <TextBlock Text="Chung cạnh" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <WrapPanel Margin="0,0,0,4">
+                <Button Content="M-Joint" Tag="Joints" Click="StageLink_Click" Margin="0,0,5,0"/>
+                <Button Content="Râu cắt" Tag="Leads" Click="StageLink_Click" Margin="0,0,5,0"/>
+                <Button Content="Chung cạnh" Tag="Edges" Click="StageLink_Click" Margin="0,0,5,0"/>
+            </WrapPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

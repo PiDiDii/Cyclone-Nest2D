@@ -68,6 +68,37 @@ public sealed class CamLearningTests
     }
 
     [Fact]
+    public void ClearOnlyReplacesTheReviewedHistoryAndAllowsNewMeasurements()
+    {
+        var directory = Directory.CreateTempSubdirectory("CycloneLearning-");
+        string path = Path.Combine(directory.FullName, "history.json");
+        try
+        {
+            var measurements = Rows();
+            CamLearningStore.Clear(path, []);
+            Assert.False(File.Exists(path));
+            CamLearningStore.Append(path, measurements[0]);
+            var previous = CamLearningStore.Read(path);
+            CamLearningStore.Append(path, measurements[1]);
+            var current = CamLearningStore.Read(path);
+            Assert.Throws<InvalidOperationException>(() => CamLearningStore.Clear(path, previous));
+            Assert.Throws<InvalidOperationException>(() => CamLearningStore.Clear(path, [measurements[0], measurements[2]]));
+            Assert.Equal(current, CamLearningStore.Read(path));
+            using (File.Open(path + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Assert.Throws<IOException>(() => CamLearningStore.Clear(path, current));
+            Assert.Equal(current, CamLearningStore.Read(path));
+            CamLearningStore.Clear(path, current);
+            Assert.Empty(CamLearningStore.Read(path));
+            CamLearningStore.Append(path, measurements[2]);
+            Assert.Equal(measurements[2], Assert.Single(CamLearningStore.Read(path)));
+            File.WriteAllText(path, "{broken");
+            Assert.Throws<InvalidDataException>(() => CamLearningStore.Clear(path, current));
+            Assert.Equal("{broken", File.ReadAllText(path));
+        }
+        finally { directory.Delete(true); }
+    }
+
+    [Fact]
     public void StoreRejectsInvalidObservationBeforeWriting()
     {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "history.json");

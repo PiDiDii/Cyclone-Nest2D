@@ -2,13 +2,16 @@
 
 Dùng checklist này cho từng ứng viên phát hành Windows x64. Gắn kết quả với commit, phiên bản, hash gói và máy đã kiểm tra.
 
-## Ứng viên hiện tại 1.0.56 · 23/12/2026
+## Ứng viên hiện tại 1.0.57 · 26/12/2026
 
-Phiên bản Desktop **1.0.56**, schema dự án **11**. Bản này thêm xuất NCEX trực tiếp từ Gia công để kiểm tra ngoại tuyến trong Bodor Thinker 3.0. Tệp để trống thông số công nghệ máy. Không dùng để chạy máy cắt. Giữ thay đổi ưu tiên tên chi tiết và in theo trang xem trước. Kiểm tra nhãn nhiều dòng trên chi tiết nhỏ, in trang hiện tại, một trang chỉ định và khoảng trang ở cả hai bố cục. Chưa đóng gói MSI hoặc nghiệm thu sản xuất.
+Phiên bản Desktop **1.0.57**, schema dự án **12**. Tab Gia công có sáu bước và một cửa sổ **Rà soát & Xuất NCEX**. Desktop yêu cầu công nghệ hợp lệ khi xuất. Tệp mặc định dùng Cut 0 và Mark 1; người vận hành phải kiểm tra công nghệ theo máy, vật liệu và độ dày. Chỉ kiểm tra ngoại tuyến trong Bodor Thinker 3.0. Chưa nghiệm thu sản xuất.
 
-- [ ] Mở bản sao dự án v9 và v10, chọn mẫu nhiều tấm, chỉnh đường và kiểm tra lưu/mở v11, đổi nhóm, đổi bố trí và hoàn tác.
+- [ ] Mở bản sao dự án v9, v10 và v11, chọn mẫu nhiều tấm, chỉnh đường và kiểm tra lưu/mở v12, đổi nhóm, đổi bố trí và hoàn tác. Kiểm tra khóa và trạng thái thứ tự sau khi mở lại.
+- [ ] Kiểm tra cả sáu bước ở cửa sổ hẹp và rộng, nền sáng/tối, thao tác bàn phím và điều hướng từ lỗi rà soát. Thử lọc ẩn đường đang chọn, bỏ lọc, phóng tới đường, ẩn bảng và tua bằng thanh phát.
 - [ ] Đối chiếu biên, lỗ, khắc, điểm đầu và chiều trên mẫu xoay/lật ở nhiều mức DPI. Xác nhận chỉnh CAM giữ nguyên đầu ra DXF/PDF và chỉ xuất NCEX khi người dùng chọn lệnh, đích lưu và xác nhận.
 - [ ] Kiểm tra kéo M-Joint, râu cung và râu thẳng trên lỗ, cạnh ghép một phần, xung đột bù mạch và thao tác hàng loạt. Đối chiếu chiều dài, vị trí đi qua các khe giữ phôi và số đường khi tua mô phỏng.
+- [ ] Thử hướng cắt, ưu tiên lỗ, cả ba chế độ tối ưu và trường hợp thiếu dữ liệu AI. Đối chiếu phương án xem trước với kết quả sau áp dụng. Thử hủy, đổi mẫu khi đang phát hoặc tối ưu và hoàn tác cả đợt.
+- [ ] Kiểm tra nhãn nhiều dòng trên chi tiết nhỏ, in trang hiện tại, một trang chỉ định và khoảng trang ở cả hai bố cục báo cáo.
 
 - [ ] Publish self-contained Windows x64 và kiểm tra metadata, bảng MSI, payload/cabinet, đường dẫn cài mặc định bằng Windows Installer.
 - [ ] Kiểm tra tiêu đề hai dòng trên hàng hẹp, tiêu đề giao nhiều hàng, đầu hở thực và nét cắt trùng. Đối chiếu số vòng kín, lớp khắc và kích thước trong CAD sau tách.
@@ -47,8 +50,10 @@ Ngày 26/11/2026, bản làm việc chứa sửa lỗi di chuyển bằng phím 
 
 ### NCEX cho Bodor Thinker 3.0 · chỉ kiểm tra ngoại tuyến
 
-Mẫu 12 chi tiết đã mở, lưu lại và mở lại trong Thinker 3.0. Hình học và chuyển động theo mã CAD trùng khi đối chiếu. Thứ tự giữa các nhóm thay đổi khi lưu, cần kiểm tra trước khi sử dụng. Xem [biên bản](artifacts/cam-qa/KET-QUA-BODOR-3.0.md).
+Trong lần kiểm tra trước, mẫu 12 chi tiết đã mở, lưu lại và mở lại trong Thinker 3.0. Hình học và chuyển động theo mã CAD trùng khi đối chiếu. Thứ tự giữa các nhóm thay đổi khi lưu. Xem [biên bản](artifacts/cam-qa/KET-QUA-BODOR-3.0.md) và kiểm tra lại với tệp do ứng viên hiện tại xuất.
 
+- [ ] Thử thiếu tệp công nghệ mặc định, ánh xạ thiếu Mark, chọn tham chiếu khác và đổi vật liệu hoặc độ dày. Xác nhận không thể ghi đè tệp công nghệ mặc định và tệp đang chọn.
+- [ ] Mở rà soát khi còn phương án chưa áp dụng. Xác nhận cảnh báo và đối chiếu NCEX với kế hoạch đã áp dụng. Kiểm tra trạng thái cần lưu của dự án sau khi xuất.
 - [ ] Chọn một mẫu có nhiều tấm. Kiểm tra tên tệp, số lượng, vật liệu, độ dày, khổ tấm, cảnh báo ngoại tuyến và hộp ghi đè. Hủy lưu, từ chối ghi đè và thử lỗi ghi để xác nhận tệp cũ còn nguyên.
 - [ ] Thử nguồn đã đổi, đường vượt khổ, chữ khắc chưa chuyển thành nét, cạnh trùng chưa ghép và bù mạch khác 0. Xác nhận ứng dụng chặn xuất và báo nguyên nhân.
 - [ ] Lưu bản xuất gốc và ghi phiên bản Thinker. Mở tệp bằng trình soạn thảo ngoại tuyến, đối chiếu gốc, hướng trục, kích thước, số chi tiết, lỗ, lớp Cut/Mark và thứ tự với bản mô phỏng. Không gửi tệp tới bộ điều khiển.

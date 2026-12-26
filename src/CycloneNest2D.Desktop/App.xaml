@@ -80,6 +80,13 @@
             <Geometry x:Key="IcFolderOpen">M3,6 H9 L11,8 H21 V19 H3 Z</Geometry>
             <Geometry x:Key="IcMenu">M4,7 H20 M4,12 H20 M4,17 H20</Geometry>
             <Geometry x:Key="IcSearch">M15,10 A5,5 0 1 1 5,10 A5,5 0 1 1 15,10 Z M14,14 L20,20</Geometry>
+            <Geometry x:Key="IcBolt">M13,2 L5,13 H11 L10,22 L19,10 H13 Z</Geometry>
+            <Geometry x:Key="IcJoint">M3,12 H8 M16,12 H21 M9,7 V17 M15,7 V17</Geometry>
+            <Geometry x:Key="IcTarget">M12,2 V7 M12,17 V22 M2,12 H7 M17,12 H22 M11,12 A1,1 0 1 0 13,12 A1,1 0 1 0 11,12</Geometry>
+            <Geometry x:Key="IcPause">M8,5 V19 M16,5 V19</Geometry>
+            <Geometry x:Key="IcPanel">M3,4 H21 V20 H3 Z M15,4 V20</Geometry>
+            <Geometry x:Key="IcLeads">M3,5 L10,12 H21 M10,12 A7,7 0 0 0 17,19 M3,5 H8 M3,5 V10</Geometry>
+            <Geometry x:Key="IcSwap">M4,7 H20 L16,3 M20,17 H4 L8,21</Geometry>
             <Style x:Key="NavIco" TargetType="Path" BasedOn="{StaticResource Ico}">
                 <Setter Property="StrokeThickness" Value="1.65"/>
                 <Setter Property="Stroke" Value="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>

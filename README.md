@@ -1,6 +1,6 @@
 # Cyclone Nest2D
 
-Cyclone Nest2D là ứng dụng desktop WPF trên Windows để nhập chi tiết DXF/DWG, bố trí chi tiết lên tấm, chỉnh đường gia công và xuất DXF hoặc PDF. Phiên bản **1.0.56** cập nhật ngày **23/12/2026** bổ sung xuất trực tiếp `.ncex` để kiểm tra ngoại tuyến trong Bodor Thinker 3.0.
+Cyclone Nest2D là ứng dụng WPF trên Windows để nhập chi tiết DXF/DWG, xếp trên tấm, chỉnh đường gia công và xuất DXF, PDF hoặc NCEX. Phiên bản **1.0.57** ngày **26/12/2026** chia tab **Gia công** thành sáu bước, cho xem trước phương án ngay trên bản vẽ và gộp việc kiểm tra mẫu, chọn công nghệ và xuất NCEX vào một cửa sổ.
 
 Phần mềm dùng nội bộ. Xem [LICENSE.txt](LICENSE.txt) về bản quyền và phạm vi sử dụng.
 
@@ -64,40 +64,42 @@ Với hai nét cắt thẳng trùng nhau, ứng dụng chỉ bỏ nét thừa tr
 
 ## Gia công sau Nesting
 
-Trong **Gia công → Thứ tự cắt**, thanh bên cho phép chọn hướng bằng các nút, xem sơ đồ thứ tự và phát từng đường. **Hướng khác** chứa các hướng đảo và hình nhỏ trước. Mở **Bên trong chi tiết** để chọn cách ưu tiên lỗ. Lỗ và nét khắc vẫn phải hoàn tất trước biên giải phóng tương ứng.
+Chọn mẫu ở đầu tab **Gia công**. Lựa chọn này đồng bộ với **Nesting**. Các tấm cùng mẫu dùng chung kế hoạch. Bấm vào bất kỳ bước nào để mở bảng tương ứng bên phải, hoặc dùng các nút ở chân bảng để chuyển bước.
 
-Chọn **Mẫu đang mở** hoặc **Tất cả mẫu xếp**, rồi bấm **Áp dụng thứ tự**. Sơ đồ xem trước dùng mẫu đang mở. Khi áp dụng cho tất cả, Cyclone kiểm tra mọi mẫu trước khi ghi và hỏi xác nhận tổng chiều dài chạy không. Nút **Hoàn tác đợt sắp xếp** xuất hiện sau khi áp dụng nhiều mẫu. Chỉnh sửa CAM tiếp theo sẽ kết thúc khả năng hoàn tác cả đợt. **Chỉnh tay và tối ưu nâng cao** chứa các điều khiển cũ.
+1. **Chọn chi tiết** — Bấm vào đường trên bản vẽ hoặc tìm theo tên, số thứ tự, biên ngoài, lỗ hay nét khắc trong danh sách. Nhấp đúp để phóng tới đường. Chọn **Đặt điểm đầu** rồi bấm lên biên kín. **Đảo chiều** giữ điểm đầu của vòng kín và đổi đầu mút của nét hở. Chấm xanh và mũi tên cho biết điểm đầu và chiều đi.
+2. **M-Joint** — Bấm lên đường đang chọn để thêm điểm giữ phôi, kéo để dời, bấm phải hoặc chọn điểm và nhấn **Delete** để xóa. **Chia đều theo phạm vi** thay các điểm cũ theo số lượng hoặc bước tối đa tính bằng mm. Kiểm tra vị trí các điểm màu cam và bề rộng giữ phôi.
+3. **Râu cắt** — Bật riêng râu vào và râu ra. Chọn râu thẳng theo chiều dài và góc so với tiếp tuyến, hoặc cung tròn theo bán kính và góc quét. **Tìm điểm phù hợp nếu bị vướng** có thể dời điểm đầu. Kiểm tra phạm vi rồi bấm **Áp dụng râu**.
+4. **Chung cạnh** — Chọn đoạn thẳng trùng nhau trên bản vẽ hoặc trong danh sách. Nét đứt xanh ngọc là cạnh có thể ghép, nét liền là cạnh đã ghép. Đường đi trước cắt đoạn chung, đường sau bỏ qua. Có thể ghép hoặc hủy ghép từng cạnh hay toàn bộ. Đặt bù mạch về **0 mm** để ghép cạnh và xuất NCEX. Thông số này dùng để kiểm tra, mô phỏng giữ nguyên biên gốc.
+5. **Thứ tự cắt** — Chọn hướng, cách ưu tiên lỗ và phạm vi. Xem số thứ tự đề xuất màu cam trên bản vẽ, phát từng đường và so sánh quãng chạy không, quãng cắt, số lượt đục dự kiến. **Áp dụng** ghi phương án vào kế hoạch. **Bỏ qua** giữ kế hoạch hiện tại. Mở **Chỉnh tay và khóa** để chuyển từng đường, đảo chiều theo phạm vi, khóa thứ tự hoặc khóa điểm đầu và chiều đi.
+6. **Mô phỏng** — Kiểm tra hành trình đã áp dụng. Dùng thanh phát để tua, về đầu, chuyển bước hoặc đổi tốc độ từ 0,5× đến 10×. Nét hồng là chạy không, màu cam là đoạn giữ phôi tắt tia, màu tím là râu cắt. Tốc độ phát chỉ để minh họa. Chiều dài trên các biên cong có sai số xấp xỉ.
 
-Chọn **Gia công** ngay dưới **Nesting**. Bản vẽ mở vừa cụm chi tiết của mẫu đang chọn. Đổi mẫu ở đầu trang cũng đổi lựa chọn trong Nesting. Các tấm cùng mẫu dùng chung một bộ chỉnh sửa.
+**Phạm vi chỉnh sửa.** Khi chia M-Joint, đặt râu, xóa hoặc đảo chiều theo nhóm, chỉ các đường cùng loại với đường đang chọn được tác động. Chọn một đường, một chi tiết, các chi tiết cùng tên, cùng tên và góc xoay, hoặc toàn tấm. Khi có xung đột, ứng dụng báo lỗi và giữ nguyên cả nhóm. **Cấu hình đã lưu** dùng riêng cho từng công cụ, vật liệu, độ dày và loại biên trên máy này. Nạp cấu hình chỉ điền thông số vào bảng.
 
-- Chọn biên ngoài, lỗ hoặc nét khắc trên bản vẽ hay trong danh sách bên phải. Nhấp đúp để phóng tới đường. Lăn chuột để thu phóng, giữ chuột giữa để kéo. **Toàn tấm** hiện khổ phôi và gốc dưới trái. Nút mặt trăng đổi nền riêng của bản vẽ.
-- Chọn **Điểm bắt đầu** rồi bấm lên biên kín đang chọn. **Esc** hủy thao tác. **Đảo chiều** giữ nguyên điểm đầu của vòng kín và đổi đầu mút của nét hở. Chấm xanh và mũi tên cho biết vị trí và chiều đi.
-- **M-Joint** cho phép bấm lên đường đang chọn để thêm điểm giữ phôi, kéo để dời, bấm phải để xóa. Chọn một điểm để đổi bề rộng. **Chia đều** thay các điểm cũ theo số lượng hoặc bước tối đa tính bằng mm, tránh điểm đầu, góc nhọn và các cạnh đã ghép. Kiểm tra các điểm màu cam trước khi lưu.
-- **Râu cắt** có râu vào và râu ra độc lập. Chọn dạng thẳng với chiều dài và góc so với tiếp tuyến, hoặc cung tròn với bán kính và góc quét. **Tìm điểm phù hợp nếu bị vướng** có thể dời điểm đầu. Bỏ chọn để giữ nguyên vị trí. Bấm **Áp dụng râu** để ghi thay đổi.
-- Chọn phạm vi trước khi chia điểm, áp dụng râu, xóa theo phạm vi hoặc đảo chiều theo nhóm. Chỉ các đường cùng loại với đường đang chọn được áp dụng. Có thể chọn một đường, một chi tiết, cùng tên, cùng tên và góc xoay hoặc toàn tấm. Khi có xung đột, ứng dụng báo lỗi và giữ nguyên tất cả các đường trong nhóm. **Lưu cấu hình** và **Nạp cấu hình** dùng riêng cho từng công cụ, vật liệu, độ dày và loại biên trên máy này.
-- **Chung cạnh** đánh dấu các đoạn thẳng trùng nhau bằng nét đứt xanh ngọc. Chọn một đoạn để ghép, hoặc ghép tất cả. Đường đi trước cắt đoạn đó, đường sau bỏ qua. Có thể hủy ghép. Bù mạch phải bằng 0 mm để ghép. Thông số này chỉ dùng để kiểm tra, mô phỏng giữ nguyên biên gốc và vị trí chi tiết.
-- **Thứ tự cắt** hiện số trên bản vẽ. **Tối ưu nhanh** chọn đường gần nhất có thể thực hiện theo quan hệ bao. **Nâng cao** tìm thêm bằng 2-opt, chuyển vị trí đường và thử điểm đầu, chiều đi. Có thể khóa vị trí thứ tự hoặc điểm đầu và chiều của đường đang chọn. Hộp so sánh hiển thị chiều dài chạy không, chiều dài cắt và số lượt đục dự kiến trước khi áp dụng. Có thể dừng, hoàn tác hoặc khôi phục thứ tự gốc.
-- **Mô phỏng** có phát, tạm dừng, tua, về đầu, bước trước và bước sau. Chọn tốc độ phát từ 0,5 đến 10 lần. Nét hồng là chạy không, màu cam là đoạn giữ phôi tắt tia, màu tím là râu cắt. Vòng tròn nhỏ đánh dấu điểm đục. Thời gian phát chỉ để minh họa. Bấm lại tên công cụ hoặc nhấn **Esc** để trở về chọn đường.
-- **Ctrl+Z** và **Ctrl+Y** hoàn tác và làm lại trên mẫu đang chỉnh. Khi đổi mẫu, các chỉnh sửa được giữ trong phiên, lịch sử hoàn tác bắt đầu lại. Nếu đổi bố trí, kiểm tra lại các đường của mẫu mới trước khi lưu.
-- **Kiểm tra mẫu** rà soát bố trí, nguồn bản vẽ, đường vượt khổ, cạnh trùng chưa ghép và xung đột công nghệ. Cung trên bản vẽ và chiều dài mô phỏng có sai số xấp xỉ. Tùy chọn xóa cạnh chung khi xuất DXF vẫn hoạt động riêng.
+**Thứ tự theo hướng.** Mục **Hướng khác** có các hướng đảo và hình nhỏ trước. Lỗ và nét khắc phải hoàn tất trước biên giải phóng tương ứng. Chọn **Mẫu đang mở** hoặc **Tất cả mẫu xếp** trong nhóm dự án hiện tại. Bản vẽ luôn hiển thị mẫu đang mở. Khi áp dụng cho tất cả, kiểm tra số mẫu thay đổi và tổng chạy không (mỗi bố trí tính một lần) trước khi xác nhận. Có thể **Hoàn tác đợt sắp xếp** trước lần chỉnh sửa gia công tiếp theo.
+
+**Thao tác trên bản vẽ.** Lăn chuột để thu phóng, giữ chuột giữa để kéo. Mức 100% tương ứng với **Toàn tấm**. Nút mặt trăng đổi nền riêng của bản vẽ. Có thể ẩn bảng bên và vẫn dùng thanh phát. Khi bản vẽ có tiêu điểm, dùng **Space** để phát hoặc tạm dừng. **Esc** hủy đặt điểm đầu, tạm dừng xem trước thứ tự, dừng tìm kiếm hoặc trở về **Chọn chi tiết** tùy thao tác đang thực hiện.
+
+**Ctrl+Z** hoàn tác, **Ctrl+Y** hoặc **Ctrl+Shift+Z** làm lại trên mẫu đang chỉnh. Đổi mẫu giữ các chỉnh sửa trong phiên và bắt đầu lại lịch sử hoàn tác riêng của mẫu. Nếu đổi bố trí, kiểm tra lại các đường của mẫu mới trước khi lưu.
 
 ### Xuất NCEX cho Bodor Thinker 3.0
 
-**Kiểm tra ngoại tuyến trong Thinker trước khi sử dụng.** Cyclone tự nạp `Example/File cong nghe.ncex` cạnh ứng dụng khi mở Gia công. Mặc định Cut dùng lớp 0, Mark dùng lớp 1. Nút **Công nghệ** cho phép chọn tệp tham chiếu khác. Nếu tệp mặc định thiếu hoặc không hợp lệ, hãy chọn tệp khác. Xác nhận thông số phù hợp với máy, vật liệu và độ dày của công việc.
-
-1. Trong **Gia công**, chọn mẫu cần xuất và bấm **Kiểm tra mẫu**. Sửa các lỗi được báo trước khi xuất. Khai báo độ dày lớn hơn 0, chuyển chữ khắc thành nét và kiểm tra các cạnh trùng. Bản này chỉ xuất khi bù mạch bằng 0 mm.
-2. Chọn **Xuất NCEX** và vị trí lưu. Mỗi tệp chứa một mẫu cùng số tấm tương ứng. Tên gợi ý theo tên mẫu, ví dụ `0001-SS400 3-1.ncex`. Kiểm tra vật liệu, kích thước, số lượng và đường gia công trong hộp xác nhận. Nếu tệp đã tồn tại, ứng dụng sẽ hỏi trước khi ghi đè.
-3. Mở tệp trong trình soạn thảo Bodor Thinker 3.0 ở chế độ ngoại tuyến. Đối chiếu đơn vị mm, gốc và hướng tấm, lớp Cut/Mark, chiều đi, thứ tự, râu cắt, khoảng giữ phôi và đoạn chung chỉ cắt một lần. Một số cung được biểu diễn bằng các đoạn thẳng ngắn.
+1. Bấm trạng thái ở đầu trang, **Xuất NCEX** hoặc **Rà soát & Xuất NCEX** ở cuối bước Mô phỏng. Cả ba mở cùng một cửa sổ. Đối chiếu mẫu, số tấm, số đường cắt, nét khắc, M-Joint và râu cắt. Phương án chưa áp dụng sẽ không được xuất.
+2. Kiểm tra **Công nghệ NCEX**. Cyclone nạp `Example/File cong nghe.ncex` cạnh ứng dụng, mặc định Cut 0 và Mark 1. Dùng **Chọn tệp…** hoặc **Chọn tệp khác…** để nạp NCEX tham chiếu và ánh xạ lớp. Mẫu có nét khắc cần lớp Mark. Chỉ xác nhận khi công nghệ phù hợp với máy, vật liệu và độ dày.
+3. Xử lý các mục được báo. Dùng nút cạnh lỗi để trở về bước liên quan nếu có. Kiểm tra nguồn bản vẽ, bố trí, độ dày lớn hơn 0, đường vượt khổ, cạnh trùng chưa ghép và bù mạch. Chuyển chữ khắc thành nét trước khi xuất.
+4. Bấm **Chọn nơi lưu…**, chọn tên `.ncex`, rồi **Xuất NCEX**. Mỗi tệp chứa một mẫu và số tấm tương ứng. Xem lại đường dẫn, công nghệ và hành trình trước khi xác nhận. Ứng dụng hỏi khi ghi đè và chặn ghi đè tệp công nghệ đang chọn hoặc mặc định.
+5. **Kiểm tra ngoại tuyến trong Bodor Thinker 3.0 trước khi sử dụng.** Đối chiếu biên dịch, đơn vị mm, gốc và hướng tấm, lớp Cut/Mark, chiều đi, thứ tự, râu cắt, khoảng giữ phôi và đoạn chung chỉ cắt một lần. Một số cung được biểu diễn bằng các đoạn thẳng ngắn. Kiểm tra lại thứ tự sau khi lưu trong Thinker.
 
 Xuất NCEX dùng kế hoạch hiện tại. Bấm **Ctrl+S** để lưu riêng các chỉnh sửa trong dự án `.nest2d`.
 
 ### Tìm kiếm mở rộng và gợi ý từ dữ liệu
 
-Trong **Gia công → Thứ tự**, **Tìm kiếm mở rộng** chạy Simulated Annealing sau bước tối ưu nâng cao. Có thể dừng tìm kiếm và xem so sánh trước khi áp dụng. Các khóa, M-Joint, râu và ràng buộc cạnh chung vẫn được kiểm tra.
+Trong **Gia công → Thứ tự cắt**, phần **Tối ưu tự động** áp dụng cho mẫu đang mở. **Tối ưu nhanh** chọn đường gần nhất có thể thực hiện. **Nâng cao** thử thêm các cách đổi thứ tự, điểm đầu và chiều đi. **Tìm kiếm mở rộng** chạy thêm Simulated Annealing. Có thể dừng tìm kiếm và xem so sánh trước khi áp dụng. Các khóa, M-Joint, râu và ràng buộc cạnh chung vẫn được kiểm tra.
 
 **Dữ liệu và gợi ý AI** mở cửa sổ ghi thời gian thực tế cho một tấm. Chỉ ghi khi đã chạy đúng kế hoạch hiện tại và công nghệ đã chọn. Nhập mã máy ổn định, thời gian tính bằng giây gồm cắt, đục và chạy không, loại trừ thời gian gá. Nếu Thinker đã đổi thứ tự hoặc thông số, hãy đồng bộ lại kế hoạch trước khi ghi.
 
 Dữ liệu lưu cục bộ tại `%LOCALAPPDATA%\CycloneNest2D\CamLearning\history.json`. Gợi ý dùng hồi quy có điều chuẩn theo mã máy, vật liệu, độ dày và dấu vân tay tệp công nghệ cùng ánh xạ lớp. Cần ít nhất 12 lần chạy trên 6 bố trí khác nhau và đủ biến thiên. Mô hình phải giảm sai số kiểm chứng ít nhất 10% so với dự đoán trung bình. Ứng dụng chỉ gợi ý khi dữ liệu nằm trong phạm vi đã học và mức cải thiện vượt ngưỡng sai số. Kết quả cần được người dùng xem xét và áp dụng. Chưa có dữ liệu thực tế đủ điều kiện thì chức năng chỉ hỗ trợ ghi dữ liệu.
+
+Nhập mã máy để xem số lần chạy, số mẫu, thời gian trung bình và tối đa năm lần chạy gần nhất cùng điều kiện. **Xóa dữ liệu học trên máy** yêu cầu xác nhận riêng và xóa lịch sử của **tất cả** máy, vật liệu và công nghệ trong tệp cục bộ. Thao tác này không thể hoàn tác. Kế hoạch trong dự án được giữ nguyên.
 
 **Lưu ý khi chuyển phiên bản.** Bản này đọc định dạng 1–12 và lưu định dạng 12. Phiên bản chỉ đọc đến định dạng 11 sẽ không mở được dự án đã lưu lại. Nếu còn dùng bản cũ, hãy sao lưu cả tệp `.nest2d` và thư mục `.data` tương ứng.
 

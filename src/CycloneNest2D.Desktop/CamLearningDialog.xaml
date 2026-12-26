@@ -1,0 +1,139 @@
+<Window x:Class="CycloneNest2D.Desktop.CamLearningDialog" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dữ liệu và gợi ý AI" Width="584" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
+        Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="Note" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        </Style>
+        <Style x:Key="Metric" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBgAltBrush}"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="3,0"/>
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style x:Key="Cell" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Margin" Value="2,3"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+    </Window.Resources>
+    <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}"
+            BorderThickness="1" CornerRadius="13" KeyboardNavigation.TabNavigation="Cycle">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource AppBorderBrush}" Padding="16,13">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Click="Close_Click" AutomationProperties.Name="Đóng" ToolTip="Đóng"
+                            Margin="8,0,0,0" Background="Transparent" BorderBrush="Transparent">
+                        <Path Style="{StaticResource Ico}" Data="{StaticResource IcClose}" Width="13" Height="13"/>
+                    </Button>
+                    <Border Width="35" Height="35" CornerRadius="9" Background="{DynamicResource AccentTintBrush}" Margin="0,0,10,0">
+                        <Path Style="{StaticResource Ico}" Data="{StaticResource IcBolt}" Stroke="{DynamicResource PrimaryDarkBrush}"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="Dữ liệu và gợi ý AI" FontSize="16" FontWeight="Bold"/>
+                        <TextBlock x:Name="ContextLabel" Style="{StaticResource Note}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="16,14">
+                    <DockPanel>
+                        <TextBlock Text="Mã máy" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <TextBox x:Name="Machine" AutomationProperties.Name="Mã máy" MaxLength="100" Padding="8,5"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"
+                               Text="Chỉ tính các lần chạy cùng máy, vật liệu, độ dày và công nghệ NCEX."/>
+                    <UniformGrid Columns="3" Margin="-3,10,-3,10">
+                        <Border Style="{StaticResource Metric}"><StackPanel>
+                            <TextBlock Text="Lần chạy đã ghi" Style="{StaticResource Note}"/>
+                            <TextBlock x:Name="SampleCount" Style="{StaticResource Value}"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Metric}"><StackPanel>
+                            <TextBlock Text="Mẫu xếp khác nhau" Style="{StaticResource Note}"/>
+                            <TextBlock x:Name="LayoutCount" Style="{StaticResource Value}"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Metric}"><StackPanel>
+                            <TextBlock Text="Thời gian trung bình" Style="{StaticResource Note}"/>
+                            <TextBlock x:Name="MeanSeconds" Style="{StaticResource Value}"/>
+                        </StackPanel></Border>
+                    </UniformGrid>
+                    <Border Background="{DynamicResource AccentTintAltBrush}" CornerRadius="8" Padding="10,8">
+                        <TextBlock x:Name="Status" TextWrapping="Wrap" FontSize="12" AutomationProperties.LiveSetting="Polite"
+                                   Foreground="{DynamicResource PrimaryDarkBrush}"/>
+                    </Border>
+                    <TextBlock Text="Lần chạy gần đây" FontWeight="SemiBold" Margin="0,12,0,5"/>
+                    <TextBlock x:Name="Empty" Style="{StaticResource Note}" Text="Chưa có lần chạy nào cho lựa chọn này."/>
+                    <StackPanel x:Name="History">
+                        <UniformGrid Columns="5" TextElement.Foreground="{DynamicResource TextSecondaryBrush}" TextElement.FontWeight="SemiBold">
+                            <TextBlock Text="Ngày, giờ" Style="{StaticResource Cell}" TextAlignment="Left"/>
+                            <TextBlock Text="Chạy không (mm)" Style="{StaticResource Cell}"/>
+                            <TextBlock Text="Cắt (mm)" Style="{StaticResource Cell}"/>
+                            <TextBlock Text="Lượt đục" Style="{StaticResource Cell}"/>
+                            <TextBlock Text="Thực tế (giây)" Style="{StaticResource Cell}"/>
+                        </UniformGrid>
+                        <ItemsControl x:Name="Recent" AutomationProperties.Name="Năm lần chạy gần nhất">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <UniformGrid Columns="5">
+                                        <TextBlock Text="{Binding When}" Style="{StaticResource Cell}" TextAlignment="Left"/>
+                                        <TextBlock Text="{Binding Travel}" Style="{StaticResource Cell}"/>
+                                        <TextBlock Text="{Binding Cutting}" Style="{StaticResource Cell}"/>
+                                        <TextBlock Text="{Binding Pierces}" Style="{StaticResource Cell}"/>
+                                        <TextBlock Text="{Binding Seconds}" Style="{StaticResource Cell}"/>
+                                    </UniformGrid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Border BorderBrush="{DynamicResource AppBorderBrush}" CornerRadius="8" BorderThickness="1" Padding="10" Margin="0,12,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Ghi thời gian thực tế của một tấm" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource Note}" Margin="0,3,0,7"
+                                       Text="Tính cả cắt, đục và chạy không. Loại trừ thời gian gá. Chỉ ghi theo kế hoạch đã áp dụng."/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Ghi thời gian" Margin="8,0,0,0" Click="Record_Click"/>
+                                <TextBlock Text="Thời gian (giây)" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBox x:Name="SecondsBox" Padding="8,5" AutomationProperties.Name="Thời gian thực tế một tấm, giây"/>
+                            </DockPanel>
+                            <CheckBox x:Name="Confirmed" Margin="0,8,0,0" AutomationProperties.Name="Đã chạy đúng kế hoạch và công nghệ">
+                                <TextBlock Text="Đã chạy đúng kế hoạch và công nghệ này." FontSize="12" TextWrapping="Wrap"/>
+                            </CheckBox>
+                            <TextBlock x:Name="Error" Style="{StaticResource Note}" Foreground="{DynamicResource DangerTextBrush}"
+                                       Margin="0,6,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="AI chỉ gợi ý để xem trước. Dữ liệu được lưu trên máy này." Style="{StaticResource Note}"/>
+                    <TextBlock x:Name="LocationLabel" Style="{StaticResource Note}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,3,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource AppBorderBrush}" Padding="16,11">
+                <DockPanel LastChildFill="False">
+                    <Button x:Name="ClearHistory" Content="Xóa dữ liệu học trên máy" Click="Clear_Click"
+                            Foreground="{DynamicResource DangerTextBrush}" FontSize="12"/>
+                    <Button x:Name="Suggest" DockPanel.Dock="Right" Content="Tìm gợi ý" Click="Suggest_Click" IsEnabled="False"
+                            Margin="8,0,0,0" Style="{StaticResource PrimaryButton}"/>
+                    <Button DockPanel.Dock="Right" Content="Đóng" IsCancel="True" Margin="0"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

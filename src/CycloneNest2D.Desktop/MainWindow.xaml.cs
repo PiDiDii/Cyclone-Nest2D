@@ -586,7 +586,8 @@ public partial class MainWindow : Window
             "Ctrl+O — mở dự án\n" +
             "Ctrl+S — xác nhận lưu dự án\n" +
             "Ctrl+Z / Ctrl+Y — hoàn tác / làm lại trong Nesting hoặc Gia công\n" +
-            "Esc — hủy đặt điểm đầu trong Gia công\n" +
+            "Space — phát / tạm dừng xem trước hoặc mô phỏng trong Gia công\n" +
+            "Esc — hủy đặt điểm đầu, dừng xem trước hoặc trở về Chọn chi tiết\n" +
             "Ctrl+D — thêm DXF/DWG\n" +
             "F5 — nesting các dòng đã chọn\n" +
             "R — xoay chi tiết\n" +

@@ -12,7 +12,7 @@ public sealed partial class CamCanvas : FrameworkElement
 {
     private enum View { Parts, Sheet, Selection, Free }
 
-    private sealed record Palette(Brush Outside, Brush Sheet, Brush Dot, Brush Edge, Brush Text,
+    private sealed record Palette(Brush Outside, Brush Sheet, Brush Grid, Brush Edge, Brush Text,
         Brush Cut, Brush Mark, Brush Selected, Brush Start, Brush Tint, Brush BadgeText);
 
     private static readonly Palette Light = new(
@@ -40,6 +40,7 @@ public sealed partial class CamCanvas : FrameworkElement
     private readonly Dictionary<CamPath, (StreamGeometry Shape, Rect Bounds)> _lines =
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, GeometryGroup> _parts = [];
+    private readonly Dictionary<int, List<Rect>> _markBounds = [];
     private CamEditor? _editor;
     private CamPath? _hover;
     private Point? _snap, _pan;
@@ -47,8 +48,10 @@ public sealed partial class CamCanvas : FrameworkElement
     private View _fit = View.Parts;
     private Point _origin;
     private double _scale = 1;
+    private CamOrderPreview? _orderPreview;
+    private int _previewStep;
     private bool _dark;
-    private DrawingGroup? _background;
+    private DrawingGroup? _background, _labels;
     private Palette? _palette;
     private double _dpi;
 
@@ -71,8 +74,21 @@ public sealed partial class CamCanvas : FrameworkElement
     }
 
     private Palette ColorsForView => Dark ? Night : ThemePalette.IsDark ? Dim : Light;
-    internal (Brush Cut, Brush Mark, Brush Start, Brush Sheet, Brush Text) Legend =>
-        (ColorsForView.Cut, ColorsForView.Mark, ColorsForView.Start, ColorsForView.Sheet, ColorsForView.Text);
+    internal (Brush Cut, Brush Mark, Brush Start, Brush Sheet, Brush Text, Brush Selected, Brush Lead, Brush Outside) Legend =>
+        (ColorsForView.Cut, ColorsForView.Mark, ColorsForView.Start, ColorsForView.Sheet, ColorsForView.Text,
+            ColorsForView.Selected, LeadBrush(ColorsForView), ColorsForView.Outside);
+
+    internal event Action<double>? ZoomChanged;
+
+    internal void SetOrderPreview(CamOrderPreview? preview, int step)
+    {
+        if (_orderPreview == null && preview == null) return;
+        if (!ReferenceEquals(_orderPreview, preview) || preview != null &&
+            (_previewStep == preview.Result.Paths.Count) != (step == preview.Result.Paths.Count)) _background = null;
+        _orderPreview = preview;
+        _previewStep = step;
+        InvalidateVisual();
+    }
 
     public CamEditor? Editor
     {
@@ -83,6 +99,7 @@ public sealed partial class CamCanvas : FrameworkElement
             if (_editor != null) PropertyChangedEventManager.RemoveHandler(_editor, EditorChanged, string.Empty);
             if (IsMouseCaptured) ReleaseMouseCapture();
             _playback = null;
+            _orderPreview = null;
             _editor = value;
             if (value != null) PropertyChangedEventManager.AddHandler(value, EditorChanged, string.Empty);
             BuildDrawing();
@@ -96,6 +113,7 @@ public sealed partial class CamCanvas : FrameworkElement
         if (e.PropertyName is nameof(CamEditor.Revision) or nameof(CamEditor.Tool))
         {
             _playback = null;
+            _orderPreview = null;
             _played.Clear();
             _handles.Clear();
         }
@@ -141,6 +159,7 @@ public sealed partial class CamCanvas : FrameworkElement
         _bounds = Rect.Empty;
         _lines.Clear();
         _parts.Clear();
+        _markBounds.Clear();
         if (_editor == null) return;
         foreach (var path in _editor.Paths)
         {
@@ -156,7 +175,12 @@ public sealed partial class CamCanvas : FrameworkElement
             var bounds = line.Bounds;
             _lines.Add(path, (line, bounds));
             _bounds.Union(bounds);
-            if (path.Kind == CamPathKind.Mark) continue;
+            if (path.Kind == CamPathKind.Mark)
+            {
+                if (!_markBounds.TryGetValue(path.PartIndex, out var marks)) _markBounds[path.PartIndex] = marks = [];
+                marks.Add(bounds);
+                continue;
+            }
             if (!_parts.TryGetValue(path.PartIndex, out var part))
                 _parts[path.PartIndex] = part = new GeometryGroup { FillRule = FillRule.EvenOdd };
             part.Children.Add(line);
@@ -181,16 +205,21 @@ public sealed partial class CamCanvas : FrameworkElement
         _fit = view;
         if (_editor != null && view != View.Free && ActualWidth > 0 && ActualHeight > 0)
         {
-            var box = view == View.Selection && _editor.Selected is { } selected &&
+            var box = view == View.Selection && _editor.DisplayPath is { } selected &&
                 _lines.TryGetValue(selected, out var path) ? path.Bounds : _bounds;
             if (view == View.Sheet || box.IsEmpty) box = new Rect(0, 0, _editor.Width, _editor.Height);
-            double padding = Math.Min(44, Math.Min(ActualWidth, ActualHeight) * 0.12);
-            _scale = Math.Clamp(Math.Min((ActualWidth - 2 * padding) / Math.Max(box.Width, 0.001),
-                (ActualHeight - 2 * padding) / Math.Max(box.Height, 0.001)), 0.00001, 500);
+            _scale = FitScale(box.Width, box.Height);
             _origin = new Point(ActualWidth / 2 - (box.X + box.Width / 2) * _scale,
                 ActualHeight / 2 + (box.Y + box.Height / 2) * _scale);
         }
         ViewChanged();
+    }
+
+    private double FitScale(double width, double height)
+    {
+        double padding = Math.Min(44, Math.Min(ActualWidth, ActualHeight) * 0.12);
+        return Math.Clamp(Math.Min((ActualWidth - 2 * padding) / Math.Max(width, 0.001),
+            (ActualHeight - 2 * padding) / Math.Max(height, 0.001)), 0.00001, 500);
     }
 
     private void ZoomAt(Point anchor, double factor)
@@ -205,7 +234,9 @@ public sealed partial class CamCanvas : FrameworkElement
 
     private void ViewChanged()
     {
-        _background = null;
+        if (_editor != null && ActualWidth > 0 && ActualHeight > 0)
+            ZoomChanged?.Invoke(_scale / FitScale(_editor.Width, _editor.Height));
+        _background = _labels = null;
         _played.Clear();
         _handles.Clear();
         ClearHover();
@@ -222,8 +253,9 @@ public sealed partial class CamCanvas : FrameworkElement
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         if (_background == null || _palette != colors || _dpi != dpi)
         {
-            if (_palette != colors)
+            if (_palette != colors || _dpi != dpi)
             {
+                _labels = null;
                 _played.Clear();
                 _motionPens = null;
             }
@@ -234,15 +266,26 @@ public sealed partial class CamCanvas : FrameworkElement
                 DrawSheet(drawing, colors, _editor);
                 DrawPaths(drawing, colors, _editor);
                 DrawTechnology(drawing, colors, _editor);
-                if (_editor.ShowOrder) DrawOrder(drawing, colors, _editor);
+                if (_editor.Tool == CamTool.Order)
+                {
+                    if (_orderPreview == null)
+                    {
+                        DrawTravel(drawing, _editor.Simulation.Moves, null, 0);
+                        if (_editor.ShowOrder) DrawOrder(drawing, colors, _editor, _editor.Paths, _editor.Sequence, _editor.Paths.Count);
+                    }
+                    else if (_previewStep == _orderPreview.Result.Paths.Count)
+                        DrawPreview(drawing, colors, _editor, _orderPreview);
+                }
                 if (_editor.Tool != CamTool.Simulation && _editor.Selected is { } current)
-                    DrawStart(drawing, colors, _editor, current);
+                    DrawStart(drawing, colors, current, (_orderPreview?.Result.Edits ?? _editor.Edits)[current.Id]);
             }
             layer.Freeze();
             _background = layer;
             _palette = colors;
         }
         dc.DrawDrawing(_background);
+        if (_editor.Tool == CamTool.Order && _orderPreview is { } preview && _previewStep < preview.Result.Paths.Count)
+            DrawPreview(dc, colors, _editor, preview);
         if (_editor.Tool == CamTool.Simulation)
         {
             DrawSimulation(dc, colors, _editor.Simulation);
@@ -274,15 +317,16 @@ public sealed partial class CamCanvas : FrameworkElement
         double mm = Math.Pow(10, Math.Floor(Math.Log10(16 / _scale)));
         mm *= mm * _scale >= 8 ? 2 : mm * _scale >= 3.2 ? 5 : 10;
         double step = mm * _scale;
-        var grid = new DrawingBrush(new GeometryDrawing(colors.Dot, null,
-            new EllipseGeometry(new Point(step / 2, step / 2), 0.95, 0.95)))
+        var area = Rect.Intersect(plate, frame);
+        var grid = new Pen(colors.Grid, .7);
+        double pitch = step * 2;
+        if (!area.IsEmpty)
         {
-            ViewboxUnits = BrushMappingMode.Absolute, ViewportUnits = BrushMappingMode.Absolute,
-            Viewbox = new Rect(0, 0, step, step),
-            Viewport = new Rect(_origin.X % step - step / 2, _origin.Y % step - step / 2, step, step),
-            TileMode = TileMode.Tile
-        };
-        dc.DrawRectangle(grid, null, frame);
+            for (double x = _origin.X + Math.Ceiling((area.Left - _origin.X) / pitch) * pitch; x < area.Right; x += pitch)
+                if (x > plate.Left) dc.DrawLine(grid, new Point(x, area.Top), new Point(x, area.Bottom));
+            for (double y = _origin.Y - Math.Ceiling((_origin.Y - area.Bottom) / pitch) * pitch; y > area.Top; y -= pitch)
+                if (y < plate.Bottom) dc.DrawLine(grid, new Point(area.Left, y), new Point(area.Right, y));
+        }
         if (frame.Contains(_origin))
         {
             var axis = new Pen(colors.Text, 1.4);
@@ -338,14 +382,55 @@ public sealed partial class CamCanvas : FrameworkElement
             dc.DrawGeometry(null, Stroke(colors.Selected, 2.9, selected), lineData.Shape);
         }
         dc.Pop();
+        if (editor.Tool is CamTool.Order or CamTool.Simulation) return;
+        dc.DrawDrawing(_labels ??= PartLabels(editor, colors));
+        if (editor.Tool is not (CamTool.Select or CamTool.Leads)) return;
+        var outline = new Pen(colors.Start, 1.5);
+        foreach (var path in editor.Paths)
+        {
+            if (path == editor.Selected || path.Length * _scale < 36 || !visible.IntersectsWith(_lines[path].Bounds)) continue;
+            var start = Screen(CamGeometry.PointAt(path, editor.StartOf(path)));
+            dc.DrawEllipse(colors.Sheet, outline, start, 3, 3);
+        }
     }
 
-    private void DrawStart(DrawingContext dc, Palette colors, CamEditor editor, CamPath path)
+    // Chỉ ghi nhãn vào khoảng trống bên trong chi tiết. Tái sử dụng khi đổi lựa chọn hoặc kéo M-Joint.
+    private DrawingGroup PartLabels(CamEditor editor, Palette colors)
     {
-        double start = editor.StartOf(path), pixels = path.Length * _scale;
+        var layer = new DrawingGroup();
+        var visible = VisibleBounds;
+        using (var dc = layer.Open())
+        {
+            dc.PushOpacity(.78);
+            foreach (var path in editor.Paths.DistinctBy(p => p.PartIndex))
+            {
+                if (!_parts.TryGetValue(path.PartIndex, out var part)) continue;
+                var bounds = part.Bounds;
+                if (!visible.IntersectsWith(bounds) || bounds.Width * _scale < 48 || bounds.Height * _scale < 32) continue;
+                var label = Label(path.PartLabel, colors.Text);
+                double width = (label.Width + 12) / _scale, height = (label.Height + 8) / _scale;
+                if (width > bounds.Width || height > bounds.Height) continue;
+                foreach (var fraction in (ReadOnlySpan<double>)[.23, .5, .77])
+                {
+                    var box = new Rect(bounds.X + (bounds.Width - width) / 2, bounds.Y + (bounds.Height - height) * fraction, width, height);
+                    if (!visible.Contains(box) || _markBounds.TryGetValue(path.PartIndex, out var marks) && marks.Any(box.IntersectsWith)
+                        || !part.FillContains(new RectangleGeometry(box))) continue;
+                    dc.DrawText(label, Screen((box.Left, box.Bottom)) + new Vector(6, 4));
+                    break;
+                }
+            }
+            dc.Pop();
+        }
+        layer.Freeze();
+        return layer;
+    }
+
+    private void DrawStart(DrawingContext dc, Palette colors, CamPath path, CamPathEdit edit)
+    {
+        double start = edit.Start, pixels = path.Length * _scale;
         Point Along(double fraction)
         {
-            double f = start + (editor.Reversed(path) ? -fraction : fraction);
+            double f = start + (edit.Reversed ? -fraction : fraction);
             return Screen(CamGeometry.PointAt(path, path.IsClosed ? f - Math.Floor(f) : Math.Clamp(f, 0, 1)));
         }
         var p = Along(0);
@@ -362,31 +447,67 @@ public sealed partial class CamCanvas : FrameworkElement
         dc.DrawLine(pen, tip, tip - direction * 7 - side);
     }
 
-    private void DrawOrder(DrawingContext dc, Palette colors, CamEditor editor)
+    private void DrawTravel(DrawingContext dc, IReadOnlyList<CamMove> moves,
+        IReadOnlyDictionary<string, int>? numbers, int step)
+    {
+        var pen = new Pen(TravelBrush, 1.4) { DashStyle = DashStyles.Dash };
+        foreach (var move in moves)
+        {
+            if (move.Kind != CamMotion.Travel) continue;
+            if (numbers != null && numbers[move.PathId] > step) break;
+            dc.DrawLine(pen, Screen(move.From), Screen(move.To));
+        }
+    }
+
+    private void DrawPreview(DrawingContext dc, Palette colors, CamEditor editor, CamOrderPreview preview)
+    {
+        DrawTravel(dc, preview.Travel, preview.Numbers, _previewStep);
+        var paths = preview.Result.Paths;
+        if (_previewStep > 0 && _previewStep < paths.Count)
+        {
+            var current = paths[_previewStep - 1];
+            dc.PushTransform(SheetTransform);
+            dc.DrawGeometry(null, Stroke(colors.Start, 3, current), _lines[current].Shape);
+            dc.Pop();
+        }
+        if (editor.ShowOrder && editor.Selected is { } selected)
+            DrawOrder(dc, colors, editor, paths, preview.Numbers[selected.Id], _previewStep);
+    }
+
+    private void DrawOrder(DrawingContext dc, Palette colors, CamEditor editor, IReadOnlyList<CamPath> paths,
+        int selectedNumber, int count)
     {
         var frame = new Rect(RenderSize);
         var visible = VisibleBounds;
         var occupied = new Dictionary<(int X, int Y), Rect>();
-        var labelWidth = Label(editor.Paths.Count.ToString(CultureInfo.InvariantCulture), colors.BadgeText).Width;
+        var edits = _orderPreview?.Result.Edits ?? editor.Edits;
+        bool proposed = _orderPreview?.Result.Changed == true;
+        var textColor = proposed ? Brushes.Black : colors.BadgeText;
+        var labelWidth = Label(editor.Paths.Count.ToString(CultureInfo.InvariantCulture), textColor).Width;
         double width = Math.Max(21, labelWidth + 10);
         var border = new Pen(colors.Sheet, 1);
         // Reserve space for the selection first, even if several paths start
         // at the same point. Keep the original order numbers when zoomed out.
-        int selected = editor.Sequence - 1;
-        for (int index = -1; index < editor.Paths.Count; index++)
+        int selected = selectedNumber - 1;
+        for (int index = selected < count ? -1 : 0; index < count; index++)
         {
             if (index == selected) continue;
             int i = index < 0 ? selected : index;
-            var path = editor.Paths[i];
+            var path = paths[i];
             if (!visible.IntersectsWith(_lines[path].Bounds)) continue;
-            var start = Screen(CamGeometry.PointAt(path, editor.StartOf(path)));
+            var start = Screen(CamGeometry.PointAt(path, edits[path.Id].Start));
             if (!frame.Contains(start)) continue;
-            double left = start.X + 8 + width <= frame.Right ? start.X + 8 : start.X - width - 8;
-            var box = new Rect(left, start.Y >= 27 ? start.Y - 27 : start.Y + 7, width, 20);
-            if (!frame.Contains(box) || !Reserve(box)) continue;
-            var label = Label((i + 1).ToString(CultureInfo.InvariantCulture), colors.BadgeText);
-            dc.DrawRoundedRectangle(i == selected && editor.Editing ? colors.Selected : colors.Cut, border, box, 6, 6);
-            dc.DrawText(label, new Point(box.X + (box.Width - label.Width) / 2, box.Y + (box.Height - label.Height) / 2));
+            for (int position = 0; position < 4; position++)
+            {
+                double left = position % 2 == 0 ? start.X + 7 : start.X - width - 7;
+                var box = new Rect(left, start.Y + (position < 2 ? -27 : 7), width, 20);
+                if (!frame.Contains(box) || !Reserve(box)) continue;
+                var label = Label((i + 1).ToString(CultureInfo.InvariantCulture), textColor);
+                var fill = proposed ? JointBrush : i == selected ? colors.Selected : colors.Cut;
+                dc.DrawRoundedRectangle(fill, border, box, 10, 10);
+                dc.DrawText(label, new Point(box.X + (box.Width - label.Width) / 2, box.Y + (box.Height - label.Height) / 2));
+                break;
+            }
         }
 
         bool Reserve(Rect box)
@@ -443,6 +564,7 @@ public sealed partial class CamCanvas : FrameworkElement
         base.OnMouseDown(e);
         if (_editor == null || _pan != null || _dragJoint != null) return;
         var position = e.GetPosition(this);
+        if (e.ChangedButton == MouseButton.Left) Focus();
         if (e.ChangedButton == MouseButton.Middle && CaptureMouse())
         {
             _pan = position;
@@ -451,7 +573,7 @@ public sealed partial class CamCanvas : FrameworkElement
         }
         else if (_editor.Tool != CamTool.Simulation && e.ChangedButton is MouseButton.Left or MouseButton.Right)
         {
-            Focus();
+            if (e.ChangedButton == MouseButton.Right) Focus();
             if (!_editor.PickingStart && HandleTechnologyClick(e, _editor, position))
             {
                 e.Handled = true;

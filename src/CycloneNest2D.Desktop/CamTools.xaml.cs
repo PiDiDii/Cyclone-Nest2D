@@ -9,25 +9,35 @@ namespace CycloneNest2D.Desktop;
 
 public partial class CamTools : UserControl
 {
-    internal Func<string?>? TechnologyKeyProvider { get; set; }
+    internal Func<CamNcexTechnology?>? TechnologyProvider { get; set; }
     internal Func<MainViewModel?>? OrderModelProvider { get; set; }
+    internal event Action<CamTool>? StageRequested;
     private CamEditor? _editor;
     private bool _syncing;
     private CamPath? _path;
-    private CancellationTokenSource? _optimization;
-    private sealed record EdgeRow(CamEdge Edge, string Label);
+    private sealed record EdgeRow(CamEdge Edge, bool Merged, string Name, string Sub)
+    {
+        public string StateText => Merged ? "Đã ghép" : "Chưa ghép";
+        public string CheckLabel => $"{(Merged ? "Hủy ghép" : "Ghép")} · {Name} · {Sub}";
+    }
     private CamScope Range => (CamScope)Math.Max(0, Scope.SelectedIndex);
 
     public CamTools()
     {
         InitializeComponent();
+        Scope.ItemsSource = ReverseScope.ItemsSource = new[]
+        {
+            "Đường đang chọn", "Chi tiết đang chọn", "Các chi tiết cùng tên", "Cùng tên và góc xoay", "Toàn tấm"
+        };
+        Scope.SelectedIndex = 0;
         OrderSelector.ModelProvider = () => OrderModelProvider?.Invoke();
+        OrderSelector.PreviewStarting += ResetOptimization;
         _timer.Tick += Advance;
-        Unloaded += (_, _) => { Stop(); _optimization?.Cancel(); };
+        Unloaded += (_, _) => { Stop(); ResetOptimization(); };
         DataContextChanged += (_, e) =>
         {
             Stop();
-            _optimization?.Cancel();
+            ResetOptimization();
             if (_editor != null) _editor.PropertyChanged -= Changed;
             _editor = e.NewValue as CamEditor;
             _path = null;
@@ -48,10 +58,12 @@ public partial class CamTools : UserControl
         switch (e.PropertyName)
         {
             case nameof(CamEditor.Tool):
+                ResetOptimization();
                 Scope.SelectedIndex = 0;
                 RefreshPanel();
                 break;
             case nameof(CamEditor.Revision):
+                ResetOptimization();
                 RefreshPanel();
                 break;
             case nameof(CamEditor.Selected) when _editor.Selected != _path:
@@ -77,22 +89,14 @@ public partial class CamTools : UserControl
             var tool = editor.Tool;
             bool technology = tool is CamTool.Joints or CamTool.Leads;
             bool cut = path.IsClosed && path.Kind != CamPathKind.Mark;
-            Title.Text = tool switch
-            {
-                CamTool.Joints => "M-Joint · Điểm giữ phôi",
-                CamTool.Leads => "Râu cắt",
-                CamTool.Edges => "Cắt chung cạnh",
-                CamTool.Order => "Thứ tự cắt",
-                CamTool.Simulation => "Mô phỏng",
-                _ => ""
-            };
             JointPanel.Visibility = Show(tool == CamTool.Joints && cut);
             LeadPanel.Visibility = Show(tool == CamTool.Leads && cut);
-            ScopePanel.Visibility = Show(technology || tool == CamTool.Order && ManualOrder.IsExpanded);
-            Scope.Visibility = Show(!technology || cut);
-            ProfilePanel.Visibility = Show(technology && cut);
-            ProfileLabel.Text = $"{editor.Material} · {editor.Thickness:0.###} mm · {(path.Kind == CamPathKind.Hole ? "Lỗ" : "Biên ngoài")}";
-            ProfileStatus.Text = "";
+            ScopePanel.Visibility = Show(technology && cut);
+            TechNotice.Visibility = Show(technology && !cut);
+            TechNoticeText.Text = $"{path.PartLabel} · Chọn lỗ hoặc biên ngoài trên bản vẽ để chỉnh công nghệ.";
+            ProfileLabel.Text = LeadProfileLabel.Text =
+                $"{editor.Material} · {editor.Thickness:0.###} mm · {(path.Kind == CamPathKind.Hole ? "Lỗ" : "Biên ngoài")}";
+            ProfileStatus.Text = LeadProfileStatus.Text = "";
             EdgePanel.Visibility = Show(tool == CamTool.Edges);
             OrderPanel.Visibility = Show(tool == CamTool.Order);
             PlayPanel.Visibility = Show(tool == CamTool.Simulation);
@@ -109,7 +113,10 @@ public partial class CamTools : UserControl
                     break;
                 case CamTool.Order:
                     NewSequence.Text = editor.Sequence.ToString();
-                    OrderLength.Text = $"Chạy không {editor.Simulation.TravelLength:0.##} mm. Tối ưu sẽ hiển thị so sánh trước khi áp dụng.";
+                    ManualSelection.Text = $"#{editor.Sequence} · {path.PartLabel} · {editor.Direction}";
+                    OrderTravel.Text = $"{editor.Simulation.TravelLength:N1} mm";
+                    OrderCut.Text = $"{editor.Simulation.CutLength:N1} mm";
+                    OrderState.Text = editor.HasCustomOrder ? "Đã đổi" : "Gốc";
                     break;
                 case CamTool.Simulation:
                     SetupPlayback(editor);
@@ -119,11 +126,13 @@ public partial class CamTools : UserControl
         finally { _syncing = false; }
     }
 
-    private void ManualOrder_Changed(object sender, RoutedEventArgs e)
+    private void StageLink_Click(object sender, RoutedEventArgs e)
     {
-        if (ScopePanel != null && _editor?.Tool == CamTool.Order)
-            ScopePanel.Visibility = Show(ManualOrder.IsExpanded);
+        if (sender is Button { Tag: string key } && Enum.TryParse(key, out CamTool stage))
+            StageRequested?.Invoke(stage);
     }
+
+    private void ManualOrder_Expanded(object sender, RoutedEventArgs e) => DiscardOrderPreview();
 
     private void ScopeChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -134,9 +143,16 @@ public partial class CamTools : UserControl
     {
         if (_editor is not { Selected: { } path } editor) return;
         string kind = path.Kind switch { CamPathKind.Hole => "lỗ", CamPathKind.Mark => "nét khắc", _ => "biên ngoài" };
-        ScopeLabel.Text = editor.Tool != CamTool.Order && (path.Kind == CamPathKind.Mark || !path.IsClosed)
-            ? "Chọn lỗ hoặc biên ngoài để chỉnh công nghệ."
-            : $"{(editor.Tool == CamTool.Order ? "Đảo chiều" : "Áp dụng cho")} {editor.Targets(Range).Count} {kind}.";
+        string target = $"{editor.Targets(Range).Count} {kind}";
+        JointTarget.Text = target;
+        ScopeLabel.Text = $"{path.PartLabel} · Áp dụng cho {target}.";
+        ReverseScopeLabel.Text = $"Đảo chiều {target} trong phạm vi đã chọn.";
+    }
+
+    private void DistributionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (JointAmountLabel != null)
+            JointAmountLabel.Text = Distribution.SelectedIndex == 1 ? "Bước tối đa (mm)" : "Số điểm";
     }
 
     private static double Number(TextBox box) =>
@@ -167,13 +183,31 @@ public partial class CamTools : UserControl
     private void Resize_Click(object sender, RoutedEventArgs e) => _editor?.ResizeJoint(_editor.SelectedJoint, Number(JointWidth));
     private void Remove_Click(object sender, RoutedEventArgs e) => _editor?.RemoveJoint(_editor.SelectedJoint);
 
-    private void LeadTypeChanged(object sender, SelectionChangedEventArgs e)
+    private void LeadTypeChanged(object sender, SelectionChangedEventArgs e) => RefreshLeadFields();
+    private void LeadToggle_Changed(object sender, RoutedEventArgs e) => RefreshLeadFields();
+    private void LeadField_Changed(object sender, TextChangedEventArgs e) => RefreshLeadFields();
+
+    private void RefreshLeadFields()
     {
-        if (ExitAngleLabel == null) return;
+        if (ExitAngle == null) return;
         EntrySizeLabel.Text = EntryType.SelectedIndex == 1 ? "Bán kính (mm)" : "Chiều dài (mm)";
         ExitSizeLabel.Text = ExitType.SelectedIndex == 1 ? "Bán kính (mm)" : "Chiều dài (mm)";
         EntryAngleLabel.Text = EntryType.SelectedIndex == 1 ? "Góc quét (°)" : "Góc tiếp tuyến (°)";
         ExitAngleLabel.Text = ExitType.SelectedIndex == 1 ? "Góc quét (°)" : "Góc tiếp tuyến (°)";
+        EntryBody.Visibility = Show(EntryOn.IsChecked == true);
+        ExitBody.Visibility = Show(ExitOn.IsChecked == true);
+        EntrySummary.Text = Summary(EntryOn, EntryType, EntrySize, EntryAngle);
+        ExitSummary.Text = Summary(ExitOn, ExitType, ExitSize, ExitAngle);
+        EntryCard.SetResourceReference(Border.BorderBrushProperty, EntryOn.IsChecked == true ? "PrimaryLightBrush" : "AppBorderBrush");
+        ExitCard.SetResourceReference(Border.BorderBrushProperty, ExitOn.IsChecked == true ? "PrimaryLightBrush" : "AppBorderBrush");
+
+        static string Summary(CheckBox enabled, ComboBox type, TextBox size, TextBox angle)
+        {
+            if (enabled.IsChecked != true) return "Tắt";
+            double mm = Number(size), degrees = Number(angle);
+            if (!(mm > 1e-7) || degrees is not (> 0 and <= 180)) return "Kiểm tra thông số";
+            return $"{(type.SelectedIndex == 1 ? "Cung · R" : "Thẳng · ")}{mm:0.###} mm · {degrees:0.##}°";
+        }
     }
 
     private void DisplayLeads(CamLead? incoming, CamLead? outgoing)
@@ -192,6 +226,7 @@ public partial class CamTools : UserControl
             ExitSize.Text = Format(outgoing.Kind == CamLeadKind.Arc ? outgoing.Radius : outgoing.Length);
             ExitAngle.Text = Format(outgoing.Angle);
         }
+        RefreshLeadFields();
     }
 
     private static CamLead? ReadLead(CheckBox enabled, ComboBox type, TextBox size, TextBox angle)
@@ -218,8 +253,9 @@ public partial class CamTools : UserControl
     }
     private void ClearLeads_Click(object sender, RoutedEventArgs e)
     {
-        _editor?.ApplyLeads(Range, null, null);
-        DisplayLeads(null, null);
+        if (_editor == null) return;
+        _editor.ApplyLeads(Range, null, null);
+        if (string.IsNullOrEmpty(_editor.Error)) DisplayLeads(null, null);
     }
 
     private void UpdateEdges(CamEditor editor)
@@ -227,12 +263,19 @@ public partial class CamTools : UserControl
         Kerf.Text = Format(editor.Kerf);
         var paths = editor.Paths.ToDictionary(p => p.Id);
         var merged = editor.EnabledEdges.Select(e => e.Id).ToHashSet();
+        int remaining = editor.Edges.Count - merged.Count;
+        EdgeCountBig.Text = $"{merged.Count}/{editor.Edges.Count}";
         EdgeInfo.Text = editor.Edges.Count == 0
             ? "Không có cạnh thẳng trùng nhau. Kiểm tra khe hở và vị trí hai chi tiết trong Nesting."
-            : $"Đã ghép {merged.Count}/{editor.Edges.Count} cạnh · Giảm {editor.EnabledEdges.Sum(e => e.Length):0.##} mm cắt";
-        EdgeList.ItemsSource = editor.Edges.Select((edge, i) => new EdgeRow(edge,
-            $"{(merged.Contains(edge.Id) ? "✓ " : "")}{i + 1} · {paths[edge.FirstId].PartLabel} / {paths[edge.SecondId].PartLabel}")).ToArray();
-        EdgeList.Visibility = AllEdges.Visibility = ToggleEdge.Visibility = Show(editor.Edges.Count > 0);
+            : $"cạnh đã ghép · Giảm {editor.EnabledEdges.Sum(e => e.Length):0.##} mm cắt";
+        EdgeNotice.Visibility = Show(remaining > 0 || editor.Kerf > 0);
+        EdgeNoticeText.Text = editor.Kerf > 0
+            ? $"Bù mạch đang là {editor.Kerf:0.###} mm. Ghi 0 mm để ghép cạnh và xuất NCEX."
+            : $"Còn {remaining} đoạn cạnh trùng sẽ bị cắt hai lần. Ghép các cạnh này trước khi xuất NCEX.";
+        EdgeList.ItemsSource = editor.Edges.Select((edge, i) => new EdgeRow(edge, merged.Contains(edge.Id),
+            $"{paths[edge.FirstId].PartLabel} / {paths[edge.SecondId].PartLabel}",
+            $"Cạnh {i + 1} · {edge.Length:0.###} mm")).ToArray();
+        EdgeControls.Visibility = Show(editor.Edges.Count > 0);
         UpdateSelectedEdge(editor);
     }
 
@@ -240,6 +283,7 @@ public partial class CamTools : UserControl
     {
         if (editor.SelectedEdge is not { } edge) { EdgeDetail.Text = ""; return; }
         EdgeList.SelectedItem = EdgeList.Items.OfType<EdgeRow>().FirstOrDefault(row => row.Edge == edge);
+        if (EdgeList.SelectedItem != null) EdgeList.ScrollIntoView(EdgeList.SelectedItem);
         ToggleEdge.Content = editor.EnabledEdges.Contains(edge) ? "Hủy ghép cạnh này" : "Ghép cạnh này";
         EdgeDetail.Text = $"{edge.Length:0.###} mm · ({edge.Start.X:0.##}, {edge.Start.Y:0.##}) → ({edge.End.X:0.##}, {edge.End.Y:0.##})";
     }
@@ -247,64 +291,26 @@ public partial class CamTools : UserControl
     {
         if (!_syncing && _editor != null && EdgeList.SelectedItem is EdgeRow row) _editor.SelectedEdge = row.Edge;
     }
+    private void EdgeCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editor is not { } editor || sender is not CheckBox { Tag: CamEdge edge } box) return;
+        editor.SelectedEdge = edge;
+        editor.ToggleEdge(Number(Kerf));
+        // Rejected edits do not raise Revision. Restore the checkbox from the actual plan.
+        box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateTarget();
+    }
     private void ToggleEdge_Click(object sender, RoutedEventArgs e) => _editor?.ToggleEdge(Number(Kerf));
     private void Merge_Click(object sender, RoutedEventArgs e) => _editor?.SetAllEdges(true, Number(Kerf));
     private void Unmerge_Click(object sender, RoutedEventArgs e) => _editor?.SetAllEdges(false, Number(Kerf));
     private void Kerf_Click(object sender, RoutedEventArgs e) => _editor?.SetKerf(Number(Kerf));
 
+    private void Up_Click(object sender, RoutedEventArgs e) => _editor?.Move(-1);
+    private void Down_Click(object sender, RoutedEventArgs e) => _editor?.Move(1);
     private void MoveTo_Click(object sender, RoutedEventArgs e) => _editor?.MoveTo(Integer(NewSequence));
     private void ReverseGroup_Click(object sender, RoutedEventArgs e) => _editor?.Reverse(Range);
     private void LockOrder_Click(object sender, RoutedEventArgs e) =>
         _editor?.LockSelectedOrder(((CheckBox)sender).IsChecked == true);
     private void LockStart_Click(object sender, RoutedEventArgs e) =>
         _editor?.LockSelectedStart(((CheckBox)sender).IsChecked == true);
-    private async void QuickOptimize_Click(object sender, RoutedEventArgs e) => await Optimize(CamOptimizationMode.Quick);
-    private async void AdvancedOptimize_Click(object sender, RoutedEventArgs e) => await Optimize(CamOptimizationMode.Advanced);
-    private async void AnnealOptimize_Click(object sender, RoutedEventArgs e) => await Optimize(CamOptimizationMode.Annealing);
-    private void CancelOptimize_Click(object sender, RoutedEventArgs e) => _optimization?.Cancel();
-
-    private async Task Optimize(CamOptimizationMode mode)
-    {
-        if (_editor is not { } editor || _optimization != null) return;
-        var owner = Window.GetWindow(this);
-        if (owner == null) return;
-        var request = editor.PrepareOptimization();
-        using var cancel = new CancellationTokenSource();
-        _optimization = cancel;
-        QuickOptimize.IsEnabled = AdvancedOptimize.IsEnabled = AnnealOptimize.IsEnabled = LearningButton.IsEnabled = false;
-        CancelOptimize.Visibility = Visibility.Visible;
-        OrderLength.Text = "Đang tìm phương án…";
-        try
-        {
-            var result = await Task.Run(() => CamOptimizer.Run(request, mode, cancel.Token), cancel.Token);
-            if (cancel.IsCancellationRequested || !IsLoaded || !ReferenceEquals(_editor, editor)) return;
-            double saved = result.Before.Travel - result.After.Travel;
-            string percent = result.Before.Travel > 1e-7 ? $" ({100 * saved / result.Before.Travel:0.#}%)" : "";
-            string summary = $"Chạy không: {result.Before.Travel:0.##} → {result.After.Travel:0.##} mm\n" +
-                (saved >= 0 ? $"Giảm {saved:0.##} mm{percent}\n" : $"Tăng {-saved:0.##} mm\n") +
-                $"Chiều dài cắt: {result.Before.Cutting:0.##} → {result.After.Cutting:0.##} mm\n" +
-                $"Lượt đục dự kiến: {result.Before.Pierces} → {result.After.Pierces}\n\n{result.Message}";
-            if (result.Changed)
-            {
-                if (ConfirmationDialog.Confirm(owner, "So sánh đường gia công", summary, "Áp dụng") &&
-                    !editor.ApplyOptimization(result))
-                    ConfirmationDialog.Inform(owner, "Chưa áp dụng", editor.Error ?? "Hãy tối ưu lại.");
-            }
-            else ConfirmationDialog.Inform(owner, "So sánh đường gia công", summary);
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
-        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or ArgumentException)
-        {
-            if (IsLoaded) ConfirmationDialog.Error(owner, "Không thể tối ưu", ex.Message);
-        }
-        finally
-        {
-            _optimization = null;
-            QuickOptimize.IsEnabled = AdvancedOptimize.IsEnabled = AnnealOptimize.IsEnabled = LearningButton.IsEnabled = true;
-            CancelOptimize.Visibility = Visibility.Collapsed;
-            if (ReferenceEquals(_editor, editor))
-                OrderLength.Text = $"Chạy không {editor.Simulation.TravelLength:0.##} mm.";
-        }
-    }
     private void ResetOrder_Click(object sender, RoutedEventArgs e) => _editor?.ResetOrder();
 }

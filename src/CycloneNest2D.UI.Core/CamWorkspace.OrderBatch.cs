@@ -11,6 +11,8 @@ public sealed class CamOrderBatch
     internal IReadOnlyList<Entry> Entries { get; }
     internal IReadOnlyList<Item> Items { get; private set; } = [];
     public string? Error { get; private set; }
+    public CamOptimizationResult? ActiveResult =>
+        Items.FirstOrDefault(item => ReferenceEquals(item.Entry.Editor, Active))?.Result;
     public int ChangedCount => Items.Count(i => i.Result.Changed);
     public double BeforeTravel => Items.Sum(i => i.Result.Before.Travel);
     public double AfterTravel => Items.Sum(i => i.Result.After.Travel);

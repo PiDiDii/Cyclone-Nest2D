@@ -40,6 +40,59 @@ public sealed class NcexExportTests : IDisposable
     }
 
     [Fact]
+    public void ReviewRequiresTechnologyAndAMarkLayerAndDoesNotWriteOrChangeThePlan()
+    {
+        var shape = new DxfShape("A", ShapeOps.RectShape("A", 40, 20).Segments,
+            1, new Dictionary<string, int>(), [], 0, markSegments: [new LineSeg(20, 10, 30, 10)]);
+        var (vm, editor) = Open([new Placement("A", 1, 20, 10, 40, 20, false, shape)]);
+        var template = NcexTechnologyTemplate.Load(NcexDefaultTechnology.ReferencePath(AppContext.BaseDirectory));
+        Assert.Empty(NcexExportService.Check(vm, editor));
+        Assert.Contains("công nghệ", Assert.Single(NcexExportService.Review(vm, editor, null)).Text);
+        var cutOnly = template.Map(0, null);
+        var missingMark = Assert.Single(NcexExportService.Review(vm, editor, cutOnly));
+        Assert.Contains("Mark", missingMark.Text);
+        Assert.Null(missingMark.Stage);
+        Assert.Throws<InvalidDataException>(() => NcexExportService.Export(vm, editor, Output, false, cutOnly));
+        Assert.Empty(NcexExportService.Review(vm, editor, template.Map(0, 1)));
+        Assert.False(File.Exists(Output));
+        Assert.Equal(0, editor.Revision);
+        Assert.False(vm.IsProjectDirty);
+    }
+
+    [Fact]
+    public void ReviewLinksBothSharedEdgeAndKerfProblemsToTheEdgeStage()
+    {
+        var (vm, editor) = Open([new Placement("A", 1, 20, 20, 40, 20, false),
+                                 new Placement("A", 2, 60, 20, 40, 20, false)]);
+        var profile = NcexDefaultTechnology.Load(NcexDefaultTechnology.ReferencePath(AppContext.BaseDirectory));
+        editor.SetKerf(.3);
+        var issues = NcexExportService.Review(vm, editor, profile);
+        Assert.Equal(2, issues.Count);
+        Assert.All(issues, issue => Assert.Equal(CamTool.Edges, issue.Stage));
+        Assert.Equal(NcexExportService.Check(vm, editor), issues.Select(issue => issue.Text));
+        editor.SetAllEdges(true, 0);
+        Assert.Empty(NcexExportService.Review(vm, editor, profile));
+        editor.Undo();
+        Assert.Equal(2, NcexExportService.Review(vm, editor, profile).Count);
+        Assert.False(File.Exists(Output));
+    }
+
+    [Fact]
+    public void DestinationRejectsReferenceFilesAndWrongExtensionsBeforeConfirmation()
+    {
+        string reference = Path.Combine(_folder, "selected.ncex");
+        string bundled = Path.Combine(_folder, "bundled.ncex");
+        File.WriteAllText(reference, "reference");
+        Assert.Throws<InvalidDataException>(() => NcexExportService.ValidateDestination(
+            Path.Combine(_folder, "other", "..", "Selected.NCEX"), reference, bundled));
+        Assert.Throws<InvalidDataException>(() => NcexExportService.ValidateDestination(bundled, reference, bundled));
+        Assert.Throws<InvalidDataException>(() => NcexExportService.ValidateDestination(Output + ".txt", reference));
+        Assert.Equal(Output, NcexExportService.ValidateDestination(Output, reference, bundled));
+        Assert.Equal("reference", File.ReadAllText(reference));
+        Assert.False(File.Exists(Output));
+    }
+
+    [Fact]
     public void ExportPreservesPlacedMarkNativeHoleAndEditedOuterInBothZones()
     {
         var shape = new DxfShape("A", [.. ShapeOps.RectShape("A", 40, 20).Segments, new CircleSeg(10, 10, 3)],

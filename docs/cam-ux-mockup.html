@@ -1,0 +1,2945 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyclone Nest2D · Gia công — Mockup</title>
+<style>
+/* ============ Tokens (theo DesignSystem.xaml / DesignSystem.Dark.xaml) ============ */
+:root{
+  --primary:#274DE0; --primary-dark:#203DC2; --primary-light:#7893F5; --on-primary:#fff;
+  --bg:#F2F5FC; --surface:#fff; --sidebar:#fff; --border:#D9E2F2; --border-hover:#A3B3D0;
+  --text:#172742; --text2:#435674; --muted:#516482;
+  --card-alt:#F5F7FD; --hover:#EEF2FB; --tint:#EBF0FF; --tint-alt:#F3F6FF;
+  --success-bg:#D9F5ED; --success-text:#086751; --success:#08775D;
+  --warning-bg:#FFF6E8; --warning-border:#F1D5A7; --warning-text:#805000;
+  --danger-bg:#FFF0F3; --danger-border:#F2C6CF; --danger-text:#A52640;
+  --violet-bg:#EEE8FC; --violet-text:#653DB4; --info-bg:#E1F2F9; --info-text:#18556C;
+  --card-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.06);
+  --float-shadow:0 8px 26px rgba(15,23,42,.14);
+  --c-bg:#E9EFF8; --c-sheet:#FBFDFF; --c-grid:#DFE8F4; --c-cut:#335982; --c-mark:#A86418;
+  --c-start:#174DC8; --c-joint:#EB801C; --c-lead:#763BD0; --c-shared:#039BB5; --c-travel:#E45485;
+  --c-sheet-border:#8FA7C2; --c-text:#455F7F;
+}
+[data-theme=dark]{
+  --primary:#3858DE; --primary-dark:#A6B9FF; --primary-light:#748EEB; --on-primary:#fff;
+  --bg:#121923; --surface:#202B39; --sidebar:#19222E; --border:#2B3A56; --border-hover:#52688F;
+  --text:#F0F4FF; --text2:#C1CFDE; --muted:#AFC0DF;
+  --card-alt:#25303F; --hover:#2C3A4C; --tint:#263A65; --tint-alt:#202F4F;
+  --success-bg:#194741; --success-text:#9DF3D9; --success:#73E2C2;
+  --warning-bg:#422C1C; --warning-border:#765131; --warning-text:#FFD39F;
+  --danger-bg:#38243B; --danger-border:#7D465F; --danger-text:#FFB0C1;
+  --violet-bg:#382D58; --violet-text:#D9CBFF; --info-bg:#203C4C; --info-text:#A9DDED;
+  --card-shadow:0 1px 2px rgba(0,0,0,.25),0 10px 26px rgba(0,0,0,.28);
+  --float-shadow:0 10px 30px rgba(0,0,0,.45);
+  --c-bg:#0B1521; --c-sheet:#121E2C; --c-grid:#1E3044; --c-cut:#B4D7FF; --c-mark:#FFD16E;
+  --c-start:#81B6FF; --c-joint:#EB801C; --c-lead:#C395FF; --c-shared:#039BB5; --c-travel:#E45485;
+  --c-sheet-border:#55738A; --c-text:#A6C1DD;
+}
+.canvas-night{
+  --c-bg:#0B1521; --c-sheet:#121E2C; --c-grid:#1E3044; --c-cut:#B4D7FF; --c-mark:#FFD16E;
+  --c-start:#81B6FF; --c-lead:#C395FF; --c-sheet-border:#55738A; --c-text:#A6C1DD;
+}
+.canvas-light{
+  --c-bg:#E9EFF8; --c-sheet:#FBFDFF; --c-grid:#DFE8F4; --c-cut:#335982; --c-mark:#A86418;
+  --c-start:#174DC8; --c-lead:#763BD0; --c-sheet-border:#8FA7C2; --c-text:#455F7F;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;font-size:13.5px;
+  background:var(--bg);color:var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:15px;height:15px}
+.ico.xs{width:13px;height:13px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--border-hover);background-clip:content-box;border:2px solid transparent}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============ App chrome ============ */
+.app{height:100vh;min-width:1140px;display:flex;flex-direction:column}
+.topbar{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;
+  background:var(--sidebar);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;letter-spacing:.1px}
+.brand-mark{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--primary),#6A82F0);
+  color:#fff;display:grid;place-items:center}
+.brand-mark .ico{width:15px;height:15px;stroke-width:2.2}
+.top-div{width:1px;height:20px;background:var(--border);margin:0 4px}
+.top-select{height:28px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:0 8px;
+  font-size:12.5px;font-weight:600;max-width:200px}
+.project-name{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.top-spacer{flex:1}
+.mock-pill{font-size:11px;font-weight:700;letter-spacing:.4px;padding:3px 8px;border-radius:999px;
+  background:var(--violet-bg);color:var(--violet-text);white-space:nowrap}
+.icon-btn{width:30px;height:30px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text2)}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+
+.app-body{flex:1;min-height:0;display:flex}
+.rail{width:68px;flex:none;background:var(--sidebar);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px}
+.rail-btn{width:56px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;border:0;border-radius:10px;
+  background:transparent;color:var(--text2);font-size:10.5px;font-weight:600;line-height:1.1}
+.rail-btn:hover{background:var(--hover);color:var(--text)}
+.rail-btn.active{background:var(--tint);color:var(--primary-dark)}
+.rail-btn.disabled{cursor:default;opacity:.75}
+.rail-btn.disabled:hover{background:transparent;color:var(--text2)}
+[data-theme=dark] .rail-btn.active{color:var(--primary-dark)}
+
+.main{flex:1;min-width:0;padding:12px 16px 14px;display:flex;flex-direction:column}
+.cam{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+
+/* ============ Header ============ */
+.cam-head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;flex:none}
+.page-title{font-size:20px;font-weight:700;margin:0 6px 0 0;letter-spacing:-.2px}
+.pattern-select{height:34px;border:1px solid var(--border);border-radius:9px;background:var(--surface);
+  font-weight:600;font-size:13px;padding:0 8px;max-width:250px}
+.meta-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:8px;
+  background:var(--card-alt);border:1px solid var(--border);color:var(--text2);font-size:12px;font-weight:600;white-space:nowrap}
+.chip b{color:var(--text);font-weight:700}
+.chip.plain{background:transparent;border-color:transparent;padding:0 4px}
+.head-spacer{flex:1;min-width:8px}
+.status-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;
+  border:1px solid var(--border);background:var(--surface);font-weight:650;font-size:12.5px;white-space:nowrap;transition:.15s}
+.status-btn:hover{border-color:var(--border-hover)}
+.status-btn .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.status-btn.ok{background:var(--success-bg);border-color:transparent;color:var(--success-text)}
+.status-btn.ok .dot{background:var(--success)}
+.status-btn.warn{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-text)}
+.status-btn.warn .dot{background:#E9A23B}
+.status-btn.checked{background:var(--tint);border-color:var(--primary-light);color:var(--primary-dark)}
+
+/* ============ Buttons ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 11px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:600;font-size:12.5px;white-space:nowrap;transition:.12s}
+.btn:hover:not(:disabled){border-color:var(--primary-light);background:var(--tint-alt)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--primary-dark);border-color:var(--primary-dark)}
+[data-theme=dark] .btn-primary{background:#3858DE;border-color:#3858DE;color:#fff}
+[data-theme=dark] .btn-primary:hover:not(:disabled){background:#2F4CC8;border-color:#2F4CC8}
+.btn-soft{background:var(--tint);border-color:transparent;color:var(--primary-dark)}
+.btn-soft:hover:not(:disabled){background:var(--tint);border-color:var(--primary-light)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--text2)}
+.btn-ghost:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.btn-danger{background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger-text)}
+.btn-sm{min-height:28px;padding:0 8px;font-size:12px;border-radius:7px}
+.btn-lg{min-height:38px;padding:0 14px;font-size:13.5px;border-radius:10px;font-weight:650}
+.btn-block{width:100%}
+.btn .ico{width:15px;height:15px}
+.link{color:var(--primary-dark);font-weight:650;background:none;border:0;padding:0;text-decoration:none}
+.link:hover{text-decoration:underline}
+
+/* ============ Steps ============ */
+.steps{display:flex;gap:4px;align-items:stretch;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:5px;flex:none;overflow-x:auto;box-shadow:var(--card-shadow)}
+.step{flex:1 1 0;min-width:132px;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;
+  border:1px solid transparent;background:transparent;text-align:left;position:relative;color:var(--text2);transition:.12s}
+.step:hover{background:var(--hover);color:var(--text)}
+.step.active{background:var(--tint);border-color:var(--primary-light);color:var(--primary-dark);box-shadow:inset 0 0 0 1px rgba(39,77,224,.08)}
+[data-theme=dark] .step.active{color:#fff;background:#263A65;border-color:#5F7AE8}
+.step-num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:11.5px;font-weight:700;
+  background:var(--card-alt);border:1px solid var(--border);color:var(--text2)}
+.step.active .step-num{background:var(--primary);border-color:var(--primary);color:#fff}
+.step.done .step-num{background:var(--success-bg);border-color:transparent;color:var(--success-text)}
+.step-text{display:flex;flex-direction:column;line-height:1.15;min-width:0;gap:1px}
+.step-name{font-weight:650;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step-sub{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.step.active .step-sub{color:inherit;opacity:.8}
+.step-badge{margin-left:auto;min-width:20px;height:19px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:999px;background:var(--card-alt);border:1px solid var(--border);font-size:10.5px;font-weight:700;color:var(--text2);flex:none}
+.step.active .step-badge{background:var(--surface);border-color:transparent;color:var(--primary-dark)}
+.step.done .step-badge{background:var(--success-bg);border-color:transparent;color:var(--success-text)}
+.step-badge.alert{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-text)}
+.step-tick{color:var(--success-text)}
+
+/* ============ Workspace ============ */
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 8px var(--panel-w,372px)}
+.workspace.collapsed{grid-template-columns:minmax(0,1fr) 0 0}
+.workspace.collapsed .splitter,.workspace.collapsed .panel{display:none}
+.splitter{cursor:col-resize;position:relative}
+.splitter::after{content:"";position:absolute;top:50%;left:50%;width:3px;height:44px;border-radius:3px;background:var(--border);
+  transform:translate(-50%,-50%);transition:.15s}
+.splitter:hover::after{background:var(--primary-light);height:64px}
+.canvas-card{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);
+  border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--card-shadow)}
+.canvas-wrap{position:relative;flex:1;min-height:0;background:var(--c-bg);overflow:hidden;transition:background .2s}
+#sheet{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+.canvas-hint{position:absolute;top:12px;left:12px;max-width:calc(100% - 330px);display:flex;align-items:center;gap:7px;
+  padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  border:1px solid var(--border);box-shadow:0 2px 10px rgba(15,23,42,.08);font-size:12px;font-weight:600;color:var(--text2);
+  backdrop-filter:blur(8px);pointer-events:none;z-index:3}
+.canvas-hint .ico{color:var(--primary-dark)}
+.canvas-hint kbd{font:inherit;font-size:11px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--card-alt);
+  border:1px solid var(--border);color:var(--text2)}
+.canvas-tools{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:2px;padding:3px 4px;border-radius:10px;
+  background:color-mix(in srgb,var(--surface) 93%,transparent);border:1px solid var(--border);box-shadow:0 2px 10px rgba(15,23,42,.08);
+  backdrop-filter:blur(8px);z-index:4}
+.ctool{height:28px;min-width:28px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:7px;
+  background:transparent;color:var(--text2);font-size:11.5px;font-weight:650}
+.ctool:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.ctool:disabled{opacity:.4;cursor:not-allowed}
+.ctool.on{background:var(--tint);color:var(--primary-dark)}
+.ctool .ico{width:16px;height:16px}
+.ctool-div{width:1px;height:18px;background:var(--border);margin:0 3px}
+.canvas-tools .zoom-label{font-size:11px;font-weight:700;color:var(--muted);padding:0 4px;min-width:38px;text-align:center}
+
+.legend{flex:none;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:7px 12px;background:var(--surface);
+  border-top:1px solid var(--border);font-size:11.5px;color:var(--text2);min-height:34px}
+.lg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.lg i{display:inline-block;flex:none}
+.lg .l-cut{width:20px;height:0;border-top:2.5px solid var(--c-cut);border-radius:2px}
+.lg .l-mark{width:20px;height:0;border-top:2.5px dashed var(--c-mark)}
+.lg .l-start{width:9px;height:9px;border-radius:50%;border:2.5px solid var(--c-start);background:var(--c-sheet)}
+.lg .l-joint{width:8px;height:8px;border-radius:50%;background:var(--c-joint)}
+.lg .l-lead{width:20px;height:0;border-top:2.5px solid var(--c-lead);border-radius:2px}
+.lg .l-shared{width:20px;height:0;border-top:3px solid var(--c-shared);border-radius:2px}
+.lg .l-travel{width:20px;height:0;border-top:2px dashed var(--c-travel)}
+.lg .l-sel{width:20px;height:0;border-top:3px solid var(--primary-light);border-radius:2px}
+
+/* ============ Canvas dock (order preview / simulation) ============ */
+.canvas-dock{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;display:none;align-items:center;gap:10px;
+  padding:8px 11px;border-radius:12px;background:color-mix(in srgb,var(--surface) 94%,transparent);
+  border:1px solid var(--border);box-shadow:var(--float-shadow);backdrop-filter:blur(10px)}
+.canvas-dock.show{display:flex}
+.dock-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.dock-col{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dock-title{font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dock-sub{font-size:11.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-sub b{color:var(--text)}
+.dock-sub .save{color:var(--success-text);font-weight:700}
+.dock-actions{display:flex;align-items:center;gap:6px;flex:none}
+.dock-select{height:30px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;font-weight:600;padding:0 6px}
+.play-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--primary);background:var(--primary);color:#fff;flex:none}
+.play-btn:hover{background:var(--primary-dark)}
+.play-btn.ghost{background:var(--surface);color:var(--text2);border-color:var(--border);width:30px;height:30px}
+.play-btn.ghost:hover{background:var(--hover);color:var(--text)}
+.play-btn:disabled{opacity:.4;cursor:not-allowed}
+.timeline{flex:1;min-width:80px;accent-color:var(--primary);height:22px;cursor:pointer}
+.sim-now{font-size:11px;color:var(--text2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.speed-select{height:28px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:11.5px;font-weight:650;padding:0 4px}
+.vsep{width:1px;height:24px;background:var(--border);flex:none}
+
+/* ============ Right panel ============ */
+.panel{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;box-shadow:var(--card-shadow)}
+.panel-head{flex:none;padding:12px 14px 10px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:8px}
+.panel-head .ph-text{min-width:0;flex:1}
+.panel-title{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;line-height:1.2}
+.panel-title .count{font-size:11.5px;font-weight:700;color:var(--muted);background:var(--card-alt);border-radius:999px;padding:1px 7px;margin-left:2px}
+.panel-sub{margin-top:3px;font-size:11.5px;color:var(--text2);line-height:1.35}
+.panel-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:11px}
+.panel-body > *{flex:none;min-width:0}
+.panel-foot{flex:none;padding:10px 14px;border-top:1px solid var(--border);background:var(--surface);display:flex;gap:7px}
+
+.sec{display:flex;flex-direction:column;gap:7px}
+.sec-title{font-size:12px;font-weight:700;color:var(--text2);letter-spacing:.15px;display:flex;align-items:center;gap:6px}
+.sec-title .hint{font-weight:600;color:var(--muted);font-size:11px;margin-left:auto}
+.helper{font-size:11.5px;color:var(--text2);line-height:1.4}
+.helper strong{color:var(--text)}
+.muted{color:var(--muted)}
+.divider{height:1px;background:var(--border);margin:1px 0}
+.card{background:var(--card-alt);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.card.flat{background:transparent}
+.card.warning{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-text)}
+.card.success{background:var(--success-bg);border-color:transparent;color:var(--success-text)}
+.card.accent{background:var(--tint-alt);border-color:var(--primary-light)}
+.card-title{font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.card-title .sub{font-weight:600;color:var(--muted);font-size:11px;margin-left:auto}
+
+label.fld{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:650;color:var(--text2);min-width:0}
+.row{display:flex;align-items:center;gap:7px;min-width:0}
+.row.wrap{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grow{flex:1;min-width:0}
+.input,.select{height:32px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:0 8px;
+  font-size:12.5px;font-weight:600;color:var(--text);min-width:0;width:100%;outline:none;transition:.12s}
+.input:focus,.select:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
+.input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.input:disabled,.select:disabled{opacity:.5;background:var(--card-alt);cursor:not-allowed}
+.unit-input{position:relative;display:flex;align-items:center}
+.unit-input .input{padding-right:28px}
+.unit-input span{position:absolute;right:8px;font-size:10.5px;font-weight:700;color:var(--muted);pointer-events:none}
+.check{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;user-select:none}
+.check input{width:15px;height:15px;accent-color:var(--primary);margin:0}
+.switch{position:relative;display:inline-flex;width:34px;height:19px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch i{position:absolute;inset:0;border-radius:999px;background:var(--border);transition:.15s}
+.switch i::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.15s}
+.switch input:checked + i{background:var(--primary)}
+.switch input:checked + i::after{transform:translateX(15px)}
+.switch input:focus-visible + i{box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+
+details.adv{border:1px solid var(--border);border-radius:9px;background:transparent;overflow:hidden}
+details.adv summary{list-style:none;display:flex;align-items:center;gap:6px;padding:8px 10px;font-size:12px;font-weight:650;
+  color:var(--text2);cursor:pointer;user-select:none}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary .chev{transition:.15s;margin-left:auto;color:var(--muted)}
+details.adv[open] summary .chev{transform:rotate(90deg)}
+details.adv[open] summary{border-bottom:1px solid var(--border);color:var(--text)}
+details.adv .adv-body{padding:10px;display:flex;flex-direction:column;gap:9px}
+
+.alert{display:flex;gap:8px;align-items:flex-start;border-radius:9px;padding:8px 10px;font-size:11.5px;font-weight:600;line-height:1.4}
+.alert .ico{margin-top:1px}
+.alert.warn{background:var(--warning-bg);color:var(--warning-text);border:1px solid var(--warning-border)}
+.alert.err{background:var(--danger-bg);color:var(--danger-text);border:1px solid var(--danger-border)}
+.alert.info{background:var(--info-bg);color:var(--info-text);border:1px solid transparent}
+.alert.ok{background:var(--success-bg);color:var(--success-text);border:1px solid transparent}
+
+/* ============ Stage 1: paths list ============ */
+.search-box{position:relative;flex:none}
+.search-box .ico{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);width:15px;height:15px}
+.search-box .input{padding-left:29px;height:34px;font-weight:550}
+.filter-chips{display:flex;gap:5px;flex-wrap:wrap;flex:none}
+.fchip{height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--text2);
+  font-size:11.5px;font-weight:650;display:inline-flex;align-items:center;gap:4px}
+.fchip:hover{background:var(--hover)}
+.fchip.on{background:var(--tint);border-color:var(--primary-light);color:var(--primary-dark)}
+.fchip small{font-size:10.5px;opacity:.75;font-weight:700}
+.path-list{display:flex;flex-direction:column;gap:3px}
+.path-row{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:8px;border:1px solid transparent;background:transparent;text-align:left;min-width:0}
+.path-row:hover{background:var(--hover)}
+.path-row.sel{background:var(--tint);border-color:var(--primary-light)}
+[data-theme=dark] .path-row.sel{background:#263A65}
+.path-seq{width:23px;font-size:11px;font-weight:700;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.path-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.path-top{display:flex;align-items:center;gap:5px;min-width:0}
+.path-name{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.path-kind{font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;flex:none}
+.path-kind.outer{background:var(--tint);color:var(--primary-dark)}
+.path-kind.hole{background:var(--violet-bg);color:var(--violet-text)}
+.path-kind.mark{background:var(--warning-bg);color:var(--warning-text)}
+.path-meta{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.path-icons{display:flex;align-items:center;gap:3px;flex:none;color:var(--muted)}
+.path-icons .ico{width:13px;height:13px}
+.path-icons .mini-tag{font-size:10px;font-weight:700;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:0 4px;display:inline-flex;align-items:center;gap:2px;height:17px}
+.path-icons .mini-tag.j{color:#B45309;border-color:#F1D5A7;background:#FFF6E8}
+[data-theme=dark] .path-icons .mini-tag.j{color:#FFC782;background:#422C1C;border-color:#765131}
+.path-icons .mini-tag.l{color:var(--violet-text);border-color:transparent;background:var(--violet-bg)}
+.path-empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:12px}
+.sel-info{display:flex;flex-direction:column;gap:6px}
+.sel-info-head{display:flex;align-items:center;gap:6px;min-width:0}
+.sel-info-head .name{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge-edit{font-size:10px;font-weight:700;border-radius:5px;padding:1px 5px;background:var(--info-bg);color:var(--info-text);flex:none}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--text2)}
+.kv b{color:var(--text);font-weight:650;font-variant-numeric:tabular-nums}
+
+/* ============ Stage 2/3 controls ============ */
+.scope-line{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.35}
+.scope-line b{color:var(--text2)}
+.joint-card{border:1px solid var(--primary-light);background:var(--tint-alt);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+.joint-card .jc-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--primary-dark)}
+.joint-card .jc-head .idx{width:20px;height:20px;border-radius:50%;background:var(--c-joint);color:#fff;display:grid;place-items:center;font-size:10.5px;font-weight:800;flex:none}
+.lead-card{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.lead-card.on{border-color:var(--violet-text)}
+.lead-head{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card-alt)}
+.lead-head .lh-name{font-weight:700;font-size:12.5px}
+.lead-head .lh-desc{font-size:11px;color:var(--muted);font-weight:600;margin-left:auto;white-space:nowrap}
+.lead-body{padding:9px 10px;display:none;flex-direction:column;gap:8px}
+.lead-card.on .lead-body{display:flex}
+.lead-diagram{height:46px;border-radius:8px;background:var(--card-alt);border:1px solid var(--border);display:grid;place-items:center;overflow:hidden}
+.lead-diagram svg{width:100%;height:100%}
+.note{font-size:11px;color:var(--muted);line-height:1.4}
+
+/* ============ Stage 4: edges ============ */
+.edge-summary{display:flex;align-items:center;gap:9px;padding:10px;border-radius:10px;background:var(--success-bg);color:var(--success-text);font-weight:650;font-size:12px;line-height:1.35}
+.edge-summary .big{font-size:17px;font-weight:800;line-height:1}
+.edge-summary.warn{background:var(--warning-bg);color:var(--warning-text)}
+.edge-row{display:flex;align-items:flex-start;gap:8px;padding:8px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);cursor:pointer;transition:.12s}
+.edge-row:hover{border-color:var(--border-hover);background:var(--tint-alt)}
+.edge-row.sel{border-color:var(--primary-light);background:var(--tint-alt)}
+.edge-row.disabled{opacity:.55;cursor:not-allowed}
+.edge-row input{margin:2px 0 0;width:15px;height:15px;accent-color:var(--primary);flex:none}
+.edge-row .er-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.edge-row .er-name{font-size:12.5px;font-weight:650}
+.edge-row .er-sub{font-size:11px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.edge-row .er-tag{font-size:10px;font-weight:700;border-radius:5px;padding:1px 5px;background:var(--success-bg);color:var(--success-text);margin-left:auto;flex:none}
+.kerf-box{display:flex;align-items:center;gap:7px}
+.kerf-box label{font-size:12px;font-weight:650;color:var(--text2);flex:none}
+
+/* ============ Stage 5: order ============ */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--card-alt);border:1px solid var(--border);border-radius:9px;padding:7px 8px;display:flex;flex-direction:column;gap:1px}
+.stat .s-label{font-size:10.5px;font-weight:650;color:var(--muted)}
+.stat .s-value{font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .s-value small{font-size:10px;font-weight:650;color:var(--muted)}
+.dir-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dir-card{display:flex;gap:7px;align-items:flex-start;text-align:left;padding:8px;border-radius:9px;border:1px solid var(--border);
+  background:var(--surface);min-height:56px;transition:.12s}
+.dir-card:hover{border-color:var(--border-hover);background:var(--tint-alt)}
+.dir-card.on{border-color:var(--primary);background:var(--tint);box-shadow:inset 0 0 0 1px var(--primary)}
+[data-theme=dark] .dir-card.on{background:#263A65;border-color:#809BFF}
+.dir-radio{width:15px;height:15px;border-radius:50%;border:1.7px solid var(--border-hover);flex:none;margin-top:1px;position:relative;background:var(--surface)}
+.dir-card.on .dir-radio{border-color:var(--primary)}
+.dir-card.on .dir-radio::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:var(--primary)}
+.dir-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dir-name{font-size:12px;font-weight:700;line-height:1.2}
+.dir-desc{font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.3}
+.compare-card{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;background:var(--card-alt)}
+.compare-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.compare-row .cr-label{color:var(--text2);font-weight:600}
+.compare-row .cr-val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.delta{font-weight:750;font-size:11px;padding:1px 6px;border-radius:999px;background:var(--success-bg);color:var(--success-text);margin-left:5px}
+.delta.bad{background:var(--warning-bg);color:var(--warning-text)}
+.progress{height:6px;border-radius:999px;background:var(--border);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--primary);border-radius:999px;transition:width .12s}
+.opt-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.opt-mode{padding:7px 5px;border-radius:8px;border:1px solid var(--border);background:var(--surface);text-align:center;display:flex;flex-direction:column;gap:1px}
+.opt-mode b{font-size:11.5px;font-weight:700}
+.opt-mode small{font-size:10px;color:var(--muted);font-weight:600}
+.opt-mode.on{border-color:var(--primary);background:var(--tint);color:var(--primary-dark)}
+[data-theme=dark] .opt-mode.on{background:#263A65;border-color:#809BFF;color:#fff}
+.manual-grid{display:flex;flex-direction:column;gap:8px}
+.ai-note{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);line-height:1.35}
+
+/* ============ Stage 6: simulation ============ */
+.play-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.play-stats .stat .s-value{font-size:14px}
+.play-stats .stat.wide{grid-column:1/-1}
+.sim-log{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.sim-log .kv{padding:5px 0;border-bottom:1px dashed var(--border)}
+.sim-log .kv:last-child{border-bottom:0}
+
+/* ============ Modal ============ */
+.modal-backdrop{position:fixed;inset:0;background:rgba(9,17,32,.52);backdrop-filter:blur(3px);z-index:50;display:grid;place-items:center;padding:20px;animation:fade .15s}
+.modal{width:min(560px,96vw);max-height:88vh;background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  box-shadow:0 24px 70px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;animation:pop .16s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;gap:9px;padding:14px 16px 12px;border-bottom:1px solid var(--border)}
+.modal-head .mh-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--tint);color:var(--primary-dark);flex:none}
+.modal-head .mh-ico.ok{background:var(--success-bg);color:var(--success-text)}
+.modal-head .mh-ico.warn{background:var(--warning-bg);color:var(--warning-text)}
+.modal-title{font-size:15.5px;font-weight:700;line-height:1.2}
+.modal-sub{font-size:11.5px;color:var(--text2);margin-top:2px}
+.modal-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.modal-foot{padding:11px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:7px;background:var(--surface);flex-wrap:wrap}
+.modal-close{margin-left:auto;width:28px;height:28px;border-radius:8px;border:0;background:transparent;display:grid;place-items:center;color:var(--text2)}
+.modal-close:hover{background:var(--hover)}
+.review-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.review-grid .stat{padding:8px}
+.review-grid .stat .s-value{font-size:13px}
+.check-list{display:flex;flex-direction:column;gap:6px}
+.check-item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);font-size:12px;line-height:1.4}
+.check-item.ok{background:var(--success-bg);border-color:transparent;color:var(--success-text)}
+.check-item.warn{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-text)}
+.check-item .ci-main{flex:1;min-width:0}
+.check-item .ci-title{font-weight:700}
+.check-item .ci-sub{font-size:11px;opacity:.9;margin-top:1px;font-weight:600}
+.tech-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--card-alt)}
+.tech-badge{width:40px;height:40px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;flex:none;letter-spacing:.3px}
+.tech-main{flex:1;min-width:0}
+.tech-name{font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tech-sub{font-size:11px;color:var(--text2);font-weight:600;margin-top:1px}
+.file-path{font-size:11.5px;color:var(--text2);background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:7px 9px;word-break:break-all;font-family:Consolas,"Cascadia Mono",monospace}
+.radio-row{display:flex;gap:6px;flex-wrap:wrap}
+.radio-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;font-weight:650;cursor:pointer}
+.radio-pill:has(input:checked){border-color:var(--primary);background:var(--tint);color:var(--primary-dark)}
+[data-theme=dark] .radio-pill:has(input:checked){background:#263A65;border-color:#809BFF;color:#fff}
+.radio-pill input{margin:0;accent-color:var(--primary)}
+
+/* ============ Learning dialog table ============ */
+.learn-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.learn-table th{text-align:left;font-size:10.5px;color:var(--muted);font-weight:700;padding:5px 6px;border-bottom:1px solid var(--border)}
+.learn-table td{padding:6px;border-bottom:1px solid var(--border);font-weight:600}
+.learn-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.learn-table tr:last-child td{border-bottom:0}
+.suggest-box{border:1px dashed var(--primary-light);background:var(--tint-alt);border-radius:10px;padding:10px;font-size:12px;line-height:1.45}
+
+/* ============ Toast ============ */
+.toast-root{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:10px;background:#172742;color:#fff;
+  font-size:12.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:toastIn .2s ease-out;max-width:min(560px,86vw)}
+[data-theme=dark] .toast{background:#E8EEFF;color:#172742}
+.toast .ico{width:15px;height:15px}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ============ SVG sheet element styles ============ */
+.sheet-bg{fill:var(--c-sheet);stroke:var(--c-sheet-border);stroke-width:2;vector-effect:non-scaling-stroke}
+.sheet-grid line{stroke:var(--c-grid);stroke-width:1;vector-effect:non-scaling-stroke}
+.sheet-label{fill:var(--c-text);font-size:44px;font-weight:700;font-family:"Segoe UI",sans-serif;pointer-events:none}
+.cam-path{fill:none;stroke:var(--c-cut);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:opacity .15s}
+.cam-path.kind-outer{stroke-width:2.4}
+.cam-path.kind-hole{stroke-width:2}
+.cam-path.kind-mark{stroke:var(--c-mark);stroke-width:1.8;stroke-dasharray:5 4}
+.cam-hit{fill:none;stroke:transparent;stroke-width:16;vector-effect:non-scaling-stroke;cursor:pointer}
+.cam-under{fill:none;stroke:var(--primary-light);stroke-width:6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+[data-theme=dark] .cam-under{stroke:#809BFF}
+.cam-path.selected{stroke:var(--c-start)}
+.cam-path.dim{opacity:.42}
+.cam-path.done{opacity:.5;stroke:var(--success)}
+.cam-path.current{stroke:var(--c-start);stroke-width:3}
+.cam-path.focus-shared{stroke:var(--c-shared)}
+.cam-path.preview{opacity:.5}
+.cam-progress{fill:none;stroke:#12B886;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+[data-theme=dark] .cam-progress{stroke:#48EAB4}
+.shared-edge{stroke:var(--c-shared);stroke-width:4.2;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.shared-candidate{stroke:var(--c-shared);stroke-width:1.8;stroke-dasharray:6 5;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.9}
+.shared-edge.focus{stroke-width:6}
+.shared-candidate.focus{stroke-width:3;stroke-dasharray:none;opacity:1}
+.joint-dot{fill:var(--c-joint);stroke:var(--c-sheet);stroke-width:2;vector-effect:non-scaling-stroke;cursor:grab}
+.joint-dot.selected{stroke:var(--c-start);stroke-width:3}
+.joint-ring{fill:none;stroke:var(--c-start);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.lead-line{fill:none;stroke:var(--c-lead);stroke-width:2.6;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.lead-end{fill:var(--c-sheet);stroke:var(--c-lead);stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.start-dot{fill:var(--c-sheet);stroke:var(--c-start);stroke-width:2.2;vector-effect:non-scaling-stroke;pointer-events:none}
+.start-dot.sel{fill:var(--c-start)}
+.travel-line{fill:none;stroke:var(--c-travel);stroke-width:1.7;stroke-dasharray:5 5;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.85}
+.travel-head{fill:var(--c-travel);pointer-events:none}
+.seq-badge circle{fill:var(--primary);stroke:var(--c-sheet);stroke-width:2;vector-effect:non-scaling-stroke}
+.seq-badge text{fill:#fff;font-size:28px;font-weight:800;text-anchor:middle;dominant-baseline:central;font-family:"Segoe UI",sans-serif;pointer-events:none}
+.seq-badge.preview circle{fill:var(--c-joint)}
+.seq-badge.done circle{fill:var(--success)}
+.part-label{fill:var(--c-text);font-size:34px;font-weight:700;font-family:"Segoe UI",sans-serif;pointer-events:none;text-anchor:middle;opacity:.72}
+.sim-head{fill:var(--c-start);stroke:var(--c-sheet);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.sim-travel{fill:none;stroke:var(--c-travel);stroke-width:3;vector-effect:non-scaling-stroke;stroke-dasharray:2 6;stroke-linecap:round;pointer-events:none}
+.cam-pick .cam-hit{cursor:crosshair}
+.cam-pick .cam-path{cursor:crosshair}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z"/><path d="M12 8.2 16.4 10.7v4.6L12 17.8 7.6 15.3v-4.6L12 8.2Z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.6h4.4V20"/></symbol>
+    <symbol id="i-parts" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9"/></symbol>
+    <symbol id="i-nest" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="4" width="8" height="10" rx="1"/><rect x="3" y="12" width="8" height="8" rx="1"/><rect x="13" y="16" width="8" height="4" rx="1"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5.5 5.5 0 0 1 0 11h-2"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 5 5 5-5 5"/><path d="M20 10H10a5.5 5.5 0 0 0 0 11h2"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 6 9 12l6 6" stroke-width="2.2"/><path d="M6.5 6v12" stroke-width="2.2"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke-width="2.2"/><path d="M17.5 6v12" stroke-width="2.2"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 5v5h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" stroke-width="2.2"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3L12 4Z"/><path d="M12 10v4.2M12 16.6v.4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke-width="2"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l8-11.5h-6L13 2Z"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14.5 4v16"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"><svg class="ico"><use href="#i-logo"/></svg></span>Cyclone Nest2D</div>
+    <span class="top-div"></span>
+    <select class="top-select" title="Chuyển nhóm vật liệu (minh họa)">
+      <option>Nhóm · Thép tấm</option>
+      <option>Nhóm · Inox</option>
+      <option>Nhóm · Nhôm</option>
+    </select>
+    <span class="project-name">Đồ án mẫu · Tủ điện 2026 · <span class="muted">tủ điện.nest2d</span></span>
+    <span class="top-spacer"></span>
+    <span class="mock-pill">MOCKUP · DỮ LIỆU GIẢ LẬP</span>
+    <button class="icon-btn" id="themeToggle" title="Đổi giao diện Sáng / Tối"><svg class="ico"><use href="#i-moon"/></svg></button>
+  </header>
+  <div class="app-body">
+    <nav class="rail" aria-label="Điều hướng chính">
+      <button class="rail-btn disabled" title="Tổng quan (mockup)"><svg class="ico"><use href="#i-home"/></svg>Tổng quan</button>
+      <button class="rail-btn disabled" title="Chi tiết (mockup)"><svg class="ico"><use href="#i-parts"/></svg>Chi tiết</button>
+      <button class="rail-btn disabled" title="Khổ tấm (mockup)"><svg class="ico"><use href="#i-sheet"/></svg>Khổ tấm</button>
+      <button class="rail-btn disabled" title="Nesting (mockup)"><svg class="ico"><use href="#i-nest"/></svg>Nesting</button>
+      <button class="rail-btn active" title="Gia công"><svg class="ico"><use href="#i-cam"/></svg>Gia công</button>
+      <button class="rail-btn disabled" title="Thông tin (mockup)"><svg class="ico"><use href="#i-info"/></svg>Thông tin</button>
+    </nav>
+    <main class="main">
+      <section class="cam">
+        <header class="cam-head">
+          <h1 class="page-title">Gia công</h1>
+          <select class="pattern-select" id="patternSelect" title="Chọn mẫu tấm">
+            <option>Mẫu 1/4 · 2500×1250</option>
+            <option>Mẫu 2/4 · 2500×1250</option>
+            <option>Mẫu 3/4 · 1250×2500</option>
+            <option>Mẫu 4/4 · 3000×1500</option>
+          </select>
+          <div class="meta-chips">
+            <span class="chip">Thép <b>3 mm</b></span>
+            <span class="chip">10 chi tiết</span>
+            <span class="chip">×2 tấm</span>
+          </div>
+          <span class="head-spacer"></span>
+          <button class="status-btn ok" id="statusButton" title="Mở bảng rà soát trước khi xuất NCEX">
+            <span class="dot"></span><span id="statusText">Sẵn sàng xuất NCEX</span><svg class="ico xs" style="opacity:.7"><use href="#i-chev-d"/></svg>
+          </button>
+          <button class="btn btn-primary btn-lg" id="exportBtn"><svg class="ico"><use href="#i-export"/></svg>Xuất NCEX</button>
+        </header>
+        <div class="steps" id="steps" role="tablist" aria-label="Các bước gia công"></div>
+        <div class="workspace" id="workspace">
+          <section class="canvas-card">
+            <div class="canvas-wrap" id="canvasWrap">
+              <svg id="sheet" xmlns="http://www.w3.org/2000/svg" aria-label="Bản vẽ gia công"></svg>
+              <div class="canvas-hint" id="canvasHint"></div>
+              <div class="canvas-tools">
+                <button class="ctool" id="btnUndo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"><svg class="ico"><use href="#i-undo"/></svg></button>
+                <button class="ctool" id="btnRedo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"><svg class="ico"><use href="#i-redo"/></svg></button>
+                <span class="ctool-div"></span>
+                <button class="ctool" id="btnFitSheet" title="Toàn tấm" aria-label="Xem toàn tấm"><svg class="ico"><use href="#i-fit"/></svg><span>Toàn tấm</span></button>
+                <button class="ctool" id="btnFitParts" title="Vùng chi tiết" aria-label="Xem vùng chi tiết"><svg class="ico"><use href="#i-target"/></svg></button>
+                <button class="ctool" id="btnZoomOut" title="Thu nhỏ" aria-label="Thu nhỏ"><svg class="ico"><use href="#i-minus"/></svg></button>
+                <span class="zoom-label" id="zoomLabel">100%</span>
+                <button class="ctool" id="btnZoomIn" title="Phóng to" aria-label="Phóng to"><svg class="ico"><use href="#i-plus"/></svg></button>
+                <span class="ctool-div"></span>
+                <button class="ctool" id="btnCanvasDark" title="Bật / tắt nền tối bản vẽ" aria-label="Bật hoặc tắt nền tối bản vẽ"><svg class="ico"><use href="#i-moon"/></svg></button>
+                <button class="ctool" id="btnPanelToggle" title="Ẩn / hiện bảng điều khiển" aria-label="Ẩn hoặc hiện bảng điều khiển"><svg class="ico"><use href="#i-panel"/></svg></button>
+              </div>
+              <div class="canvas-dock" id="canvasDock"></div>
+            </div>
+            <footer class="legend" id="legend">
+              <span class="lg"><i class="l-cut"></i>Cắt</span>
+              <span class="lg"><i class="l-mark"></i>Khắc</span>
+              <span class="lg"><i class="l-start"></i>Điểm đầu</span>
+              <span class="lg"><i class="l-joint"></i>M-Joint</span>
+              <span class="lg"><i class="l-lead"></i>Râu cắt</span>
+              <span class="lg"><i class="l-shared"></i>Chung cạnh</span>
+              <span class="lg"><i class="l-travel"></i>Chạy không</span>
+              <span class="lg" id="legendSel"><i class="l-sel"></i>Đang chọn</span>
+            </footer>
+          </section>
+          <div class="splitter" id="splitter" title="Kéo để đổi rộng bảng điều khiển"></div>
+          <aside class="panel" id="panel" aria-label="Bảng điều khiển theo bước">
+            <div id="panelBody" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot" class="toast-root"></div>
+<script>
+'use strict';
+/* ============================================================
+   Tiện ích chung
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clone = v => JSON.parse(JSON.stringify(v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 0) => Number(n).toLocaleString('vi-VN', {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtMm = (n, d = 0) => fmt(n, d) + ' mm';
+const r1 = v => Math.round(v * 10) / 10;
+const icon = (name, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const pct = v => fmt(v * 100, 0) + '%';
+
+/* ============================================================
+   Hình học & dữ liệu bản vẽ giả lập (mm)
+   ============================================================ */
+const SHEET_W = 2500, SHEET_H = 1250, HOME = [0, 0];
+const VIEW_FIT = [-60, -60, 2620, 1370];
+
+function rectPts(x, y, w, h) { return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; }
+function roundRectPts(x, y, w, h, r) {
+  const pts = [];
+  const arc = (cx, cy, a0) => { for (let i = 0; i <= 5; i++) { const a = a0 + (Math.PI / 2) * i / 5; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+  arc(x + w - r, y + r, -Math.PI / 2);
+  arc(x + w - r, y + h - r, 0);
+  arc(x + r, y + h - r, Math.PI / 2);
+  arc(x + r, y + r, Math.PI);
+  return pts;
+}
+function circlePts(cx, cy, r, n = 40) {
+  const pts = [];
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.PI * 2) * i / n; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return pts;
+}
+function polyLen(pts, closed = true) {
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  if (closed && pts.length > 2) len += Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]);
+  return len;
+}
+function pathEnd(p) { return p.kind === 'mark' ? p.pts[p.pts.length - 1] : p.pts[0]; }
+function pointAt(pts, frac, closed = true) {
+  const total = polyLen(pts, closed);
+  let target = ((frac % 1) + 1) % 1 * total;
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    if (!closed && i === n - 1) break;
+    const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (target <= seg || (i === n - 1 && closed)) {
+      const t = seg === 0 ? 0 : Math.min(1, target / seg);
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    target -= seg;
+  }
+  const q = pts[n - 1];
+  return [q[0], q[1]];
+}
+function pathPolyline(pts, len, closed, frac) {
+  const out = [];
+  let target = Math.max(0, Math.min(len, frac * len));
+  out.push(pts[0]);
+  for (let i = 1; i < pts.length && target > 0; i++) {
+    const a = pts[i - 1], b = pts[i], seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (seg <= target) { out.push(b); target -= seg; }
+    else { const t = target / seg; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); target = 0; }
+  }
+  return out;
+}
+function nearestOnPath(pts, x, y, closed = true) {
+  let best = {dist: Infinity, frac: 0, x: 0, y: 0, index: 0};
+  const total = polyLen(pts, closed);
+  let acc = 0;
+  const n = pts.length, last = closed ? n : n - 1;
+  for (let i = 0; i < last; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    const seg = Math.sqrt(l2);
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2));
+    const px = a[0] + dx * t, py = a[1] + dy * t;
+    const d = Math.hypot(x - px, y - py);
+    if (d < best.dist) best = {dist: d, frac: total === 0 ? 0 : (acc + seg * t) / total, x: px, y: py, index: i};
+    acc += seg;
+  }
+  return best;
+}
+function bboxOf(ptsList) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const pts of ptsList) for (const [x, y] of pts) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+  return {minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2};
+}
+function ptsAttr(pts) { return pts.map(p => `${r1(p[0])},${r1(p[1])}`).join(' '); }
+
+const PART_INFO = {
+  A1: {label: 'Chi tiết A1', type: 'A', pos: [390, 296]},
+  A2: {label: 'Chi tiết A2', type: 'A', pos: [990, 296]},
+  B1: {label: 'Chi tiết B1', type: 'B', pos: [255, 846]},
+  B2: {label: 'Chi tiết B2', type: 'B', pos: [780, 846]},
+  C:  {label: 'Chi tiết C',  type: 'C', pos: [1472, 438]},
+  D:  {label: 'Chi tiết D',  type: 'D', pos: [2180, 556]},
+  E1: {label: 'Chi tiết E1', type: 'E', pos: [1290, 846]},
+  E2: {label: 'Chi tiết E2', type: 'E', pos: [1670, 846]},
+  F1: {label: 'Chi tiết F1', type: 'F', pos: [1690, 1102]},
+  F2: {label: 'Chi tiết F2', type: 'F', pos: [2070, 1102]},
+};
+
+const paths = [];
+function addPath(id, partId, kind, pts) {
+  const part = PART_INFO[partId];
+  const orig = pts.map(([x, y]) => [r1(x), r1(y)]);
+  const p = {
+    id, partId, partName: part.label, partType: part.type, kind,
+    pts: orig.map(q => [...q]), originalPts: orig.map(q => [...q]),
+    length: polyLen(orig, kind !== 'mark'),
+    joints: [], leadIn: null, leadOut: null,
+    edited: false, lockedOrder: false, lockedStart: false,
+  };
+  paths.push(p);
+  return p;
+}
+
+// --- Chi tiết A1 / A2 (hai tấm chữ nhật đặt sát nhau → cạnh chung x = 690)
+addPath('p01', 'A1', 'outer', rectPts(90, 90, 600, 420));
+addPath('p02', 'A1', 'hole', circlePts(230, 210, 24));
+addPath('p03', 'A1', 'hole', circlePts(480, 380, 24));
+addPath('p04', 'A1', 'mark', [[545, 155], [645, 155]]);
+addPath('p05', 'A2', 'outer', rectPts(690, 90, 600, 420));
+addPath('p06', 'A2', 'hole', circlePts(830, 210, 24));
+addPath('p07', 'A2', 'hole', circlePts(1080, 380, 24));
+addPath('p08', 'A2', 'mark', [[945, 155], [1045, 155]]);
+// --- B1 / B2 (cạnh chung x = 550, y 600..880)
+addPath('p09', 'B1', 'outer', rectPts(90, 600, 460, 280));
+addPath('p10', 'B1', 'hole', circlePts(230, 700, 30));
+addPath('p11', 'B1', 'hole', roundRectPts(330, 710, 110, 60, 12));
+addPath('p12', 'B2', 'outer', rectPts(550, 600, 460, 280));
+addPath('p13', 'B2', 'hole', circlePts(780, 740, 36));
+// --- C (hình L, có lỗ và nét khắc)
+addPath('p14', 'C', 'outer', [[1360, 90], [1920, 90], [1920, 330], [1600, 330], [1600, 510], [1360, 510]]);
+addPath('p15', 'C', 'hole', circlePts(1470, 210, 28));
+addPath('p16', 'C', 'mark', [[1680, 140], [1830, 140]]);
+// --- D (vòng tròn)
+addPath('p17', 'D', 'outer', circlePts(2180, 300, 190, 56));
+addPath('p18', 'D', 'hole', circlePts(2180, 300, 110, 48));
+// --- E1 / E2 (cạnh chung x = 1480, y 600..880)
+addPath('p19', 'E1', 'outer', rectPts(1100, 600, 380, 280));
+addPath('p20', 'E1', 'hole', circlePts(1190, 680, 26));
+addPath('p21', 'E1', 'hole', circlePts(1390, 800, 26));
+addPath('p22', 'E2', 'outer', rectPts(1480, 600, 380, 280));
+addPath('p23', 'E2', 'hole', circlePts(1570, 680, 26));
+addPath('p24', 'E2', 'hole', circlePts(1770, 800, 26));
+// --- F1 / F2 (cạnh chung x = 1880, y 940..1140)
+addPath('p25', 'F1', 'outer', rectPts(1500, 940, 380, 200));
+addPath('p26', 'F1', 'hole', circlePts(1690, 1040, 30));
+addPath('p27', 'F2', 'outer', rectPts(1880, 940, 380, 200));
+addPath('p28', 'F2', 'hole', circlePts(2070, 1040, 30));
+
+// --- Dữ liệu ban đầu: M-Joint, Râu cắt, thứ tự, cạnh chung
+const P = id => paths.find(p => p.id === id);
+P('p01').joints = [{frac: .18, width: .5}, {frac: .5, width: .5}, {frac: .82, width: .5}];
+P('p19').joints = [{frac: .28, width: .5}, {frac: .72, width: .5}];
+P('p01').leadIn = {type: 0, size: 2, angle: 45}; P('p01').leadOut = {type: 0, size: 1, angle: 45};
+P('p09').leadIn = {type: 0, size: 2, angle: 45}; P('p09').leadOut = {type: 0, size: 1, angle: 45};
+
+const INITIAL_ORDER = ['p04','p02','p03','p01','p08','p06','p07','p05','p10','p11','p09','p13','p12','p16','p15','p14','p18','p17','p20','p21','p19','p23','p24','p22','p26','p25','p28','p27'];
+
+const EDGES = [
+  {id: 'e1', first: 'p01', second: 'p05', a: [690, 90], b: [690, 510], length: 420},
+  {id: 'e2', first: 'p09', second: 'p12', a: [550, 600], b: [550, 880], length: 280},
+  {id: 'e3', first: 'p19', second: 'p22', a: [1480, 600], b: [1480, 880], length: 280},
+  {id: 'e4', first: 'p25', second: 'p27', a: [1880, 940], b: [1880, 1140], length: 200},
+];
+
+const PROFILES = [
+  {id: 'std', name: 'File công nghệ.ncex', cut: 0, mark: 1, note: 'Hồ sơ mặc định đi kèm'},
+  {id: 'steel3', name: 'Thép 3 mm · Bodor.ncex', cut: 0, mark: 2, note: 'Lớp khắc tách riêng'},
+  {id: 'nomark', name: 'Không dùng lớp khắc.ncex', cut: 0, mark: null, note: 'Không có lớp Mark'},
+];
+
+/* ============================================================
+   Trạng thái mô phỏng
+   ============================================================ */
+const STAGES = [
+  {id: 'select', name: 'Chọn chi tiết', sub: 'đường & điểm đầu', icon: 'search'},
+  {id: 'joints', name: 'M-Joint', sub: 'điểm giữ phôi', icon: 'grip'},
+  {id: 'leads', name: 'Râu cắt', sub: 'vào / ra', icon: 'edit'},
+  {id: 'edges', name: 'Chung cạnh', sub: 'ghép cạnh trùng', icon: 'target'},
+  {id: 'order', name: 'Thứ tự cắt', sub: 'tối ưu chạy không', icon: 'bolt'},
+  {id: 'sim', name: 'Mô phỏng', sub: 'xem trước đường chạy', icon: 'play'},
+];
+const state = {
+  stage: 'select',
+  pathId: 'p01',
+  jointIndex: -1,
+  edgeId: null,
+  edgeError: '',
+  search: '',
+  filter: 'all',
+  scope: 0,
+  orderScope: 0,
+  picking: false,
+  jointsForm: {count: 2, width: .5, mode: 0, spacing: 60},
+  leadsForm: {entryOn: true, entryType: 0, entrySize: 2, entryAngle: 45, exitOn: true, exitType: 0, exitSize: 1, exitAngle: 45, autoStart: true},
+  leadsError: '',
+  jointsError: '',
+  kerfInput: '0',
+  kerf: 0,
+  merged: new Set(['e1', 'e3']),
+  order: [...INITIAL_ORDER],
+  orderTouched: false,
+  direction: 'Nearest',
+  innerOrder: 0,
+  orderScope: 'current',
+  preview: null,
+  previewPlay: {playing: false, index: -1, timer: 0},
+  optOpen: false,
+  manualOpen: false,
+  optMode: 'Quick',
+  optRunning: false,
+  optProgress: 0,
+  optResult: null,
+  optNote: '',
+  optToken: 0,
+  simVisited: false,
+  sim: {playing: false, progress: 0, speedIdx: 1, last: 0, timer: 0, currentIndex: -1},
+  profile: PROFILES[0],
+  panelOpen: true,
+  theme: 'light',
+  canvasOverride: null,
+  viewBox: [...VIEW_FIT],
+  history: [],
+  redo: [],
+  learning: {runs: 14, layouts: 3, sec: 5.9, added: []},
+};
+const getPath = id => paths.find(p => p.id === id);
+const selected = () => getPath(state.pathId);
+const selectedJoint = () => { const p = selected(); return p && state.jointIndex >= 0 ? p.joints[state.jointIndex] : null; };
+const isCuttable = p => !!p && p.kind !== 'mark';
+const isClosed = p => p.kind !== 'mark';
+
+/* ============================================================
+   Lịch sử Hoàn tác / Làm lại
+   ============================================================ */
+function snapshot() {
+  return {
+    paths: paths.map(p => ({
+      id: p.id, pts: clone(p.pts), joints: clone(p.joints), leadIn: clone(p.leadIn), leadOut: clone(p.leadOut),
+      edited: p.edited, lockedOrder: p.lockedOrder, lockedStart: p.lockedStart,
+    })),
+    order: [...state.order], merged: [...state.merged], kerf: state.kerf,
+    orderTouched: state.orderTouched, pathId: state.pathId,
+  };
+}
+function restoreSnapshot(s) {
+  for (const row of s.paths) {
+    const p = getPath(row.id);
+    p.pts = clone(row.pts); p.joints = clone(row.joints); p.leadIn = clone(row.leadIn); p.leadOut = clone(row.leadOut);
+    p.edited = row.edited; p.lockedOrder = row.lockedOrder; p.lockedStart = row.lockedStart;
+  }
+  state.order = [...s.order]; state.merged = new Set(s.merged); state.kerf = s.kerf;
+  state.orderTouched = s.orderTouched; state.pathId = s.pathId;
+  state.kerfInput = String(state.kerf);
+  state.jointIndex = -1; state.edgeId = null; state.edgeError = '';
+  state.preview = null; state.optResult = null; state.optNote = '';
+  stopPreviewPlay(); resetSim();
+}
+function pushHistory() {
+  state.history.push(snapshot());
+  if (state.history.length > 30) state.history.shift();
+  state.redo = [];
+}
+function undo() {
+  if (!state.history.length) return;
+  state.redo.push(snapshot());
+  restoreSnapshot(state.history.pop());
+  updateAfterHistory();
+  toast('Đã hoàn tác.');
+}
+function redo() {
+  if (!state.redo.length) return;
+  state.history.push(snapshot());
+  restoreSnapshot(state.redo.pop());
+  updateAfterHistory();
+  toast('Đã làm lại.');
+}
+function updateAfterHistory() {
+  state.stage = state.stage === 'sim' ? 'select' : state.stage;
+  if (state.stage === 'order') queueOrderPreview(true);
+  if (state.stage === 'joints' || state.stage === 'leads') loadTechForms();
+  renderAll();
+}
+
+/* ============================================================
+   Chỉ số & kiểm tra
+   ============================================================ */
+function mergedSavings() {
+  let sum = 0;
+  for (const e of EDGES) if (state.merged.has(e.id) && state.kerf === 0) sum += e.length;
+  return sum;
+}
+function metrics(order) {
+  let x = HOME[0], y = HOME[1], travel = 0, cut = 0, mark = 0, joints = 0, leads = 0;
+  for (const id of order) {
+    const p = getPath(id);
+    if (!p) continue;
+    const s = p.pts[0], e = pathEnd(p);
+    travel += Math.hypot(s[0] - x, s[1] - y);
+    x = e[0]; y = e[1];
+    if (p.kind === 'mark') mark += p.length; else cut += p.length;
+    joints += p.joints.length;
+    leads += (p.leadIn ? 1 : 0) + (p.leadOut ? 1 : 0);
+  }
+  const savings = mergedSavings();
+  return {
+    travel: Math.round(travel), cut: Math.round(Math.max(0, cut - savings)), rawCut: Math.round(cut),
+    mark: Math.round(mark), savings: Math.round(savings), pierces: order.length, joints, leads,
+  };
+}
+function camIssues() {
+  const out = [];
+  const unmerged = EDGES.length - state.merged.size;
+  if (unmerged > 0) out.push({
+    step: 'edges', stepName: 'Chung cạnh',
+    title: `Còn ${unmerged} đoạn cạnh trùng sẽ bị cắt hai lần.`,
+    text: 'Hãy kiểm tra Chung cạnh.',
+  });
+  if (state.kerf > 0) out.push({
+    step: 'edges', stepName: 'Chung cạnh',
+    title: `Bù mạch ${fmt(state.kerf, 2)} mm chỉ dùng để kiểm tra ghép cạnh.`,
+    text: 'Mô phỏng theo đường gốc.',
+  });
+  return out;
+}
+function exportIssues() {
+  const out = camIssues();
+  if (state.profile.mark === null && paths.some(p => p.kind === 'mark')) {
+    out.push({step: 'select', stepName: '', title: 'Chọn lớp công nghệ Mark cho đường khắc trước khi xuất.', text: `Công nghệ đang chọn: ${state.profile.name}`});
+  }
+  return out;
+}
+function counts() {
+  return {
+    parts: Object.keys(PART_INFO).length,
+    cut: paths.filter(p => p.kind !== 'mark').length,
+    marks: paths.filter(p => p.kind === 'mark').length,
+    holes: paths.filter(p => p.kind === 'hole').length,
+    outer: paths.filter(p => p.kind === 'outer').length,
+    joints: paths.reduce((s, p) => s + p.joints.length, 0),
+    leads: paths.reduce((s, p) => s + (p.leadIn ? 1 : 0) + (p.leadOut ? 1 : 0), 0),
+    merged: state.merged.size,
+    edges: EDGES.length,
+    leadSize: paths.reduce((s, p) => s + (p.leadIn ? (p.leadIn.type === 1 ? 0 : p.leadIn.size) : 0) + (p.leadOut ? (p.leadOut.type === 1 ? 0 : p.leadOut.size) : 0), 0),
+  };
+}
+
+state.showNumbers = true;
+state.savedProfiles = {joints: null, leads: null};
+state.profileStatus = {joints: '', leads: ''};
+state.moveToInput = '';
+state.batchUndo = null;
+
+const KIND_LABEL = {outer: 'Biên ngoài', hole: 'Lỗ', mark: 'Khắc'};
+const pathTitle = p => `${KIND_LABEL[p.kind]} · ${p.partName}`;
+const kindBadge = p => `<span class="path-kind ${p.kind}">${KIND_LABEL[p.kind]}</span>`;
+const seqOf = id => state.order.indexOf(id) + 1;
+
+/* ============================================================
+   Bộ sắp xếp thứ tự (mô phỏng)
+   ============================================================ */
+function pathCenter(p) { const b = bboxOf([p.pts]); return [b.cx, b.cy]; }
+function canonicalPathsForPart(partId, innerOrder) {
+  const list = paths.filter(p => p.partId === partId);
+  const outer = list.find(p => p.kind === 'outer');
+  const outerStart = outer ? outer.pts[0] : [0, 0];
+  const marks = list.filter(p => p.kind === 'mark').sort((a, b) => a.pts[0][0] - b.pts[0][0]);
+  const holes = list.filter(p => p.kind === 'hole');
+  if (innerOrder === 2) holes.sort((a, b) => a.length - b.length);
+  else if (innerOrder !== 1) {
+    const d = p => { const c = pathCenter(p); return Math.hypot(c[0] - outerStart[0], c[1] - outerStart[1]); };
+    holes.sort((a, b) => d(a) - d(b));
+  }
+  return [...marks, ...holes, ...(outer ? [outer] : [])];
+}
+function makeGroup(partId, innerOrder) {
+  const ps = canonicalPathsForPart(partId, innerOrder);
+  if (!ps.length) return null;
+  const bb = bboxOf(ps.map(p => p.pts));
+  const layoutIdx = Math.min(...ps.map(p => INITIAL_ORDER.indexOf(p.id)));
+  return {
+    partId, paths: ps, entry: ps[0].pts[0], exit: pathEnd(ps[ps.length - 1]),
+    cx: bb.cx, cy: bb.cy, area: bb.w * bb.h, layoutIdx, locked: false,
+    score: 0, flat: () => ps.map(p => p.id),
+  };
+}
+function allGroups(innerOrder) {
+  return Object.keys(PART_INFO).map(id => makeGroup(id, innerOrder)).filter(Boolean);
+}
+function plannerOrder(direction, innerOrder) {
+  let groups = allGroups(innerOrder);
+  const cx0 = SHEET_W / 2, cy0 = SHEET_H / 2;
+  switch (direction) {
+    case 'Nearest': {
+      const rest = groups.slice(), out = []; let pos = HOME;
+      while (rest.length) {
+        let bi = 0, bd = Infinity;
+        rest.forEach((g, i) => {
+          const s = g.paths[0], e = pathEnd(g.paths[g.paths.length - 1]);
+          const d = Math.hypot(s[0] - pos[0], s[1] - pos[1]);
+          if (d < bd) { bd = d; bi = i; }
+        });
+        const g = rest.splice(bi, 1)[0]; out.push(g); pos = g.exit;
+      }
+      groups = out; break;
+    }
+    case 'Nesting': groups.sort((a, b) => a.layoutIdx - b.layoutIdx); break;
+    case 'Rows': groups.sort((a, b) => Math.round(a.cy / 200) - Math.round(b.cy / 200) || a.cx - b.cx); break;
+    case 'LeftToRight': groups.sort((a, b) => a.cx - b.cx || a.cy - b.cy); break;
+    case 'RightToLeft': groups.sort((a, b) => b.cx - a.cx || a.cy - b.cy); break;
+    case 'TopToBottom': groups.sort((a, b) => a.cy - b.cy || a.cx - b.cx); break;
+    case 'BottomToTop': groups.sort((a, b) => b.cy - a.cy || a.cx - b.cx); break;
+    case 'CenterOut': groups.sort((a, b) => Math.hypot(a.cx - cx0, a.cy - cy0) - Math.hypot(b.cx - cx0, b.cy - cy0)); break;
+    case 'Clockwise': groups.sort((a, b) => Math.atan2(a.cy - cy0, a.cx - cx0) - Math.atan2(b.cy - cy0, b.cx - cx0)); break;
+    case 'CounterClockwise': groups.sort((a, b) => Math.atan2(b.cy - cy0, b.cx - cx0) - Math.atan2(a.cy - cy0, a.cx - cx0)); break;
+    case 'SmallFirst': groups.sort((a, b) => a.area - b.area || a.cx - b.cx); break;
+  }
+  return groups.flatMap(g => g.paths.map(p => p.id));
+}
+const orderEqual = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+function queueOrderPreview(force = false) {
+  if (state.stage !== 'order') return;
+  if (state.preview && !force) return;
+  const order = plannerOrder(state.direction, state.innerOrder);
+  const before = metrics(state.order), after = metrics(order);
+  state.preview = {order, before, after, changed: !orderEqual(order, state.order), direction: state.direction, inner: state.innerOrder};
+}
+
+/* --- Tối ưu nâng cao (mô phỏng 3 mức) --- */
+function groupsFromOrder(order) {
+  const map = new Map();
+  for (const id of order) {
+    const p = getPath(id);
+    if (!map.has(p.partId)) map.set(p.partId, {partId: p.partId, paths: [], locked: false});
+    const g = map.get(p.partId); g.paths.push(p); if (p.lockedOrder) g.locked = true;
+  }
+  return [...map.values()].map(g => {
+    const bb = bboxOf(g.paths.map(p => p.pts));
+    g.entry = g.paths[0].pts[0]; g.exit = pathEnd(g.paths[g.paths.length - 1]);
+    g.cx = bb.cx; g.cy = bb.cy; g.area = bb.w * bb.h;
+    g.flat = () => g.paths.map(p => p.id);
+    g.layoutIdx = Math.min(...g.paths.map(p => INITIAL_ORDER.indexOf(p.id)));
+    return g;
+  });
+}
+const flatGroups = gs => gs.flatMap(g => g.paths.map(p => p.id));
+const groupScore = gs => metrics(flatGroups(gs)).travel;
+function localSearch(groups, useRelocate, useReverse) {
+  let cur = groups.slice(), curScore = groupScore(cur);
+  const movable = cur.map((g, i) => g.locked ? -1 : i).filter(i => i >= 0);
+  for (let iter = 0; iter < 120; iter++) {
+    let best = null, bestScore = curScore;
+    const consider = list => {
+      const s = groupScore(list);
+      if (s < bestScore - 1e-6) { bestScore = s; best = list; }
+    };
+    for (let a = 0; a < movable.length; a++) for (let b = a + 1; b < movable.length; b++) {
+      const i = movable[a], j = movable[b], l = cur.slice();
+      [l[i], l[j]] = [l[j], l[i]]; consider(l);
+    }
+    if (useRelocate) for (const i of movable) for (const j of movable) {
+      if (i === j) continue;
+      const l = cur.slice(), [g] = l.splice(i, 1); l.splice(j, 0, g); consider(l);
+    }
+    if (useReverse) for (let a = 0; a < movable.length; a++) for (let b = a + 2; b < movable.length; b++) {
+      const i = movable[a], j = movable[b];
+      let ok = true; for (let k = i; k <= j; k++) if (cur[k].locked) ok = false;
+      if (!ok) continue;
+      const l = cur.slice(), seg = l.slice(i, j + 1).reverse();
+      for (let k = i; k <= j; k++) l[k] = seg[k - i];
+      consider(l);
+    }
+    if (!best) break;
+    cur = best; curScore = bestScore;
+  }
+  return {groups: cur, score: curScore};
+}
+function optimizeOrder(baseOrder, mode) {
+  const baseScore = metrics(baseOrder).travel;
+  const starts = [groupsFromOrder(baseOrder)];
+  if (mode !== 'Quick') {
+    for (const dir of ['Nearest', 'CenterOut', 'Rows']) starts.push(groupsFromOrder(plannerOrder(dir, state.innerOrder)));
+  }
+  let bestGroups = starts[0], bestScore = groupScore(bestGroups);
+  for (const start of starts) {
+    const res = localSearch(start, mode !== 'Quick', mode !== 'Quick');
+    if (res.score < bestScore - 1e-6 || (bestGroups === starts[0] && starts.length === 1)) { bestGroups = res.groups; bestScore = res.score; }
+  }
+  if (mode === 'Annealing') {
+    let rng = 987654321;
+    const rnd = () => { rng = (rng * 1664525 + 1013904223) >>> 0; return rng / 4294967296; };
+    let cur = bestGroups.slice(), curScore = bestScore;
+    const movable = cur.map((g, i) => g.locked ? -1 : i).filter(i => i >= 0);
+    if (movable.length > 1) {
+      for (let it = 0; it < 420; it++) {
+        const temp = Math.max(1, 220 * (1 - it / 420));
+        const l = cur.slice();
+        const kind = Math.floor(rnd() * 3);
+        const a = movable[Math.floor(rnd() * movable.length)], b = movable[Math.floor(rnd() * movable.length)];
+        if (a === b) continue;
+        if (kind === 0) { [l[a], l[b]] = [l[b], l[a]]; }
+        else if (kind === 1) { const [g] = l.splice(a, 1); l.splice(b, 0, g); }
+        else {
+          let i = Math.min(a, b), j = Math.max(a, b); if (j - i < 2) continue;
+          let ok = true; for (let k = i; k <= j; k++) if (l[k].locked) ok = false;
+          if (!ok) continue;
+          const seg = l.slice(i, j + 1).reverse(); for (let k = i; k <= j; k++) l[k] = seg[k - i];
+        }
+        const s = groupScore(l);
+        if (s < curScore || rnd() < Math.exp(-(s - curScore) / temp)) { cur = l; curScore = s; }
+        if (curScore < bestScore - 1e-6) { bestGroups = cur.slice(); bestScore = curScore; }
+      }
+    }
+  }
+  if (bestScore >= baseScore - 1e-6) return baseOrder.slice();
+  return flatGroups(bestGroups);
+}
+function optModeName(m) { return m === 'Quick' ? 'Tối ưu nhanh' : m === 'Advanced' ? 'Nâng cao' : 'Tìm kiếm mở rộng'; }
+function startOptimizer() {
+  if (state.optRunning) return;
+  stopPreviewPlay();
+  const token = ++state.optToken;
+  state.optRunning = true; state.optProgress = 0; state.optResult = null; state.optNote = '';
+  renderAll();   // hiện thẻ tiến độ + nút Dừng ngay lập tức
+  const baseOrder = state.preview ? state.preview.order.slice() : state.order.slice();
+  const before = metrics(baseOrder);
+  const duration = state.optMode === 'Quick' ? 850 : state.optMode === 'Advanced' ? 1400 : 2100;
+  const t0 = performance.now();
+  clearInterval(state.optTimer);
+  state.optTimer = setInterval(() => {
+    if (token !== state.optToken) { clearInterval(state.optTimer); return; }
+    state.optProgress = Math.min(1, (performance.now() - t0) / duration);
+    const fill = $('#optProgressFill'), txt = $('#optProgressText');
+    if (fill) fill.style.width = pct(state.optProgress);
+    if (txt) txt.textContent = state.optProgress < 1 ? `Đang tìm phương án… ${pct(state.optProgress)}` : 'Đang hoàn tất…';
+    if (state.optProgress >= 1) {
+      clearInterval(state.optTimer);
+      state.optRunning = false;
+      const opt = optimizeOrder(baseOrder, state.optMode);
+      const after = metrics(opt);
+      if (orderEqual(opt, baseOrder) || after.travel >= before.travel) {
+        state.optResult = null;
+        state.optNote = 'Không tìm thấy phương án tốt hơn thứ tự hiện tại.';
+      } else {
+        state.optResult = {order: opt, before, after, mode: state.optMode, baseOrder};
+      }
+      renderAll();
+    }
+  }, 50);
+}
+function cancelOptimizer() {
+  if (!state.optRunning) return;
+  state.optToken++; clearInterval(state.optTimer);
+  state.optRunning = false; state.optProgress = 0; state.optNote = 'Đã dừng tối ưu.';
+  renderAll();
+}
+function applyOptimizerResult() {
+  if (!state.optResult) return;
+  stopPreviewPlay();
+  pushHistory();
+  state.order = state.optResult.order.slice();
+  state.orderTouched = true; state.batchUndo = null;
+  state.optResult = null; state.optNote = ''; state.preview = null;
+  resetSim();
+  toast('Đã áp dụng phương án tối ưu.');
+  renderAll();
+}
+function cancelOptimizerResult() {
+  state.optResult = null; state.optNote = '';
+  renderAll();
+}
+
+/* ============================================================
+   Thao tác thường dùng
+   ============================================================ */
+function stopPreviewPlay() {
+  clearInterval(state.previewPlay.timer);
+  state.previewPlay.playing = false; state.previewPlay.index = -1;
+}
+function resetSim() {
+  if (state.sim.timer) clearInterval(state.sim.timer);
+  state.sim.timer = 0;
+  state.sim.playing = false; state.sim.progress = 0; state.sim.last = 0; state.sim.currentIndex = -1;
+}
+function afterEdit() {
+  stopPreviewPlay(); resetSim();
+  clearInterval(state.optTimer); state.optToken++;
+  state.optResult = null; state.optNote = ''; state.optRunning = false; state.optProgress = 0;
+  state.preview = null;
+  if (state.stage === 'order') queueOrderPreview(true);
+}
+function selectPath(id) {
+  const p = getPath(id);
+  if (!p) return;
+  const changed = state.pathId !== id;
+  state.pathId = id; state.jointIndex = -1; state.picking = false; state.edgeError = '';
+  if (changed && (state.stage === 'joints' || state.stage === 'leads')) loadTechForms();
+  renderAll();
+}
+function loadTechForms() {
+  const p = selected(); if (!p) return;
+  if (p.leadIn) { state.leadsForm.entryOn = true; state.leadsForm.entryType = p.leadIn.type; state.leadsForm.entrySize = p.leadIn.size; state.leadsForm.entryAngle = p.leadIn.angle; }
+  else state.leadsForm.entryOn = true;
+  if (p.leadOut) { state.leadsForm.exitOn = true; state.leadsForm.exitType = p.leadOut.type; state.leadsForm.exitSize = p.leadOut.size; state.leadsForm.exitAngle = p.leadOut.angle; }
+  else state.leadsForm.exitOn = true;
+  if (p.joints.length) state.jointsForm.width = p.joints[0].width;
+}
+
+/* --- Điểm đầu / đảo chiều / đặt lại --- */
+function togglePicking() {
+  const p = selected();
+  if (!p || !isClosed(p)) return;
+  state.picking = !state.picking;
+  renderAll();
+}
+function reverseSelected() {
+  const p = selected(); if (!p) return;
+  pushHistory();
+  p.pts = p.pts.slice().reverse(); p.edited = true;
+  afterEdit();
+  toast(`Đã đảo chiều ${pathTitle(p)}.`);
+  renderAll();
+}
+function resetSelected() {
+  const p = selected(); if (!p) return;
+  if (!p.edited) return;
+  pushHistory();
+  p.pts = p.originalPts.map(q => [...q]); p.edited = false;
+  afterEdit();
+  toast(`Đã đặt lại điểm đầu và chiều cho ${p.partName}.`);
+  renderAll();
+}
+function pickStartAt(wx, wy) {
+  const p = selected(); if (!p || !isClosed(p)) return false;
+  const hit = nearestOnPath(p.pts, wx, wy, true);
+  if (hit.dist > 110) { toast('Bấm lên đường đang chọn để đặt điểm đầu.'); return true; }
+  pushHistory();
+  /* Bắt đầu đúng tại điểm vừa bấm: nếu bấm giữa một đoạn thì chèn điểm đó làm đỉnh mới */
+  const n = p.pts.length, q = p.pts[hit.index], r = p.pts[(hit.index + 1) % n];
+  const samePt = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+  const hp = [hit.x, hit.y];
+  if (samePt(hp, q)) p.pts = [...p.pts.slice(hit.index), ...p.pts.slice(0, hit.index)];
+  else if (samePt(hp, r)) p.pts = [...p.pts.slice((hit.index + 1) % n), ...p.pts.slice(0, (hit.index + 1) % n)];
+  else p.pts = [hp, ...p.pts.slice(hit.index + 1), ...p.pts.slice(0, hit.index + 1)];
+  p.edited = true; state.picking = false;
+  afterEdit();
+  toast(`Đã đặt điểm đầu cho ${pathTitle(p)}.`);
+  renderAll();
+  return true;
+}
+
+/* --- Phạm vi --- */
+function scopeTargets(idx) {
+  const sel = selected(); if (!sel) return [];
+  switch (idx) {
+    case 1: return paths.filter(p => p.partId === sel.partId);
+    case 2: return paths.filter(p => p.partType === sel.partType);
+    case 3: return paths.filter(p => p.partType === sel.partType);
+    case 4: return paths.slice();
+    default: return [sel];
+  }
+}
+function scopeSummary(idx, cutOnly = true) {
+  const sel = selected(); if (!sel) return '';
+  let ts = scopeTargets(idx); if (cutOnly) ts = ts.filter(isCuttable);
+  const holes = ts.filter(p => p.kind === 'hole').length, outers = ts.filter(p => p.kind === 'outer').length;
+  if (!ts.length) return 'Chưa có đường phù hợp trong phạm vi này.';
+  return `Áp dụng cho ${ts.length} đường (${outers} biên ngoài, ${holes} lỗ).`;
+}
+
+/* --- M-Joint --- */
+function scopeFormJoint() {
+  if (state.jointsForm.mode === 0) return {count: parseInt(state.jointsForm.count, 10), spacing: null};
+  return {count: null, spacing: parseFloat(String(state.jointsForm.spacing).replace(',', '.'))};
+}
+function distributeJoints() {
+  const sel = selected();
+  let ts = scopeTargets(state.scope).filter(isCuttable);
+  if (!sel || !ts.length) { state.jointsError = 'Chọn lỗ hoặc biên ngoài để chỉnh M-Joint.'; renderAll(); return; }
+  const width = parseFloat(String(state.jointsForm.width).replace(',', '.'));
+  if (!(width > 0)) { state.jointsError = 'Bề rộng M-Joint phải lớn hơn 0 mm.'; renderAll(); return; }
+  const {count, spacing} = scopeFormJoint();
+  if (spacing !== null) {
+    if (!(spacing > 0)) { state.jointsError = 'Khoảng cách phải là số dương tính bằng mm.'; renderAll(); return; }
+  } else if (!Number.isInteger(count) || count < 1 || count > 1000) {
+    state.jointsError = 'Số điểm phải từ 1 đến 1000.'; renderAll(); return;
+  }
+  for (const p of ts) {
+    const n = spacing === null ? count : Math.min(1000, Math.max(1, Math.ceil(p.length / spacing)));
+    if (n < 1 || n > 1000) { state.jointsError = `${p.partName} · Cần từ 1 đến 1000 M-Joint trên mỗi đường.`; renderAll(); return; }
+  }
+  pushHistory();
+  for (const p of ts) {
+    const n = spacing === null ? count : Math.min(1000, Math.max(1, Math.ceil(p.length / spacing)));
+    p.joints = Array.from({length: n}, (_, i) => ({frac: (i + 0.5) / n, width}));
+  }
+  state.jointsError = '';
+  state.jointIndex = ts.some(p => p.id === state.pathId) ? 0 : -1;
+  if (ts.length === 1) state.pathId = ts[0].id;
+  afterEdit();
+  toast(ts.length === 1 ? `Đã chia ${ts[0].joints.length} M-Joint cho ${pathTitle(ts[0])}.` : `Đã chia M-Joint cho ${ts.length} đường.`);
+  renderAll();
+}
+function clearJointsScope() {
+  const ts = scopeTargets(state.scope).filter(isCuttable);
+  const total = ts.reduce((s, p) => s + p.joints.length, 0);
+  if (!total) { state.jointsError = 'Không có M-Joint để xóa trong phạm vi này.'; renderAll(); return; }
+  pushHistory();
+  ts.forEach(p => p.joints = []);
+  state.jointsError = ''; state.jointIndex = -1;
+  afterEdit();
+  toast(`Đã xóa ${total} M-Joint theo phạm vi.`);
+  renderAll();
+}
+function resizeJoint() {
+  const p = selected(), j = selectedJoint();
+  if (!p || !j) return;
+  const width = parseFloat(String(state.jointsForm.width).replace(',', '.'));
+  if (!(width > 0)) { state.jointsError = 'Bề rộng M-Joint phải lớn hơn 0 mm.'; renderAll(); return; }
+  pushHistory();
+  j.width = width; state.jointsError = '';
+  afterEdit();
+  toast('Đã đổi bề rộng M-Joint.');
+  renderAll();
+}
+function removeJoint() {
+  const p = selected(), j = selectedJoint();
+  if (!p || !j) return;
+  pushHistory();
+  p.joints.splice(state.jointIndex, 1);
+  state.jointIndex = -1; state.jointsError = '';
+  afterEdit();
+  toast('Đã xóa M-Joint.');
+  renderAll();
+}
+
+/* --- Râu cắt --- */
+function leadFromForm(prefix, on) {
+  if (!on) return null;
+  const type = state.leadsForm[prefix + 'Type'];
+  const size = parseFloat(String(state.leadsForm[prefix + 'Size']).replace(',', '.'));
+  const angle = parseFloat(String(state.leadsForm[prefix + 'Angle']).replace(',', '.'));
+  if (!(size > 0) || !(angle > 0 && angle <= 180)) throw new Error('Nhập kích thước râu dương và góc lớn hơn 0° đến 180°.');
+  return type === 1 ? {type: 1, size, angle} : {type: 0, size, angle};
+}
+function applyLeads() {
+  const sel = selected();
+  let ts = scopeTargets(state.scope).filter(isCuttable);
+  if (!sel || !ts.length) { state.leadsError = 'Chọn lỗ hoặc biên ngoài để chỉnh râu cắt.'; renderAll(); return; }
+  let incoming, outgoing;
+  try {
+    incoming = leadFromForm('entry', state.leadsForm.entryOn);
+    outgoing = leadFromForm('exit', state.leadsForm.exitOn);
+  } catch (e) { state.leadsError = e.message; renderAll(); return; }
+  if (!incoming && !outgoing) { state.leadsError = 'Hãy bật râu vào hoặc râu ra.'; renderAll(); return; }
+  pushHistory();
+  for (const p of ts) {
+    p.leadIn = incoming ? {...incoming} : null;
+    p.leadOut = outgoing ? {...outgoing} : null;
+  }
+  state.leadsError = '';
+  afterEdit();
+  toast(`Đã áp dụng râu cắt cho ${ts.length} đường.`);
+  renderAll();
+}
+function clearLeadsScope() {
+  const ts = scopeTargets(state.scope).filter(isCuttable);
+  if (!ts.some(p => p.leadIn || p.leadOut)) { state.leadsError = 'Không có râu cắt để xóa trong phạm vi này.'; renderAll(); return; }
+  pushHistory();
+  ts.forEach(p => { p.leadIn = null; p.leadOut = null; });
+  state.leadsForm.entryOn = false; state.leadsForm.exitOn = false; state.leadsError = '';
+  afterEdit();
+  toast(`Đã xóa râu cắt trên ${ts.length} đường.`);
+  renderAll();
+}
+function saveProfile(kind) {
+  try {
+    if (kind === 'joints') {
+      const {count, spacing} = scopeFormJoint();
+      const width = parseFloat(String(state.jointsForm.width).replace(',', '.'));
+      if (!(width > 0) || (spacing !== null ? !(spacing > 0) : !Number.isInteger(count) || count < 1 || count > 1000))
+        throw new Error('Hãy kiểm tra bề rộng, số điểm hoặc bước tối đa.');
+      state.savedProfiles.joints = {...state.jointsForm};
+    } else {
+      const entry = leadFromForm('entry', state.leadsForm.entryOn), exit = leadFromForm('exit', state.leadsForm.exitOn);
+      if (!entry && !exit) throw new Error('Chọn râu vào hoặc râu ra trước khi lưu.');
+      state.savedProfiles.leads = {...state.leadsForm};
+    }
+    state.profileStatus[kind] = 'Đã lưu cấu hình trên máy này.';
+  } catch (e) {
+    state.profileStatus[kind] = `Chưa lưu được cấu hình. ${e.message}`;
+    if (kind === 'joints') state.jointsError = e.message; else state.leadsError = e.message;
+  }
+  renderAll();
+}
+function loadProfile(kind) {
+  const saved = state.savedProfiles[kind];
+  if (!saved) { state.profileStatus[kind] = 'Chưa lưu cấu hình cho lựa chọn này.'; renderAll(); return; }
+  if (kind === 'joints') Object.assign(state.jointsForm, saved); else Object.assign(state.leadsForm, saved);
+  state.profileStatus[kind] = 'Đã nạp thông số. Kiểm tra trước khi áp dụng.';
+  state.jointsError = ''; state.leadsError = '';
+  renderAll();
+}
+
+/* --- Chung cạnh --- */
+function edgeById(id) { return EDGES.find(e => e.id === id); }
+function toggleEdge(id) {
+  const e = edgeById(id); if (!e) return;
+  if (state.kerf !== 0) { state.edgeError = 'Chỉ ghép cạnh khi bù mạch bằng 0 mm. Hủy ghép trước khi thay đổi bù mạch.'; renderAll(); return; }
+  pushHistory();
+  if (state.merged.has(id)) state.merged.delete(id); else state.merged.add(id);
+  state.edgeId = id; state.edgeError = '';
+  afterEdit();
+  renderAll();
+}
+function setAllEdges(enabled) {
+  if (enabled && state.kerf !== 0) { state.edgeError = 'Chỉ ghép cạnh khi bù mạch bằng 0 mm. Hủy ghép trước khi thay đổi bù mạch.'; renderAll(); return; }
+  const already = enabled ? state.merged.size === EDGES.length : state.merged.size === 0;
+  if (already) { state.edgeError = ''; renderAll(); return; }
+  pushHistory();
+  state.merged = new Set(enabled ? EDGES.map(e => e.id) : []);
+  state.edgeId = null; state.edgeError = '';
+  afterEdit();
+  toast(enabled ? `Đã ghép tất cả ${EDGES.length} cạnh chung.` : 'Đã hủy ghép tất cả cạnh chung.');
+  renderAll();
+}
+function applyKerf() {
+  const raw = String(state.kerfInput).trim().replace(',', '.');
+  const kerf = raw === '' ? NaN : Number(raw);
+  if (!Number.isFinite(kerf) || kerf < 0) { state.edgeError = 'Bù mạch phải là số không âm.'; renderAll(); return; }
+  if (kerf > 0 && state.merged.size > 0) {
+    state.edgeError = 'Chỉ ghép cạnh khi bù mạch bằng 0 mm. Hủy ghép trước khi thay đổi bù mạch.';
+    renderAll(); return;
+  }
+  if (kerf === state.kerf) { state.edgeError = ''; state.kerfInput = String(state.kerf); renderAll(); return; }
+  pushHistory();
+  state.kerf = kerf; state.kerfInput = String(kerf); state.edgeError = '';
+  afterEdit();
+  toast(kerf === 0 ? 'Đã đặt bù mạch 0 mm.' : `Đã ghi bù mạch ${fmt(kerf, 2)} mm.`);
+  renderAll();
+}
+
+/* --- Thứ tự cắt / chỉnh tay --- */
+function setDirection(dir) {
+  if (state.direction === dir) { if (state.preview) queueOrderPreview(true); renderAll(); return; }
+  state.direction = dir; state.preview = null; state.optResult = null; state.optNote = '';
+  stopPreviewPlay();
+  queueOrderPreview(true);
+  renderAll();
+}
+function setInnerOrder(idx) {
+  state.innerOrder = idx; state.preview = null; state.optResult = null; state.optNote = '';
+  stopPreviewPlay();
+  queueOrderPreview(true);
+  renderAll();
+}
+function applyOrderPreview() {
+  if (!state.preview || !state.preview.changed) return;
+  stopPreviewPlay();
+  pushHistory();
+  const prevOrder = state.order.slice();
+  state.order = state.preview.order.slice();
+  state.orderTouched = true;
+  state.batchUndo = state.orderScope === 'all' ? {order: prevOrder, touched: false} : null;
+  state.preview = null; state.optResult = null; state.optNote = '';
+  resetSim();
+  toast(state.orderScope === 'all' ? 'Đã áp dụng thứ tự cho tất cả 4 mẫu xếp.' : 'Đã áp dụng thứ tự cho mẫu đang mở.');
+  renderAll();
+}
+function cancelOrderPreview() {
+  stopPreviewPlay();
+  state.preview = null;
+  renderAll();
+}
+function undoBatch() {
+  if (!state.batchUndo) return;
+  pushHistory();
+  state.order = state.batchUndo.order.slice();
+  state.orderTouched = state.batchUndo.touched; state.batchUndo = null;
+  state.preview = null; state.optResult = null; state.optNote = '';
+  resetSim();
+  queueOrderPreview(true);
+  toast('Đã hoàn tác đợt sắp xếp.');
+  renderAll();
+}
+function canMoveSelected(delta) {
+  const p = selected(); if (!p) return false;
+  const i = state.order.indexOf(p.id), j = i + delta;
+  if (j < 0 || j >= state.order.length) return false;
+  return getPath(state.order[j]).kind === p.kind;
+}
+function moveSelectedBy(delta) {
+  const p = selected(); if (!p) return;
+  if (p.lockedOrder) { toast('Đường này đang khóa vị trí thứ tự. Bỏ khóa trong Chỉnh tay và khóa để di chuyển.'); return; }
+  if (!canMoveSelected(delta)) {
+    toast('Chỉ đưa lên/xuống trong cùng nhóm khắc, lỗ hoặc biên ngoài.');
+    return;
+  }
+  pushHistory();
+  const i = state.order.indexOf(p.id), j = i + delta;
+  [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
+  state.orderTouched = true; state.batchUndo = null;
+  afterEdit();
+  queueOrderPreview(true);
+  renderAll();
+}
+function moveToSequence() {
+  const p = selected(); if (!p) return;
+  const n = parseInt(String(state.moveToInput).trim(), 10);
+  if (!Number.isInteger(n) || n < 1 || n > state.order.length || getPath(state.order[n - 1]).kind !== p.kind) {
+    toast('Hãy chọn số thứ tự thuộc cùng nhóm khắc, lỗ hoặc biên ngoài.');
+    return;
+  }
+  const cur = state.order.indexOf(p.id) + 1;
+  if (n === cur) return;
+  pushHistory();
+  state.order.splice(state.order.indexOf(p.id), 1);
+  state.order.splice(n - 1, 0, p.id);
+  state.orderTouched = true; state.batchUndo = null; state.moveToInput = String(n);
+  afterEdit();
+  queueOrderPreview(true);
+  toast(`Đã chuyển ${pathTitle(p)} đến vị trí ${n}.`);
+  renderAll();
+}
+function reverseGroupScope() {
+  const ts = state.orderScope === 'all' ? paths.slice() : (selected() ? [selected()] : []);
+  if (!ts.length) return;
+  pushHistory();
+  for (const p of ts) { p.pts = p.pts.slice().reverse(); p.edited = p.kind === 'mark' ? p.edited : true; }
+  afterEdit();
+  queueOrderPreview(true);
+  toast(`Đã đảo chiều ${ts.length} đường trong phạm vi.`);
+  renderAll();
+}
+function lockOrder(checked) {
+  const p = selected(); if (!p) return;
+  pushHistory();
+  p.lockedOrder = checked;
+  afterEdit();
+  queueOrderPreview(true);
+  renderAll();
+}
+function lockStart(checked) {
+  const p = selected(); if (!p) return;
+  pushHistory();
+  p.lockedStart = checked;
+  if (state.optResult) { state.optResult = null; state.optNote = ''; }
+  renderAll();
+}
+function resetOrder() {
+  pushHistory();
+  state.order = [...INITIAL_ORDER];
+  state.orderTouched = false; state.batchUndo = null;
+  stopPreviewPlay(); resetSim();
+  state.preview = null; state.optResult = null; state.optNote = '';
+  queueOrderPreview(true);
+  toast('Đã khôi phục thứ tự gốc.');
+  renderAll();
+}
+function startPreviewPlay() {
+  if (!state.preview || !state.preview.changed) return;
+  if (state.previewPlay.playing) { stopPreviewPlay(); renderAll(); return; }
+  state.previewPlay.playing = true; state.previewPlay.index = 0;
+  renderCanvas(); renderDock();
+  state.previewPlay.timer = setInterval(() => {
+    if (!state.previewPlay.playing) return;
+    state.previewPlay.index++;
+    if (state.previewPlay.index >= state.preview.order.length) {
+      state.previewPlay.index = state.preview.order.length - 1;
+      stopPreviewPlay();
+    }
+    renderCanvas(); renderDock();
+  }, 300);
+}
+
+/* ============================================================
+   Thông báo & tiện ích bản vẽ
+   ============================================================ */
+const LEAD_VIS = 32;          // phóng đại râu cắt để nhìn rõ trên mockup
+const SIM_OVERHEAD = 120;     // chi phí chạy không giả lập cho mỗi đường (mm tương đương)
+const SIM_SPEEDS = [0.5, 1, 2, 5, 10];
+
+function toast(message, kind = 'ok') {
+  const root = $('#toastRoot'); if (!root) return;
+  while (root.children.length >= 3) root.firstElementChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = icon(kind === 'warn' ? 'warn' : 'check') + `<span>${esc(message)}</span>`;
+  el.setAttribute('role', 'status');
+  root.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 280); }, 2600);
+}
+
+function partialPolyline(pts, closed, frac) {
+  const n = pts.length, total = polyLen(pts, closed);
+  let target = Math.max(0, Math.min(1, frac)) * total;
+  const out = [pts[0]];
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    if (target <= 0) break;
+    const a = pts[i], b = pts[(i + 1) % n];
+    const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (seg <= 0) continue;
+    if (seg <= target) { out.push(b); target -= seg; }
+    else { const t = target / seg; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); target = 0; }
+  }
+  return out;
+}
+const pathD = (pts, closed) => 'M ' + pts.map(q => `${r1(q[0])} ${r1(q[1])}`).join(' L ') + (closed ? ' Z' : '');
+
+function arrowHead(x1, y1, x2, y2, size = 20) {
+  const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy);
+  if (l < 1) return '';
+  const a = Math.atan2(dy, dx);
+  const p1 = [x2 - Math.cos(a - .42) * size, y2 - Math.sin(a - .42) * size];
+  const p2 = [x2 - Math.cos(a + .42) * size, y2 - Math.sin(a + .42) * size];
+  return `<path class="travel-head" d="M ${r1(x2)} ${r1(y2)} L ${r1(p1[0])} ${r1(p1[1])} L ${r1(p2[0])} ${r1(p2[1])} Z"/>`;
+}
+
+/* Râu cắt: dựng hình minh họa (phóng đại chiều dài để thấy rõ trên mockup) */
+function leadGeom(p, which, lead) {
+  const pts = p.pts, entry = which === 'entry';
+  if (pts.length < 2) return null;
+  const tip = entry ? pts[0] : pts[pts.length - 1];
+  const other = entry ? pts[1] : pts[pts.length - 2];
+  let tx = entry ? other[0] - tip[0] : tip[0] - other[0];
+  let ty = entry ? other[1] - tip[1] : tip[1] - other[1];
+  const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+  const sign = entry ? -1 : 1;
+  const ang = (Number(lead.angle) || 45) * Math.PI / 180;
+  const gx = sign * (tx * Math.cos(ang) - ty * Math.sin(ang));
+  const gy = sign * (tx * Math.sin(ang) + ty * Math.cos(ang));
+  const len = Math.max(72, (Number(lead.size) || 1) * LEAD_VIS);
+  const outer = [tip[0] + gx * len, tip[1] + gy * len];
+  let d;
+  if (lead.type === 1) {
+    const ctrl = [tip[0] + gx * len * .45 + sign * tx * len * .38, tip[1] + gy * len * .45 + sign * ty * len * .38];
+    d = `M ${r1(outer[0])} ${r1(outer[1])} Q ${r1(ctrl[0])} ${r1(ctrl[1])} ${r1(tip[0])} ${r1(tip[1])}`;
+  } else {
+    d = `M ${r1(outer[0])} ${r1(outer[1])} L ${r1(tip[0])} ${r1(tip[1])}`;
+  }
+  return {d, outer, tip};
+}
+
+/* --- Mô phỏng --- */
+function simBlockStarts() {
+  const starts = []; let acc = 0;
+  for (const id of state.order) { starts.push(acc); acc += getPath(id).length + SIM_OVERHEAD; }
+  return {starts, total: acc};
+}
+function simPos(progress) {
+  const order = state.order, pr = Math.max(0, Math.min(1, progress));
+  if (!order.length) return {index: 0, frac: 0, travel: 0, phase: 'travel'};
+  const {starts, total} = simBlockStarts();
+  const b = pr * total;
+  let i = order.length - 1;
+  for (let k = 0; k < order.length; k++) {
+    if (b < starts[k] + getPath(order[k]).length + SIM_OVERHEAD) { i = k; break; }
+  }
+  const local = Math.max(0, b - starts[i]), len = getPath(order[i]).length;
+  if (local < SIM_OVERHEAD) return {index: i, frac: 0, travel: local / SIM_OVERHEAD, phase: 'travel'};
+  return {index: i, frac: Math.min(1, (local - SIM_OVERHEAD) / (len || 1)), travel: 1, phase: 'cut'};
+}
+function simNowText(pos) {
+  const order = state.order, n = order.length;
+  if (!n) return 'Chưa có đường cắt';
+  if (state.sim.progress <= 1e-4) return 'Sẵn sàng chạy thử';
+  if (state.sim.progress >= .9999) return `Hoàn tất · ${n} đường`;
+  const p = getPath(order[pos.index]);
+  const mode = pos.phase === 'travel' ? 'Đang chạy không' : p.kind === 'mark' ? 'Đang khắc' : 'Đang cắt';
+  return `${pos.index + 1}/${n} · ${mode} · ${p.partName}`;
+}
+function updateSimLive() {
+  const now = simNowText(simPos(state.sim.progress));
+  const a = $('#simNow'); if (a) a.textContent = now;
+  const p = $('#simLiveText'); if (p) p.textContent = state.sim.playing ? `Đang phát · ${now}` : now;
+  const tl = $('#simTimeline'); if (tl) tl.value = String(Math.round(state.sim.progress * 1000));
+}
+function updateSimControls() {
+  const playing = state.sim.playing, tip = playing ? 'Tạm dừng (Space)' : 'Phát (Space)';
+  const btn = $('#simPlayBtn');
+  if (btn) { btn.innerHTML = icon(playing ? 'pause' : 'play'); btn.title = tip; btn.setAttribute('aria-label', tip); }
+  const pbtn = $('#simToggleBtn');
+  if (pbtn) pbtn.innerHTML = icon(playing ? 'pause' : 'play', 'xs') + (playing ? ' Tạm dừng' : ' Phát mô phỏng');
+}
+function pauseSim() {
+  state.sim.playing = false; state.sim.last = 0;
+  if (state.sim.timer) clearInterval(state.sim.timer);
+  state.sim.timer = 0;
+  updateSimControls();
+}
+function simTick() {
+  if (!state.sim.playing) return;
+  const now = performance.now();
+  if (!state.sim.last) state.sim.last = now;
+  const dt = Math.min(120, now - state.sim.last); state.sim.last = now;
+  state.sim.progress = Math.min(1, state.sim.progress + dt / (14000 / SIM_SPEEDS[state.sim.speedIdx]));
+  if (state.sim.progress >= 1) {
+    state.sim.playing = false; state.sim.last = 0;
+    clearInterval(state.sim.timer); state.sim.timer = 0;
+  }
+  renderCanvas(); updateSimLive(); updateSimControls();
+}
+function toggleSim() {
+  if (!state.order.length) return;
+  if (state.sim.playing) { pauseSim(); return; }
+  if (state.sim.progress >= .9999) state.sim.progress = 0;
+  state.sim.playing = true; state.sim.last = 0;
+  clearInterval(state.sim.timer);
+  state.sim.timer = setInterval(simTick, 16);
+  updateSimControls(); updateSimLive();
+  renderCanvas();
+}
+function restartSim() {
+  pauseSim(); state.sim.progress = 0;
+  renderCanvas(); updateSimLive(); updateSimControls();
+}
+function simStep(delta) {
+  pauseSim();
+  const order = state.order, n = order.length; if (!n) return;
+  const {starts, total} = simBlockStarts();
+  const pos = simPos(state.sim.progress);
+  let target;
+  if (delta > 0) target = Math.min(n - 1, pos.index + 1);
+  else target = (pos.phase === 'cut' || pos.travel > .03) ? pos.index : Math.max(0, pos.index - 1);
+  state.sim.progress = target === 0 ? (delta < 0 ? 0 : 0) : starts[target] / total;
+  if (delta > 0 && target === 0) state.sim.progress = starts[0] / total;
+  renderCanvas(); updateSimLive(); updateSimControls();
+}
+function setSimProgressFromSlider(v) {
+  pauseSim(); state.sim.progress = Math.max(0, Math.min(1, Number(v) / 1000));
+  renderCanvas(); updateSimLive();
+}
+
+/* ============================================================
+   Khung nhìn & vẽ bản vẽ SVG
+   ============================================================ */
+function viewMetrics() {
+  const el = $('#sheet'), r = el.getBoundingClientRect(), vb = state.viewBox;
+  const scale = Math.min(r.width / vb[2], r.height / vb[3]) || 1;
+  return {el, r, vb, scale, offX: (r.width - vb[2] * scale) / 2, offY: (r.height - vb[3] * scale) / 2};
+}
+function clientToWorld(cx, cy) {
+  const m = viewMetrics();
+  return [m.vb[0] + (cx - m.r.left - m.offX) / m.scale, m.vb[1] + (cy - m.r.top - m.offY) / m.scale];
+}
+function fitRange(x0, y0, x1, y1) {
+  const el = $('#sheet'); if (!el) return;
+  const w = el.clientWidth || 880, h = el.clientHeight || 560, aspect = w / h;
+  let vw = x1 - x0, vh = y1 - y0;
+  if (vw / vh > aspect) vh = vw / aspect; else vw = vh * aspect;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  state.viewBox = [cx - vw / 2, cy - vh / 2, vw, vh];
+}
+function fitSheet() {
+  fitRange(-70, -70, SHEET_W + 70, SHEET_H + 70);
+  state.baseVw = state.viewBox[2];   // 100% = vừa toàn tấm
+  renderCanvas();
+}
+function fitParts() {
+  const p = selected(); if (!p) { fitSheet(); return; }
+  const b = bboxOf(paths.filter(q => q.partId === p.partId).map(q => q.pts));
+  const pad = 100;
+  fitRange(b.minX - pad, b.minY - pad, b.maxX + pad, b.maxY + pad);
+  renderCanvas();
+}
+function zoomCanvas(factor, clientX, clientY) {
+  const m = viewMetrics(), vb = state.viewBox, base = state.baseVw || 2640;
+  const nw = Math.max(base / 16, Math.min(base * 2.4, vb[2] / factor));
+  if (Math.abs(nw - vb[2]) < 1e-6) return;
+  const nh = vb[3] * (nw / vb[2]);
+  const fx = clientX == null ? .5 : (clientX - m.r.left - m.offX) / (vb[2] * m.scale);
+  const fy = clientY == null ? .5 : (clientY - m.r.top - m.offY) / (vb[3] * m.scale);
+  const wx = vb[0] + fx * vb[2], wy = vb[1] + fy * vb[3];
+  state.viewBox = [wx - fx * nw, wy - fy * nh, nw, nh];
+  renderCanvas();
+}
+function orderCandidate() {
+  if (state.stage !== 'order') return null;
+  if (state.optResult) return {order: state.optResult.order, changed: true, source: 'opt'};
+  if (state.preview && state.preview.changed) return {order: state.preview.order, changed: true, source: 'preview'};
+  return null;
+}
+
+function canvasHint() {
+  switch (state.stage) {
+    case 'select': return state.picking
+      ? 'Bấm lên đường đang chọn để đặt điểm đầu · <kbd>Esc</kbd> hủy'
+      : 'Bấm vào đường trên bản vẽ hoặc danh sách để chọn · <kbd>Cuộn</kbd> phóng to';
+    case 'joints': return 'Bấm lên biên để thêm M-Joint · <kbd>Kéo</kbd> dời điểm · <kbd>Bấm phải</kbd> xóa';
+    case 'leads': return 'Chọn lỗ hoặc biên ngoài, rồi đặt râu vào / ra ở bảng bên phải';
+    case 'edges': return 'Nét xanh ngọc đứt là cạnh có thể ghép · <kbd>Bấm</kbd> để ghép hoặc bỏ ghép';
+    case 'order': return orderCandidate()
+      ? 'Số thứ tự màu cam là phương án xem trước · <kbd>Áp dụng</kbd> ở bảng bên phải'
+      : 'Chọn hướng sắp xếp ở bảng bên phải để xem trước thay đổi';
+    case 'sim': return 'Xanh dương: đường hiện tại · Xanh lá: đã cắt · Hồng: chạy không';
+  }
+  return '';
+}
+
+function renderCanvas() {
+  const svg = $('#sheet'); if (!svg) return;
+  const vb = state.viewBox;
+  svg.setAttribute('viewBox', vb.map(v => r1(v)).join(' '));
+  const zl = $('#zoomLabel'); if (zl) zl.textContent = Math.round((state.baseVw || 2640) / vb[2] * 100) + '%';
+  const hint = $('#canvasHint'); if (hint) hint.innerHTML = icon('info', 'xs') + `<span>${canvasHint()}</span>`;
+
+  const st = state.stage, sel = selected();
+  const simState = st === 'sim' ? simPos(state.sim.progress) : null;
+  const cand = orderCandidate();
+  const shownOrder = st === 'order' ? (cand ? cand.order : state.order) : null;
+  const pvIdx = st === 'order' ? state.previewPlay.index : -1;
+
+  const vis = [], hits = [], shared = [], travel = [], badges = [], dots = [], leadSvg = [], starts = [];
+  let simProg = '', simTravel = '', simHead = '';
+
+  /* --- Nền tấm, lưới, tên chi tiết --- */
+  let bg = `<rect class="sheet-bg" x="0" y="0" width="${SHEET_W}" height="${SHEET_H}" rx="4"/>`;
+  bg += `<g class="sheet-grid" pointer-events="none">`;
+  for (let x = 100; x < SHEET_W; x += 100) bg += `<line x1="${x}" y1="0" x2="${x}" y2="${SHEET_H}"/>`;
+  for (let y = 100; y < SHEET_H; y += 100) bg += `<line x1="0" y1="${y}" x2="${SHEET_W}" y2="${y}"/>`;
+  bg += `</g>`;
+  for (const info of Object.values(PART_INFO))
+    bg += `<text class="part-label" x="${info.pos[0]}" y="${info.pos[1]}">${esc(info.label)}</text>`;
+
+  /* --- Các đường gia công --- */
+  for (const p of paths) {
+    const closed = isClosed(p), d = pathD(p.pts, closed), isSel = p.id === state.pathId;
+    let cls = `cam-path kind-${p.kind}`;
+    if (isSel) cls += ' selected';
+    if (st === 'sim' && simState) {
+      const oi = state.order.indexOf(p.id);
+      const finished = oi < simState.index || (oi === simState.index && (simState.phase === 'cut' && simState.frac >= 1));
+      if (finished) cls += ' done';
+      else if (oi === simState.index) cls += ' current';
+    }
+    if (pvIdx >= 0 && shownOrder && shownOrder[pvIdx] === p.id) cls += ' current';
+    if (isSel) vis.push(`<path class="cam-under" d="${d}" pointer-events="none"/>`);
+    vis.push(`<path class="${cls}" d="${d}" pointer-events="none"/>`);
+    hits.push(`<path class="cam-hit" d="${d}" data-path="${p.id}"/>`);
+  }
+
+  /* --- Mô phỏng: vệt cắt hiện tại, đường chạy không, đầu cắt --- */
+  if (st === 'sim' && state.order.length && simState) {
+    const cp = getPath(state.order[simState.index]);
+    if (cp) {
+      const closed = isClosed(cp);
+      const pl = partialPolyline(cp.pts, closed, simState.frac);
+      if (simState.frac > 0 && pl.length > 1) simProg = `<path class="cam-progress" d="${pathD(pl, false)}" pointer-events="none"/>`;
+      const curPos = pointAt(cp.pts, simState.frac, closed);
+      const prev = simState.index > 0 ? pathEnd(getPath(state.order[simState.index - 1])) : cp.pts[0];
+      const pathStart = cp.pts[0];
+      let headPos = curPos, travelEnd = pathStart;
+      if (simState.phase === 'travel') {
+        headPos = [prev[0] + (pathStart[0] - prev[0]) * simState.travel, prev[1] + (pathStart[1] - prev[1]) * simState.travel];
+        travelEnd = headPos;
+      }
+      if (Math.hypot(travelEnd[0] - prev[0], travelEnd[1] - prev[1]) > 1 && (simState.travel > 0 || simState.phase === 'cut')) {
+        simTravel = `<line class="sim-travel" x1="${r1(prev[0])}" y1="${r1(prev[1])}" x2="${r1(travelEnd[0])}" y2="${r1(travelEnd[1])}" pointer-events="none"/>`;
+      }
+      simHead = `<circle class="sim-head" cx="${r1(headPos[0])}" cy="${r1(headPos[1])}" r="24" pointer-events="none"/>`;
+    }
+  }
+
+  /* --- Chung cạnh: đã ghép (xanh ngọc đậm) / có thể ghép (nét đứt) --- */
+  for (const e of EDGES) {
+    const merged = state.merged.has(e.id) && state.kerf === 0;
+    const focus = state.edgeId === e.id;
+    if (merged && st !== 'sim') {
+      shared.push(`<line class="shared-edge${focus ? ' focus' : ''}" x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" pointer-events="none"/>`);
+    } else if (!merged && st === 'edges') {
+      shared.push(`<line class="shared-candidate${focus ? ' focus' : ''}" x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" pointer-events="none"/>`);
+    }
+  }
+
+  /* --- Bước Thứ tự cắt: đường chạy không + số thứ tự --- */
+  if (st === 'order' && shownOrder && state.showNumbers) {
+    for (let i = 0; i < shownOrder.length; i++) {
+      const p = getPath(shownOrder[i]);
+      if (i > 0) {
+        const e = pathEnd(getPath(shownOrder[i - 1])), s = p.pts[0];
+        travel.push(`<line class="travel-line" x1="${r1(e[0])}" y1="${r1(e[1])}" x2="${r1(s[0])}" y2="${r1(s[1])}" pointer-events="none"/>`);
+        travel.push(arrowHead(e[0], e[1], s[0], s[1]));
+      }
+      const x = r1(p.pts[0][0]), y = r1(p.pts[0][1]);
+      const cls = 'seq-badge' + (cand && cand.changed ? ' preview' : '') + (pvIdx >= 0 && i < pvIdx ? ' done' : '');
+      badges.push(`<g class="${cls}" pointer-events="none"><circle cx="${x}" cy="${y}" r="34"/><text x="${x}" y="${y}">${i + 1}</text></g>`);
+    }
+  }
+
+  /* --- Điểm giữ phôi (M-Joint), râu cắt, điểm đầu --- */
+  if (st !== 'sim' && st !== 'order') {
+    for (const p of paths) {
+      if (!p.joints.length) continue;
+      const isSel = p.id === state.pathId, editable = isSel && st === 'joints';
+      p.joints.forEach((j, ji) => {
+        const pos = pointAt(p.pts, j.frac, isClosed(p));
+        const active = editable && ji === state.jointIndex;
+        const rad = isSel && st === 'joints' ? 22 : 17;
+        dots.push(`<circle class="joint-dot${active ? ' selected' : ''}" cx="${r1(pos[0])}" cy="${r1(pos[1])}" r="${rad}" data-jidx="${ji}" data-draggable="${editable ? 1 : 0}" style="pointer-events:${editable ? 'auto' : 'none'}"/>`);
+        if (active) dots.push(`<circle class="joint-ring" cx="${r1(pos[0])}" cy="${r1(pos[1])}" r="${rad + 13}" pointer-events="none"/>`);
+      });
+    }
+  }
+  if (st !== 'sim') {
+    for (const p of paths) {
+      if (p.kind === 'mark') continue;
+      const isSel = p.id === state.pathId;
+      for (const [which, l] of [['entry', p.leadIn], ['exit', p.leadOut]]) {
+        if (!l) continue;
+        const g = leadGeom(p, which, l); if (!g) continue;
+        leadSvg.push(`<g opacity="${isSel ? 1 : .5}" pointer-events="none"><path class="lead-line" d="${g.d}"/><circle class="lead-end" cx="${r1(g.outer[0])}" cy="${r1(g.outer[1])}" r="${isSel ? 10 : 7}"/></g>`);
+      }
+    }
+    for (const p of paths) {
+      const isSel = p.id === state.pathId;
+      if (p.kind === 'mark' && !isSel) continue;
+      const s = p.pts[0];
+      starts.push(`<circle class="start-dot${isSel ? ' sel' : ''}" cx="${r1(s[0])}" cy="${r1(s[1])}" r="${isSel ? 20 : 11}" pointer-events="none"/>`);
+    }
+  }
+
+  svg.innerHTML =
+    bg + vis.join('') + simProg + shared.join('') + travel.join('') +
+    hits.join('') + dots.join('') + leadSvg.join('') + starts.join('') +
+    simTravel + simHead + badges.join('');
+}
+
+/* ============================================================
+   Bảng điều khiển theo bước
+   ============================================================ */
+const SCOPE_OPTIONS = ['Đường đang chọn', 'Chi tiết đang chọn', 'Các chi tiết cùng tên', 'Cùng tên và góc xoay', 'Toàn tấm'];
+const ICON_OF = id => (STAGES.find(s => s.id === id) || {}).icon || 'info';
+
+function panelHead(iconName, title, count, sub) {
+  return `<div class="panel-head"><div class="ph-text"><div class="panel-title"><span style="color:var(--primary-dark);display:inline-flex">${icon(iconName)}</span>${title}${count != null ? `<span class="count">${count}</span>` : ''}</div><div class="panel-sub">${sub}</div></div></div>`;
+}
+function panelFoot(html) { return `<div class="panel-foot">${html}</div>`; }
+function navFoot() {
+  const idx = STAGES.findIndex(s => s.id === state.stage);
+  const prev = idx > 0 ? STAGES[idx - 1] : null, next = idx < STAGES.length - 1 ? STAGES[idx + 1] : null;
+  let h = prev ? `<button class="btn btn-sm" data-act="goStage" data-stage="${prev.id}" title="Quay lại: ${prev.name}">${icon('prev')} ${prev.name}</button>` : '';
+  h += `<span style="flex:1"></span>`;
+  h += next
+    ? `<button class="btn btn-soft btn-sm" data-act="goStage" data-stage="${next.id}" title="Sang bước: ${next.name}">${next.name} ${icon('next')}</button>`
+    : `<button class="btn btn-primary btn-sm" data-act="openReview">${icon('export')} Rà soát &amp; Xuất NCEX</button>`;
+  return h;
+}
+function scopeSelectHtml() {
+  return `<label class="fld">Phạm vi áp dụng<select class="select" data-change="setScope">${SCOPE_OPTIONS.map((o, i) => `<option value="${i}" ${state.scope === i ? 'selected' : ''}>${o}</option>`).join('')}</select></label><div class="scope-line">${scopeSummary(state.scope, true)}</div>`;
+}
+function leadCountOf(p) { return p ? (p.leadIn ? 1 : 0) + (p.leadOut ? 1 : 0) : 0; }
+
+/* --- Bước 1: Chọn chi tiết --- */
+function pathRowHtml(p) {
+  const isSel = p.id === state.pathId, ln = leadCountOf(p);
+  return `<button class="path-row${isSel ? ' sel' : ''}" data-act="selectRow" data-id="${p.id}" title="${esc(pathTitle(p))} · ${fmt(p.length)} mm">
+    <span class="path-seq">${seqOf(p.id) || '–'}</span>
+    <span class="path-main">
+      <span class="path-top"><span class="path-name">${esc(p.partName)}</span><span class="path-kind ${p.kind}">${KIND_LABEL[p.kind]}</span>${p.edited ? '<span class="badge-edit">đã chỉnh</span>' : ''}</span>
+      <span class="path-meta">${fmt(p.length)} mm${p.joints.length ? ` · ${p.joints.length} M-Joint` : ''}${ln ? ` · ${ln} râu` : ''}</span>
+    </span>
+    <span class="path-icons">${p.joints.length ? `<span class="mini-tag j">J ${p.joints.length}</span>` : ''}${ln ? `<span class="mini-tag l">R ${ln}</span>` : ''}</span>
+  </button>`;
+}
+function pathMatches(p) {
+  if (state.filter !== 'all' && p.kind !== state.filter) return false;
+  const q = state.search.trim().toLowerCase();
+  if (!q) return true;
+  const hay = `${p.partName} ${KIND_LABEL[p.kind]} ${p.kind} ${seqOf(p.id)} ${p.length}`.toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function pathListHtml() {
+  const rows = state.order.map(getPath).filter(p => p && pathMatches(p));
+  if (!rows.length) return `<div class="path-empty">Không tìm thấy đường phù hợp.<br>Thử từ khóa khác hoặc bỏ bộ lọc.</div>`;
+  return rows.map(pathRowHtml).join('');
+}
+function renderPathList() {
+  const list = $('#pathList'); if (list) list.innerHTML = pathListHtml();
+}
+
+function stageSelectHtml() {
+  const sel = selected(); const c = counts();
+  const filterCount = {all: paths.length, outer: c.outer, hole: c.holes, mark: c.marks};
+  const filters = [['all', 'Tất cả'], ['outer', 'Biên ngoài'], ['hole', 'Lỗ'], ['mark', 'Khắc']];
+  let card = '';
+  if (sel) {
+    const isMark = sel.kind === 'mark';
+    card = `<div class="card accent sel-info">
+      <div class="sel-info-head"><span class="name">${esc(sel.partName)}</span>${kindBadge(sel)}${sel.edited ? '<span class="badge-edit">đã chỉnh tay</span>' : ''}</div>
+      <div class="row" style="gap:14px;flex-wrap:wrap">
+        <div class="kv" style="flex:1 1 40%"><span>Chiều dài</span><b>${fmtMm(sel.length)}</b></div>
+        <div class="kv" style="flex:1 1 40%"><span>Thứ tự</span><b>#${seqOf(sel.id) || '–'} / ${state.order.length}</b></div>
+        <div class="kv" style="flex:1 1 40%"><span>M-Joint</span><b>${sel.joints.length} điểm</b></div>
+        <div class="kv" style="flex:1 1 40%"><span>Râu cắt</span><b>${leadCountOf(sel)} râu</b></div>
+      </div>
+      <div class="row wrap">
+        <button class="btn btn-sm" data-act="reverse" ${isMark ? 'disabled title="Nét khắc không có chiều cắt"' : ''}>${icon('undo', 'xs')} Đảo chiều</button>
+        <button class="btn btn-sm${state.picking ? ' btn-soft' : ''}" data-act="togglePick" ${isMark ? 'disabled title="Nét khắc không có điểm đầu"' : ''}>${icon('target', 'xs')} ${state.picking ? 'Hủy đặt điểm đầu' : 'Đặt điểm đầu'}</button>
+        <button class="btn btn-sm" data-act="resetPath" ${sel.edited ? '' : 'disabled'}>Đặt lại</button>
+      </div>
+      ${state.picking ? `<div class="helper">Bấm lên đường đang chọn trên bản vẽ để đặt điểm đầu mới. Nhấn <kbd>Esc</kbd> để hủy.</div>` : isMark ? `<div class="note">Nét khắc không có điểm đầu hay chiều cắt; chỉ cần chọn đúng thứ tự khắc.</div>` : `<div class="note">Đổi điểm đầu hoặc chiều cắt sẽ đổi cách máy đi dao và râu cắt.</div>`}
+    </div>`;
+  }
+  let b = card;
+  b += `<div class="sec-title">Chọn đường khác<span class="hint">${paths.length} đường</span></div>`;
+  b += `<div class="search-box">${icon('search')}<input class="input" id="pathSearch" data-input="search" data-live="pathSearch" type="search" placeholder="Tìm chi tiết, loại đường…" value="${esc(state.search)}" autocomplete="off" aria-label="Tìm đường gia công"></div>`;
+  b += `<div class="filter-chips">${filters.map(([k, l]) => `<button class="fchip${state.filter === k ? ' on' : ''}" data-act="setFilter" data-filter="${k}">${l}<small>${filterCount[k]}</small></button>`).join('')}</div>`;
+  b += `<div class="path-list" id="pathList">${pathListHtml()}</div>`;
+  b += `<div class="note">Mẹo: bấm trực tiếp lên đường trên bản vẽ để chọn nhanh. Các bước sau luôn thao tác trên đường đang chọn.</div>`;
+  return panelHead('search', 'Chọn chi tiết', paths.length, 'Chọn đường cắt hoặc nét khắc cần xem. Bước này chỉ chọn, chưa sửa gì.') +
+    `<div class="panel-body">${b}</div>` + panelFoot(navFoot());
+}
+
+/* --- Bước 2: M-Joint --- */
+function stageJointsHtml() {
+  const sel = selected(), editable = isCuttable(sel), j = selectedJoint();
+  const mode = Number(state.jointsForm.mode) === 1 ? 1 : 0;
+  let b = '';
+  b += `<div class="sec">${scopeSelectHtml()}</div>`;
+  if (state.jointsError) b += `<div class="alert err">${icon('warn', 'xs')}<span>${esc(state.jointsError)}</span></div>`;
+  if (sel && !editable) b += `<div class="alert info">${icon('info', 'xs')}<span>Nét khắc không cần M-Joint. Hãy chọn lỗ hoặc biên ngoài.</span></div>`;
+  b += `<div class="card">
+    <div class="card-title">${icon('grip', 'xs')} Chia đều M-Joint</div>
+    <div class="grid2">
+      <label class="fld">Cách chia<select class="select" data-change="jointsMode"><option value="0" ${mode === 0 ? 'selected' : ''}>Số điểm</option><option value="1" ${mode === 1 ? 'selected' : ''}>Bước tối đa (mm)</option></select></label>
+      ${mode === 0
+        ? `<label class="fld">Số điểm<input class="input" type="number" min="1" max="1000" step="1" data-model="jointsForm.count" value="${esc(state.jointsForm.count)}"></label>`
+        : `<label class="fld">Bước tối đa (mm)<div class="unit-input"><input class="input" type="number" min="1" step="1" data-model="jointsForm.spacing" value="${esc(state.jointsForm.spacing)}"><span>mm</span></div></label>`}
+    </div>
+    <div class="grid2">
+      <label class="fld">Bề rộng (mm)<div class="unit-input"><input class="input" type="number" min="0.1" step="0.1" data-model="jointsForm.width" value="${esc(state.jointsForm.width)}"><span>mm</span></div></label>
+      <div class="fld">Sẽ áp dụng cho<div class="helper" style="padding-top:7px">${scopeTargets(state.scope).filter(isCuttable).length} đường cắt</div></div>
+    </div>
+    <button class="btn btn-soft btn-block" data-act="distributeJoints" ${editable ? '' : 'disabled'}>${icon('grip', 'xs')} Chia đều theo phạm vi</button>
+  </div>`;
+  b += `<div class="sec"><div class="sec-title">Thao tác tay<span class="hint">trên bản vẽ</span></div>`;
+  if (j) {
+    b += `<div class="joint-card">
+      <div class="jc-head"><span class="idx">${state.jointIndex + 1}</span> M-Joint đang chọn<span style="margin-left:auto;font-weight:600">${fmt((j.frac % 1) * 100, 0)}% vòng</span></div>
+      <label class="fld">Bề rộng (mm)<div class="unit-input"><input class="input" type="number" min="0.1" step="0.1" data-model="jointsForm.width" value="${esc(state.jointsForm.width)}"><span>mm</span></div></label>
+      <div class="row"><button class="btn btn-sm btn-soft grow" data-act="resizeJoint">${icon('edit', 'xs')} Đổi bề rộng</button><button class="btn btn-sm btn-danger grow" data-act="removeJoint">Xóa điểm</button></div>
+      <div class="helper">Kéo điểm cam trên bản vẽ để dời · bấm phải để xóa nhanh.</div>
+    </div>`;
+  } else {
+    b += `<div class="helper">Bấm lên đường đang chọn trên bản vẽ để thêm M-Joint, hoặc bấm vào một điểm cam để chọn. Kéo để dời · bấm phải để xóa.</div>`;
+  }
+  b += `<button class="btn btn-sm btn-block" data-act="clearJoints">Xóa theo phạm vi</button></div>`;
+  b += `<details class="adv" data-details="jointsProf" ${state.details.jointsProf ? 'open' : ''}><summary>${icon('doc', 'xs')} Cấu hình đã lưu<span class="chev">${icon('chev-r', 'xs')}</span></summary><div class="adv-body">
+    <div class="row"><button class="btn btn-sm grow" data-act="saveProfile" data-kind="joints">Lưu cấu hình</button><button class="btn btn-sm grow" data-act="loadProfile" data-kind="joints" ${state.savedProfiles.joints ? '' : 'disabled'}>Nạp cấu hình</button></div>
+    <div class="helper">${state.profileStatus.joints ? esc(state.profileStatus.joints) : 'Lưu cách chia và bề rộng M-Joint để dùng lại cho mẫu khác. Cấu hình nằm trên máy này.'}</div>
+  </div></details>`;
+  return panelHead('grip', 'M-Joint', counts().joints, 'Điểm giữ phôi giúp chi tiết không bị kéo hay rung khi cắt.') +
+    `<div class="panel-body">${b}</div>` + panelFoot(navFoot());
+}
+
+/* --- Bước 3: Râu cắt --- */
+function leadFormState(kind) {
+  const entry = kind === 'entry', p = entry ? 'entry' : 'exit';
+  return {
+    on: !!state.leadsForm[p + 'On'],
+    type: Number(state.leadsForm[p + 'Type']) === 1 ? 1 : 0,
+    size: state.leadsForm[p + 'Size'], angle: state.leadsForm[p + 'Angle'], prefix: p,
+  };
+}
+function numOrNull(v) { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; }
+function showNum(n, d = 1) { return n === null ? '—' : (n % 1 === 0 ? fmt(n, 0) : fmt(n, d)); }
+function leadSummary(f) {
+  if (!f.on) return 'Đang tắt';
+  const s = showNum(numOrNull(f.size), 1), a = showNum(numOrNull(f.angle), 0);
+  return f.type === 0 ? `Thẳng · ${s} mm · ${a}°` : `Cung tròn · R${s} mm · ${a}°`;
+}
+function leadDiagramSvg(kind, type) {
+  const entry = kind === 'entry';
+  const cut = entry ? 'M 100 28 L 228 28' : 'M 12 28 L 140 28';
+  const lead = type === 0 ? (entry ? 'M 58 10 L 100 28' : 'M 140 28 L 182 10')
+    : (entry ? 'M 58 10 Q 72 27 100 28' : 'M 140 28 Q 168 27 182 10');
+  const tipX = entry ? 100 : 140, outerX = entry ? 58 : 182;
+  return `<svg viewBox="0 0 240 46" role="img" aria-label="Minh họa ${entry ? 'râu vào' : 'râu ra'}">
+    <path d="${cut}" fill="none" stroke="var(--c-cut)" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="${lead}" fill="none" stroke="var(--c-lead)" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="${tipX}" cy="28" r="4.2" fill="var(--c-sheet)" stroke="var(--c-start)" stroke-width="2"/>
+    <circle cx="${outerX}" cy="10" r="3.6" fill="var(--c-lead)"/>
+    <path d="${entry ? 'M 110 18 L 128 18 M 121 14 L 128 18 L 121 22' : 'M 110 18 L 128 18 M 121 14 L 128 18 L 121 22'}" fill="none" stroke="var(--c-cut)" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>
+  </svg>`;
+}
+function leadCardHtml(kind, title) {
+  const f = leadFormState(kind);
+  const sizeLabel = f.type === 0 ? 'Chiều dài (mm)' : 'Bán kính (mm)';
+  const angleLabel = f.type === 0 ? 'Góc tiếp tuyến (°)' : 'Góc quét (°)';
+  return `<div class="lead-card${f.on ? ' on' : ''}">
+    <div class="lead-head">
+      <label class="switch" title="${f.on ? 'Tắt' : 'Bật'} ${esc(title.toLowerCase())}"><input type="checkbox" data-change="toggleLead" data-kind="${kind}" ${f.on ? 'checked' : ''} aria-label="${esc(title)}"><i></i></label>
+      <span class="lh-name">${title}</span>
+      <span class="lh-desc">${esc(leadSummary(f))}</span>
+    </div>
+    ${f.on ? `<div class="lead-body">
+      <div class="lead-diagram">${leadDiagramSvg(kind, f.type)}</div>
+      <div class="grid2"><label class="fld">Kiểu râu<select class="select" data-change="leadType" data-kind="${kind}"><option value="0" ${f.type === 0 ? 'selected' : ''}>Thẳng</option><option value="1" ${f.type === 1 ? 'selected' : ''}>Cung tròn</option></select></label></div>
+      <div class="grid2">
+        <label class="fld">${sizeLabel}<div class="unit-input"><input class="input" type="number" min="0.1" step="0.5" data-model="leadsForm.${f.prefix}Size" value="${esc(f.size)}"><span>mm</span></div></label>
+        <label class="fld">${angleLabel}<div class="unit-input"><input class="input" type="number" min="1" max="180" step="1" data-model="leadsForm.${f.prefix}Angle" value="${esc(f.angle)}"><span>°</span></div></label>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+function stageLeadsHtml() {
+  const sel = selected(), editable = isCuttable(sel);
+  let b = '';
+  b += `<div class="sec">${scopeSelectHtml()}</div>`;
+  if (state.leadsError) b += `<div class="alert err">${icon('warn', 'xs')}<span>${esc(state.leadsError)}</span></div>`;
+  if (sel && !editable) b += `<div class="alert info">${icon('info', 'xs')}<span>Nét khắc không dùng râu cắt. Hãy chọn lỗ hoặc biên ngoài.</span></div>`;
+  b += leadCardHtml('entry', 'Râu vào');
+  b += leadCardHtml('exit', 'Râu ra');
+  b += `<label class="check"><input type="checkbox" data-model="leadsForm.autoStart" ${state.leadsForm.autoStart ? 'checked' : ''}> Tìm điểm phù hợp nếu bị vướng</label>`;
+  b += `<div class="helper">Râu vào dẫn mũi cắt vào biên, râu ra đưa mũi cắt rời biên an toàn. Râu chỉ áp dụng cho lỗ và biên ngoài.</div>`;
+  b += `<div class="row"><button class="btn btn-soft grow" data-act="applyLeads" ${editable ? '' : 'disabled'}>${icon('check', 'xs')} Áp dụng râu</button><button class="btn btn-danger" data-act="clearLeads">Xóa râu</button></div>`;
+  b += `<details class="adv" data-details="leadsProf" ${state.details.leadsProf ? 'open' : ''}><summary>${icon('doc', 'xs')} Cấu hình đã lưu<span class="chev">${icon('chev-r', 'xs')}</span></summary><div class="adv-body">
+    <div class="row"><button class="btn btn-sm grow" data-act="saveProfile" data-kind="leads">Lưu cấu hình</button><button class="btn btn-sm grow" data-act="loadProfile" data-kind="leads" ${state.savedProfiles.leads ? '' : 'disabled'}>Nạp cấu hình</button></div>
+    <div class="helper">${state.profileStatus.leads ? esc(state.profileStatus.leads) : 'Lưu thông số râu vào / ra đang dùng để áp dụng nhanh cho đường khác.'}</div>
+  </div></details>`;
+  return panelHead('edit', 'Râu cắt', counts().leads, 'Râu vào / ra giúp mũi cắt vào và rời biên êm hơn, giảm vết cháy ở lỗ.') +
+    `<div class="panel-body">${b}</div>` + panelFoot(navFoot());
+}
+
+/* --- Bước 4: Chung cạnh --- */
+function edgeTitle(e) { return `${getPath(e.first).partName} ↔ ${getPath(e.second).partName}`; }
+function stageEdgesHtml() {
+  const merged = EDGES.filter(e => state.merged.has(e.id)).length, remaining = EDGES.length - merged;
+  const kerfLocked = state.kerf !== 0, savings = mergedSavings();
+  let b = '';
+  b += `<div class="edge-summary${remaining ? ' warn' : ''}"><span class="big">${merged}/${EDGES.length}</span><span>${remaining ? `cạnh đã ghép · còn <b>${remaining}</b> cạnh có thể cắt trùng` : `cạnh đã ghép · tiết kiệm ${fmt(savings)} mm cắt`}</span></div>`;
+  if (state.edgeError) b += `<div class="alert err">${icon('warn', 'xs')}<span>${esc(state.edgeError)}</span></div>`;
+  if (kerfLocked) b += `<div class="alert warn">${icon('warn', 'xs')}<span>Bù mạch đang là ${fmt(state.kerf, 2)} mm. Chỉ ghép cạnh khi bù mạch bằng 0 mm.</span></div>`;
+  b += `<div class="sec"><div class="sec-title">Cạnh trùng đang thấy<span class="hint">${EDGES.length} cặp</span></div>`;
+  for (const e of EDGES) {
+    const on = state.merged.has(e.id) && !kerfLocked, focus = state.edgeId === e.id;
+    b += `<label class="edge-row${focus ? ' sel' : ''}${kerfLocked ? ' disabled' : ''}" title="${esc(edgeTitle(e))}">
+      <input type="checkbox" data-change="toggleEdge" data-id="${e.id}" ${on ? 'checked' : ''} ${kerfLocked ? 'disabled' : ''} aria-label="Ghép cạnh ${esc(edgeTitle(e))}">
+      <span class="er-main"><span class="er-name">${esc(edgeTitle(e))}</span><span class="er-sub">Cạnh dọc · x = ${e.a[0]} mm · dài ${e.length} mm</span></span>
+      <span class="er-tag" style="${on ? '' : 'background:var(--card-alt);color:var(--muted)'}">${on ? 'Đã ghép' : 'Chưa ghép'}</span>
+    </label>`;
+  }
+  b += `</div>`;
+  const fe = state.edgeId ? edgeById(state.edgeId) : null;
+  if (fe) b += `<button class="btn btn-block ${state.merged.has(fe.id) ? 'btn-danger' : 'btn-soft'}" data-act="toggleFocusEdge">${state.merged.has(fe.id) ? 'Hủy ghép cạnh này' : 'Ghép cạnh này'} · ${esc(edgeTitle(fe))}</button>`;
+  b += `<div class="row"><button class="btn btn-sm grow" data-act="setAllEdges" data-on="1" ${(merged === EDGES.length || kerfLocked) ? 'disabled' : ''}>Ghép tất cả</button><button class="btn btn-sm grow" data-act="setAllEdges" data-on="0" ${merged === 0 ? 'disabled' : ''}>Hủy ghép tất cả</button></div>`;
+  b += `<div class="card">
+    <div class="card-title">${icon('edit', 'xs')} Bù mạch</div>
+    <div class="kerf-box"><label for="kerfInput">Bù mạch (mm)</label><input id="kerfInput" class="input" type="number" min="0" step="0.05" data-input="kerfInput" value="${esc(state.kerfInput)}" style="max-width:110px" aria-label="Bù mạch (mm)"><button class="btn btn-sm" data-act="applyKerf">Ghi</button></div>
+    <div class="helper">Chỉ ghép cạnh thẳng trùng nhau khi bù mạch bằng 0. Mô phỏng theo đường gốc.</div>
+  </div>`;
+  b += `<div class="note">Bấm vào một cạnh trên bản vẽ hoặc trong danh sách để ghép / bỏ ghép. Cạnh đã ghép có màu xanh ngọc đậm hơn.</div>`;
+  return panelHead('target', 'Chung cạnh', `${merged}/${EDGES.length}`, 'Hai chi tiết đặt sát nhau có thể dùng chung một đoạn cắt, giúp giảm đường cắt và thời gian.') +
+    `<div class="panel-body">${b}</div>` + panelFoot(navFoot());
+}
+
+/* --- Bước 5: Thứ tự cắt --- */
+const DIR_CARDS = [
+  {key: 'Nesting', name: 'Theo hướng xếp', desc: 'Giữ nhịp đường đi như lúc xếp.'},
+  {key: 'Nearest', name: 'Gần nhất', desc: 'Luôn đi tới đường gần mũi dao nhất.'},
+  {key: 'Rows', name: 'Theo hàng', desc: 'Đi theo từng hàng, trái sang phải.'},
+  {key: 'LeftToRight', name: 'Trái sang phải', desc: 'Quét ngang từ trái sang phải.'},
+  {key: 'TopToBottom', name: 'Trên xuống dưới', desc: 'Quét dọc từ trên xuống.'},
+  {key: 'CenterOut', name: 'Từ tâm ra', desc: 'Bắt đầu gần giữa tấm rồi tỏa ra.'},
+];
+const MORE_DIRS = [
+  {key: 'RightToLeft', name: 'Phải sang trái'}, {key: 'BottomToTop', name: 'Dưới lên trên'},
+  {key: 'Clockwise', name: 'Thuận kim đồng hồ'}, {key: 'CounterClockwise', name: 'Ngược kim đồng hồ'},
+  {key: 'SmallFirst', name: 'Hình nhỏ trước'},
+];
+const INNER_MODES = ['Lỗ gần nhất', 'Theo hướng bên ngoài', 'Lỗ nhỏ trước'];
+const OPT_MODES = [
+  {key: 'Quick', name: 'Tối ưu nhanh', desc: 'vài giây'},
+  {key: 'Advanced', name: 'Nâng cao', desc: 'kỹ hơn'},
+  {key: 'Annealing', name: 'Tìm kiếm mở rộng', desc: 'lâu hơn'},
+];
+function deltaBadge(before, after) {
+  const d = Math.round(after - before);
+  if (Math.abs(d) < 1) return `<span class="delta" style="background:var(--card-alt);color:var(--muted)">không đổi</span>`;
+  const good = d < 0, sign = d > 0 ? '+' : '−';
+  return `<span class="delta${good ? '' : ' bad'}">${sign}${fmt(Math.abs(d))} mm</span>`;
+}
+function travelCompareHtml(before, after) {
+  return `<div class="compare-row"><span class="cr-label">Chạy không</span><span class="cr-val">${fmt(before.travel)} → <b>${fmt(after.travel)}</b> mm ${deltaBadge(before.travel, after.travel)}</span></div>
+    <div class="compare-row"><span class="cr-label">Quãng cắt</span><span class="cr-val">${fmt(before.cut)} → <b>${fmt(after.cut)}</b> mm</span></div>
+    <div class="compare-row"><span class="cr-label">Số đường</span><span class="cr-val">${after.pierces} đường</span></div>`;
+}
+
+function stageOrderHtml() {
+  const sel = selected(), cur = metrics(state.order);
+  let b = '';
+  if (state.batchUndo) {
+    b += `<div class="alert ok">${icon('check', 'xs')}<span style="flex:1">Đã áp dụng cho tất cả mẫu xếp.</span><button class="btn btn-sm" data-act="undoBatch">Hoàn tác đợt sắp xếp</button></div>`;
+  }
+  /* Thống kê thứ tự đang dùng */
+  b += `<div class="stat-grid">
+    <div class="stat"><span class="s-label">Chạy không</span><span class="s-value">${fmt(cur.travel)} <small>mm</small></span></div>
+    <div class="stat"><span class="s-label">Quãng cắt</span><span class="s-value">${fmt(cur.cut)} <small>mm</small></span></div>
+    <div class="stat"><span class="s-label">Thứ tự</span><span class="s-value">${state.orderTouched ? 'Đã đổi' : 'Gốc'}</span></div>
+  </div>`;
+  /* Hướng sắp xếp */
+  b += `<div class="sec"><div class="sec-title">Hướng sắp xếp<span class="hint">chọn để xem trước</span></div>
+    <div class="dir-grid">${DIR_CARDS.map(d => `<button class="dir-card${state.direction === d.key ? ' on' : ''}" data-act="setDirection" data-dir="${d.key}" title="${esc(d.desc)}" aria-pressed="${state.direction === d.key}">
+      <span class="dir-radio"></span><span class="dir-text"><span class="dir-name">${d.name}</span><span class="dir-desc">${esc(d.desc)}</span></span>
+    </button>`).join('')}</div>
+    <label class="fld">Hướng khác<select class="select" data-change="directionMore">
+      <option value="">— Chọn hướng khác —</option>
+      ${MORE_DIRS.map(d => `<option value="${d.key}" ${state.direction === d.key ? 'selected' : ''}>${d.name}</option>`).join('')}
+    </select></label>
+  </div>`;
+  /* Bên trong chi tiết */
+  b += `<div class="sec"><div class="sec-title">Bên trong chi tiết<span class="hint">lỗ luôn cắt trước biên ngoài</span></div>
+    <div class="radio-row">${INNER_MODES.map((m, i) => `<button class="fchip${state.innerOrder === i ? ' on' : ''}" data-act="setInner" data-idx="${i}" aria-pressed="${state.innerOrder === i}">${m}</button>`).join('')}</div>
+  </div>`;
+  /* Phạm vi áp dụng */
+  b += `<div class="sec"><div class="sec-title">Phạm vi áp dụng thứ tự</div>
+    <div class="radio-row">
+      <label class="radio-pill"><input type="radio" name="orderScope" value="current" data-change="orderScope" ${state.orderScope === 'current' ? 'checked' : ''}>Mẫu đang mở</label>
+      <label class="radio-pill"><input type="radio" name="orderScope" value="all" data-change="orderScope" ${state.orderScope === 'all' ? 'checked' : ''}>Tất cả mẫu xếp</label>
+    </div>
+  </div>`;
+  /* So sánh xem trước nội tuyến */
+  if (state.preview) {
+    const pv = state.preview;
+    if (pv.changed) {
+      b += `<div class="compare-card" style="border-color:var(--primary-light);background:var(--tint-alt)">
+        <div class="card-title">${icon('bolt', 'xs')} Xem trước thay đổi<span class="sub">chưa áp dụng</span></div>
+        ${travelCompareHtml(pv.before, pv.after)}
+        <div class="row wrap">
+          <button class="btn btn-sm btn-primary" data-act="applyOrderPreview" style="flex:1">Áp dụng thứ tự</button>
+          <button class="btn btn-sm" data-act="cancelOrderPreview">Hủy</button>
+        </div>
+        <div class="note">Bấm nút Phát trên bản vẽ để xem trước hành trình mới.</div>
+      </div>`;
+    } else {
+      b += `<div class="card flat"><div class="helper">Thứ tự đề xuất <b>trùng với thứ tự đang dùng</b>. Đổi hướng hoặc cách sắp xếp bên trong để xem phương án khác.</div></div>`;
+    }
+  }
+  /* Tối ưu tự động */
+  b += `<div class="sec"><div class="sec-title">Tối ưu tự động<span class="hint">chỉ đổi thứ tự cắt</span></div>
+    <div class="opt-modes">${OPT_MODES.map(m => `<button class="opt-mode${state.optMode === m.key ? ' on' : ''}" data-act="setOptMode" data-mode="${m.key}" ${state.optRunning ? 'disabled' : ''}><b>${m.name}</b><small>${m.desc}</small></button>`).join('')}</div>`;
+  if (state.optRunning) {
+    b += `<div class="card"><div class="card-title">${icon('bolt', 'xs')} Đang tối ưu · ${optModeName(state.optMode)}</div>
+      <div class="progress"><i id="optProgressFill" style="width:${pct(state.optProgress)}"></i></div>
+      <div class="helper" id="optProgressText">Đang tìm phương án… ${pct(state.optProgress)}</div>
+      <button class="btn btn-sm btn-danger btn-block" data-act="cancelOptimizer">Dừng tối ưu</button></div>`;
+  } else if (state.optResult) {
+    const r = state.optResult;
+    b += `<div class="compare-card" style="border-color:var(--primary-light);background:var(--tint-alt)">
+      <div class="card-title">${icon('bolt', 'xs')} Phương án tối ưu · ${optModeName(r.mode)}<span class="sub">chưa áp dụng</span></div>
+      ${travelCompareHtml(r.before, r.after)}
+      <div class="row wrap"><button class="btn btn-sm btn-primary" data-act="applyOptimizerResult" style="flex:1">Áp dụng phương án</button><button class="btn btn-sm" data-act="cancelOptimizerResult">Bỏ qua</button></div>
+    </div>`;
+  } else {
+    if (state.optNote) b += `<div class="alert info">${icon('info', 'xs')}<span>${esc(state.optNote)}</span></div>`;
+    b += `<button class="btn btn-soft btn-block" data-act="startOptimizer">${icon('bolt', 'xs')} Bắt đầu tối ưu</button>
+      <div class="helper">Tối ưu chỉ sắp xếp lại thứ tự cắt; hình học, M-Joint và râu cắt giữ nguyên. Kết quả được xem trước trước khi áp dụng.</div>`;
+  }
+  b += `<button class="btn btn-block" data-act="openLearning">${icon('doc', 'xs')} Dữ liệu và gợi ý AI</button>
+    <div class="ai-note">${icon('bolt', 'xs')} AI chỉ gợi ý, không tự áp dụng. Dữ liệu học nằm trên máy này.</div>
+  </div>`;
+  /* Chỉnh tay & khóa */
+  b += `<details class="adv" data-details="manual" ${state.details.manual ? 'open' : ''}><summary>${icon('grip', 'xs')} Chỉnh tay và khóa<span class="chev">${icon('chev-r', 'xs')}</span></summary><div class="adv-body">
+    <label class="check"><input type="checkbox" data-change="showNumbers" ${state.showNumbers ? 'checked' : ''}> Hiện số thứ tự trên bản vẽ</label>
+    <label class="check"><input type="checkbox" data-change="lockOrder" ${sel.lockedOrder ? 'checked' : ''}> Khóa vị trí thứ tự</label>
+    <label class="check"><input type="checkbox" data-change="lockStart" ${sel.lockedStart ? 'checked' : ''}> Khóa điểm đầu và chiều</label>
+    <div class="helper">Đang chọn: <b>${esc(sel.partName)} · ${KIND_LABEL[sel.kind]}</b> — vị trí #${seqOf(sel.id)}</div>
+    <div class="row"><button class="btn btn-sm grow" data-act="moveBy" data-delta="-1" ${canMoveSelected(-1) && !sel.lockedOrder ? '' : 'disabled'}>Đưa lên</button><button class="btn btn-sm grow" data-act="moveBy" data-delta="1" ${canMoveSelected(1) && !sel.lockedOrder ? '' : 'disabled'}>Đưa xuống</button></div>
+    <div class="row"><label class="fld grow">Chuyển đến số<input class="input" type="number" min="1" max="${state.order.length}" step="1" data-input="moveToInput" value="${esc(state.moveToInput)}" placeholder="${seqOf(sel.id)}"></label><button class="btn btn-sm" data-act="moveToSequence" style="align-self:flex-end;height:32px">Chuyển</button></div>
+    <button class="btn btn-sm btn-block" data-act="reverseGroup">Đảo chiều theo phạm vi</button>
+    <div class="note">Phạm vi đảo chiều theo lựa chọn phía trên: <b>${state.orderScope === 'all' ? 'Tất cả mẫu xếp' : 'Mẫu đang mở'}</b>. Đường đang khóa không bị tối ưu di chuyển.</div>
+    <button class="btn btn-sm btn-block" data-act="resetOrder" ${orderEqual(state.order, INITIAL_ORDER) && !state.orderTouched ? 'disabled' : ''}>Khôi phục thứ tự gốc</button>
+  </div></details>`;
+  return panelHead('bolt', 'Thứ tự cắt', state.order.length, 'Sắp thứ tự đường cắt để giảm quãng chạy không. Xem trước thay đổi ngay trên bản vẽ trước khi áp dụng.') +
+    `<div class="panel-body">${b}</div>` + panelFoot(navFoot());
+}
+
+/* --- Bước 6: Mô phỏng --- */
+function simPanelNow() {
+  const t = simNowText(simPos(state.sim.progress));
+  return state.sim.playing ? `Đang phát · ${t}` : t;
+}
+function stageSimHtml() {
+  const m = metrics(state.order), c = counts(), remaining = c.edges - c.merged;
+  let b = '';
+  b += `<div class="play-stats">
+    <div class="stat"><span class="s-label">Cắt</span><span class="s-value">${fmt(m.cut)} <small>mm</small></span></div>
+    <div class="stat"><span class="s-label">Khắc</span><span class="s-value">${fmt(m.mark)} <small>mm</small></span></div>
+    <div class="stat"><span class="s-label">Chạy không</span><span class="s-value">${fmt(m.travel)} <small>mm</small></span></div>
+    <div class="stat"><span class="s-label">Giữ phôi</span><span class="s-value">${c.joints} <small>điểm</small></span></div>
+    <div class="stat wide" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between"><span class="s-label">Trong đó cắt chung</span><span class="s-value">${fmt(m.savings)} <small>mm</small></span></div>
+  </div>`;
+  b += `<div class="alert info">${icon('info', 'xs')}<span>Mô phỏng theo đường gốc. Thay đổi chỉ để xem trước, không sửa bản vẽ.${state.kerf > 0 ? ` Bù mạch ${fmt(state.kerf, 2)} mm không làm thay đổi mô phỏng.` : ''}</span></div>`;
+  b += `<div class="card">
+    <div class="card-title">${icon('play', 'xs')} Đang phát<span class="sub">${state.order.length} đường</span></div>
+    <div class="helper" id="simLiveText">${esc(simPanelNow())}</div>
+    <div class="row"><button class="btn btn-soft grow" id="simToggleBtn" data-act="simToggle">${icon(state.sim.playing ? 'pause' : 'play', 'xs')} ${state.sim.playing ? 'Tạm dừng' : 'Phát mô phỏng'}</button><button class="btn" data-act="simRestart">${icon('restart', 'xs')} Về đầu</button></div>
+    <div class="note">Dùng thanh phát trên bản vẽ để tua, chuyển bước hoặc đổi tốc độ 0,5×–10×. Nhấn <kbd>Space</kbd> để phát / tạm dừng.</div>
+  </div>`;
+  b += `<div class="sec"><div class="sec-title">Kiểm tra nhanh<span class="hint">trước khi xuất</span></div>
+    <div class="card flat" style="gap:6px">
+      <div class="kv"><span>M-Joint</span><b>${c.joints} điểm giữ phôi</b></div>
+      <div class="kv"><span>Râu cắt</span><b>${c.leads} râu</b></div>
+      <div class="kv"><span>Chung cạnh</span><b style="color:${remaining ? 'var(--warning-text)' : 'var(--success-text)'}">${remaining ? `còn ${remaining} cạnh chưa ghép` : `đã ghép ${c.merged}/${c.edges} cạnh`}</b></div>
+    </div>
+    <div class="row wrap"><button class="btn btn-sm" data-act="goStage" data-stage="joints">M-Joint</button><button class="btn btn-sm" data-act="goStage" data-stage="leads">Râu cắt</button><button class="btn btn-sm" data-act="goStage" data-stage="edges">Chung cạnh</button></div>
+  </div>`;
+  return panelHead('play', 'Mô phỏng', state.order.length, 'Chạy thử hành trình cắt để kiểm tra hướng cắt, râu cắt và điểm giữ phôi trước khi xuất NCEX.') +
+    `<div class="panel-body">${b}</div>` + panelFoot(navFoot());
+}
+
+/* ============================================================
+   Render tổng hợp
+   ============================================================ */
+const STAGE_BUILDERS = {select: stageSelectHtml, joints: stageJointsHtml, leads: stageLeadsHtml, edges: stageEdgesHtml, order: stageOrderHtml, sim: stageSimHtml};
+
+function renderSteps() {
+  const c = counts(), remaining = c.edges - c.merged;
+  const meta = {
+    select: {badge: paths.length, title: `${paths.length} đường gia công`, done: true},
+    joints: {badge: c.joints, title: `${c.joints} điểm giữ phôi`, done: c.joints > 0},
+    leads: {badge: c.leads, title: `${c.leads} râu cắt`, done: c.leads > 0},
+    edges: {badge: `${c.merged}/${c.edges}`, title: remaining ? `Còn ${remaining} cạnh chưa ghép` : 'Đã ghép tất cả cạnh trùng', done: remaining === 0, alert: remaining > 0},
+    order: {badge: state.orderTouched ? '≠' : 'gốc', title: state.orderTouched ? 'Đã đổi thứ tự so với gốc' : 'Thứ tự gốc', done: state.orderTouched},
+    sim: {badge: '▶', title: state.simVisited ? 'Đã xem mô phỏng' : 'Chưa xem mô phỏng', done: state.simVisited},
+  };
+  const host = $('#steps'); if (!host) return;
+  host.innerHTML = STAGES.map((s, i) => {
+    const m = meta[s.id], active = s.id === state.stage;
+    return `<button class="step${active ? ' active' : ''}${m.done && !active ? ' done' : ''}" role="tab" aria-selected="${active}" data-act="goStage" data-stage="${s.id}" title="${esc(m.title)}">
+      <span class="step-num">${i + 1}</span>
+      <span class="step-text"><span class="step-name">${s.name}</span><span class="step-sub">${s.sub}</span></span>
+      <span class="step-badge${m.alert ? ' alert' : ''}">${m.badge}</span>
+      ${m.done ? `<span class="step-tick">${icon('check', 'xs')}</span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+function renderPanel() {
+  const host = $('#panelBody'); if (!host) return;
+  const same = state.panelStage === state.stage; state.panelStage = state.stage;
+  const prev = host.querySelector('.panel-body'); const scroll = same && prev ? prev.scrollTop : 0;
+  host.innerHTML = (STAGE_BUILDERS[state.stage] || STAGE_BUILDERS.select)();
+  const nb = host.querySelector('.panel-body'); if (nb) nb.scrollTop = scroll;
+}
+
+function renderDock() {
+  const dock = $('#canvasDock'); if (!dock) return;
+  dock.classList.remove('show'); dock.innerHTML = '';
+  if (state.stage === 'order' && state.preview) {
+    const pv = state.preview, changed = pv.changed, n = pv.order.length;
+    const playing = state.previewPlay.playing, cur = state.previewPlay.index;
+    const p = cur >= 0 && cur < n ? getPath(pv.order[cur]) : null;
+    const now = playing && p ? `Đang xem ${cur + 1}/${n} · ${p.partName} · ${KIND_LABEL[p.kind]}`
+      : changed ? `Phương án mới: ${n} đường · ${fmt(pv.after.travel)} mm chạy không` : 'Thứ tự này trùng với thứ tự đang dùng';
+    dock.innerHTML = `<div class="dock-main">
+        <button class="play-btn${changed ? '' : ' ghost'}" data-act="togglePreview" ${changed ? '' : 'disabled'} title="${playing ? 'Dừng xem trước' : 'Xem trước thứ tự mới'}" aria-label="${playing ? 'Dừng xem trước' : 'Xem trước thứ tự mới'}">${icon(playing ? 'pause' : 'play')}</button>
+        <div class="dock-col"><div class="dock-title">Xem trước thứ tự <span class="muted" style="font-weight:600">· chưa áp dụng</span></div><div class="dock-sub">${esc(now)}</div></div>
+      </div>
+      <div class="dock-actions">${changed ? `<span class="dock-sub"><b>${fmt(pv.before.travel)}</b> → <b class="save">${fmt(pv.after.travel)}</b> mm</span><button class="btn btn-soft btn-sm" data-act="applyOrderPreview">Áp dụng</button><button class="btn btn-sm btn-ghost" data-act="cancelOrderPreview">Hủy</button>` : ''}</div>`;
+    dock.classList.add('show');
+    return;
+  }
+  if (state.stage === 'order' && state.optResult) {
+    const r = state.optResult;
+    dock.innerHTML = `<div class="dock-main"><div class="dock-col"><div class="dock-title">Phương án tối ưu · ${optModeName(r.mode)} <span class="muted" style="font-weight:600">· chưa áp dụng</span></div><div class="dock-sub"><b>${fmt(r.before.travel)}</b> → <b class="save">${fmt(r.after.travel)}</b> mm chạy không</div></div></div>
+      <div class="dock-actions"><button class="btn btn-soft btn-sm" data-act="applyOptimizerResult">Áp dụng phương án</button><button class="btn btn-sm btn-ghost" data-act="cancelOptimizerResult">Bỏ qua</button></div>`;
+    dock.classList.add('show');
+    return;
+  }
+  if (state.stage === 'sim') {
+    const now = simNowText(simPos(state.sim.progress));
+    dock.innerHTML = `<div class="dock-main">
+        <button class="play-btn ghost" data-act="simRestart" title="Về đầu (bắt đầu lại)" aria-label="Về đầu">${icon('restart')}</button>
+        <button class="play-btn ghost" data-act="simPrev" title="Bước trước" aria-label="Bước trước">${icon('prev')}</button>
+        <button class="play-btn" id="simPlayBtn" data-act="simToggle" title="${state.sim.playing ? 'Tạm dừng (Space)' : 'Phát (Space)'}" aria-label="Phát hoặc tạm dừng mô phỏng">${icon(state.sim.playing ? 'pause' : 'play')}</button>
+        <button class="play-btn ghost" data-act="simNext" title="Bước sau" aria-label="Bước sau">${icon('next')}</button>
+        <div class="dock-col"><div class="sim-now" id="simNow">${esc(state.sim.playing ? 'Đang phát · ' + now : now)}</div></div>
+      </div>
+      <input class="timeline" id="simTimeline" type="range" min="0" max="1000" step="1" value="${Math.round(state.sim.progress * 1000)}" data-input="simProgress" aria-label="Tiến độ mô phỏng">
+      <select class="speed-select" data-change="setSpeed" aria-label="Tốc độ mô phỏng">${SIM_SPEEDS.map((s, i) => `<option value="${i}" ${state.sim.speedIdx === i ? 'selected' : ''}>${String(s).replace('.', ',')}×</option>`).join('')}</select>`;
+    dock.classList.add('show');
+  }
+}
+
+function effectiveCanvasTheme() { return state.canvasOverride || state.theme; }
+function applyChrome() {
+  document.documentElement.dataset.theme = state.theme;
+  const eff = effectiveCanvasTheme(), wrap = $('#canvasWrap');
+  if (wrap) { wrap.classList.toggle('canvas-night', eff === 'dark'); wrap.classList.toggle('canvas-light', eff === 'light'); }
+  const tt = $('#themeToggle');
+  if (tt) {
+    tt.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
+    const label = state.theme === 'dark' ? 'Chuyển giao diện Sáng' : 'Chuyển giao diện Tối';
+    tt.title = label; tt.setAttribute('aria-label', label);
+  }
+  const ctd = $('#btnCanvasDark');
+  if (ctd) {
+    ctd.classList.toggle('on', eff === 'dark');
+    const label = eff === 'dark' ? 'Bản vẽ đang dùng nền tối' : 'Bản vẽ đang dùng nền sáng';
+    ctd.title = label; ctd.setAttribute('aria-label', label);
+  }
+  const issues = exportIssues(), sbtn = $('#statusButton');
+  if (sbtn) {
+    sbtn.className = 'status-btn ' + (issues.length ? 'warn' : 'ok');
+    $('#statusText').textContent = issues.length ? `Cần xem lại · ${issues.length} mục` : 'Sẵn sàng xuất NCEX';
+    sbtn.title = issues.length ? issues.map(i => i.title).join(' ') : 'Mở bảng rà soát trước khi xuất NCEX';
+  }
+  const ws = $('#workspace'); if (ws) ws.classList.toggle('collapsed', !state.panelOpen);
+  const pt = $('#btnPanelToggle'); if (pt) { pt.classList.toggle('on', state.panelOpen); pt.title = state.panelOpen ? 'Ẩn bảng điều khiển' : 'Hiện bảng điều khiển'; }
+  const bu = $('#btnUndo'), br = $('#btnRedo');
+  if (bu) bu.disabled = !state.history.length;
+  if (br) br.disabled = !state.redo.length;
+}
+
+function renderAll() {
+  applyChrome();
+  renderSteps();
+  renderPanel();
+  renderCanvas();
+  renderDock();
+  updateSimControls();
+}
+
+/* ============================================================
+   Chuyển bước & hộp thoại (Rà soát xuất NCEX, Học máy)
+   ============================================================ */
+function setStage(id) {
+  if (!STAGE_BUILDERS[id]) return;
+  if (state.stage === id) { renderAll(); const nb = $('#panelBody .panel-body'); if (nb) nb.scrollTop = 0; return; }
+  stopPreviewPlay();
+  if (state.stage === 'sim') pauseSim();
+  state.stage = id; state.picking = false; state.edgeError = ''; state.jointsError = ''; state.leadsError = '';
+  state.jointIndex = -1;
+  if (id === 'sim') { state.simVisited = true; pauseSim(); state.sim.progress = 0; }
+  if (id === 'order') queueOrderPreview(true);
+  if (id === 'joints' || id === 'leads') loadTechForms();
+  if (id === 'edges' && !state.edgeId) {
+    const pick = (state.kerf === 0 && EDGES.find(e => !state.merged.has(e.id))) || EDGES.find(e => state.merged.has(e.id)) || EDGES[0];
+    state.edgeId = pick ? pick.id : null;
+  }
+  renderAll();
+  const nb = $('#panelBody .panel-body'); if (nb) nb.scrollTop = 0;
+}
+
+state.modal = null;
+state.exportPath = 'D:\\Cyclone Nest2D\\Xuat\\Tu dien - Thep 3mm.ncex';
+state.exportError = '';
+state.exportedPath = '';
+state.learning.log = [
+  {layout: 'Mẫu 1/4', dir: 'Gần nhất', before: 8420, after: 7010, sec: 2.4},
+  {layout: 'Mẫu 1/4', dir: 'Từ tâm ra', before: 7010, after: 6890, sec: 3.1},
+  {layout: 'Mẫu 2/4', dir: 'Theo hướng xếp', before: 7960, after: 7350, sec: 1.9},
+  {layout: 'Mẫu 3/4', dir: 'Gần nhất', before: 9140, after: 7480, sec: 5.2},
+  {layout: 'Mẫu 4/4', dir: 'Nâng cao', before: 11280, after: 9230, sec: 6.8},
+];
+
+function modalShell(iconName, tone, title, sub, body, foot) {
+  return `<div class="modal-backdrop" data-backdrop="1"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1">
+    <div class="modal-head"><span class="mh-ico ${tone || ''}">${icon(iconName)}</span><div style="min-width:0"><div class="modal-title">${esc(title)}</div><div class="modal-sub">${sub}</div></div><button class="modal-close" data-mact="closeModal" title="Đóng (Esc)" aria-label="Đóng">${icon('close')}</button></div>
+    <div class="modal-body">${body}</div><div class="modal-foot">${foot}</div></div></div>`;
+}
+function techLayerText(prof) { return `Lớp cắt: Dao cắt 0 · Lớp khắc: ${prof.mark === null ? 'không dùng' : 'Khắc ' + prof.mark}`; }
+function reviewModalHtml() {
+  const c = counts(), issues = exportIssues(), prof = state.profile, blocked = issues.length > 0;
+  const tech = `<div class="tech-row"><span class="tech-badge">NCEX</span><div class="tech-main"><div class="tech-name">${esc(prof.name)}</div><div class="tech-sub">${techLayerText(prof)} · ${esc(prof.note)}</div></div></div>
+    <label class="fld">Công nghệ NCEX<select class="select" data-mchange="setProfile">${PROFILES.map(pr => `<option value="${pr.id}" ${pr.id === prof.id ? 'selected' : ''}>${esc(pr.name)}</option>`).join('')}</select></label>`;
+  const stats = `<div class="review-grid">
+    <div class="stat"><span class="s-label">Đường cắt</span><span class="s-value">${c.cut}</span></div>
+    <div class="stat"><span class="s-label">Nét khắc</span><span class="s-value">${c.marks}</span></div>
+    <div class="stat"><span class="s-label">M-Joint</span><span class="s-value">${c.joints}</span></div>
+    <div class="stat"><span class="s-label">Râu cắt</span><span class="s-value">${c.leads}</span></div>
+  </div>`;
+  let checks = '';
+  if (!blocked) {
+    checks += `<div class="check-item ok">${icon('check')}<div class="ci-main"><div class="ci-title">Sẵn sàng xuất NCEX</div><div class="ci-sub">Chung cạnh, lớp công nghệ và dữ liệu gia công đều đạt kiểm tra nhanh.</div></div></div>`;
+  } else {
+    for (const it of issues) {
+      const canOpen = it.step && it.step !== 'select';
+      checks += `<div class="check-item warn">${icon('warn')}<div class="ci-main"><div class="ci-title">${esc(it.title)}</div><div class="ci-sub">${esc(it.text)}</div></div>${canOpen ? `<button class="btn btn-sm" data-mact="goIssue" data-step="${it.step}" style="flex:none">Mở ${esc(it.stepName)}</button>` : ''}</div>`;
+    }
+  }
+  const fileSec = `<label class="fld" for="exportPath">Tệp xuất (.ncex)<input class="input" id="exportPath" data-minput="exportPath" value="${esc(state.exportPath)}" spellcheck="false" autocomplete="off" placeholder="vd: Tu dien - Thep 3mm.ncex" style="font-weight:600"></label>
+    ${state.exportError ? `<div class="alert err">${icon('warn', 'xs')}<span>${esc(state.exportError)}</span></div>` : `<div class="note">Tệp được ghi nguyên tử (an toàn khi ghi đè). Bản mockup không ghi đĩa thật.</div>`}`;
+  const body = tech + stats + `<div class="check-list">${checks}</div>` + fileSec + `<div class="note">Bản mockup: kết quả rà soát được tính từ dữ liệu giả lập trong trang.</div>`;
+  const foot = `${blocked ? `<span class="note" style="align-self:center;flex:1">Còn ${issues.length} mục cần xử lý trước khi xuất.</span>` : `<span style="flex:1"></span>`}<button class="btn" data-mact="closeModal">Hủy</button><button class="btn btn-primary btn-lg" data-mact="exportConfirm" ${blocked ? 'disabled title="Còn mục cần xử lý"' : ''}>${icon('export')} Xuất NCEX</button>`;
+  return modalShell('export', '', 'Rà soát & Xuất NCEX', 'Kiểm tra nhanh trước khi xuất file công nghệ cho máy cắt.', body, foot);
+}
+function doneModalHtml() {
+  const body = `<div class="check-item ok">${icon('check')}<div class="ci-main"><div class="ci-title">Xuất NCEX thành công (mô phỏng)</div><div class="ci-sub">Tệp công nghệ đã sẵn sàng cho máy cắt.</div></div></div>
+    <div class="file-path">${esc(state.exportedPath)}</div>
+    <div class="note">Bản mockup mô phỏng thao tác xuất; chưa có tệp nào được ghi lên đĩa.</div>`;
+  return modalShell('check', 'ok', 'Đã xuất NCEX', 'Cảm ơn bạn đã rà soát trước khi xuất.', body, `<button class="btn btn-primary" data-mact="closeModal">Đóng</button>`);
+}
+function learnModalHtml() {
+  const L = state.learning, rows = L.log || [];
+  const avg = rows.length ? rows.reduce((s, r) => s + (r.before - r.after) / r.before, 0) / rows.length * 100 : 0;
+  const table = rows.length
+    ? `<table class="learn-table"><thead><tr><th>Mẫu</th><th>Hướng / chế độ</th><th class="num">Trước</th><th class="num">Sau</th><th class="num">Giảm</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.layout)}</td><td>${esc(r.dir)}</td><td class="num">${fmt(r.before)}</td><td class="num">${fmt(r.after)}</td><td class="num">−${fmt(Math.round((1 - r.after / r.before) * 100))}%</td></tr>`).join('')}</tbody></table>`
+    : `<div class="path-empty">Chưa có dữ liệu học trên máy này.</div>`;
+  const stats = `<div class="review-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="stat"><span class="s-label">Lần tối ưu đã áp dụng</span><span class="s-value">${L.runs}</span></div>
+    <div class="stat"><span class="s-label">Mẫu xếp đã học</span><span class="s-value">${L.layouts}</span></div>
+    <div class="stat"><span class="s-label">Giảm chạy không TB</span><span class="s-value">${fmt(avg, 1)}<small>%</small></span></div>
+  </div>`;
+  const suggest = L.runs > 0
+    ? `<div class="suggest-box"><b>Gợi ý cho mẫu đang mở:</b> hướng <b>Gần nhất</b> thường giúp giảm quãng chạy không. Bạn xem trước thay đổi trên bản vẽ rồi mới quyết định.</div>`
+    : `<div class="suggest-box">Chưa đủ dữ liệu để gợi ý. Hãy tối ưu và áp dụng vài lần để AI học từ bạn.</div>`;
+  const body = stats + `<div class="sec"><div class="sec-title">Lần tối ưu gần đây<span class="hint">chạy không, mm</span></div>${table}</div>` + suggest + `<div class="note">AI chỉ gợi ý, không tự áp dụng. Dữ liệu học nằm trên máy này.</div>`;
+  const foot = `<button class="btn btn-ghost" data-mact="clearLearning" ${L.runs ? '' : 'disabled'}>Xóa dữ liệu học trên máy</button><span style="flex:1"></span><button class="btn" data-mact="closeModal">Đóng</button>${L.runs ? `<button class="btn btn-primary" data-mact="applySuggestion">${icon('bolt')} Xem trước hướng Gần nhất</button>` : ''}`;
+  return modalShell('doc', '', 'Dữ liệu và gợi ý AI', 'AI học từ các lần tối ưu bạn đã áp dụng — chỉ trên máy này.', body, foot);
+}
+function renderModal() {
+  const root = $('#modalRoot'); if (!root) return;
+  const m = state.modal;
+  if (!m) { root.innerHTML = ''; return; }
+  root.innerHTML = m.type === 'review' ? reviewModalHtml() : m.type === 'learn' ? learnModalHtml() : m.type === 'done' ? doneModalHtml() : '';
+  const dlg = root.querySelector('.modal'); if (dlg) dlg.focus({preventScroll: true});
+}
+function openReview() { state.modal = {type: 'review'}; state.exportError = ''; renderModal(); }
+function closeModal() { state.modal = null; renderModal(); }
+function handleModalChange(which, value) {
+  if (which === 'setProfile') {
+    const pr = PROFILES.find(x => x.id === value); if (!pr) return;
+    state.profile = pr; state.exportError = '';
+    renderAll(); renderModal();
+  }
+}
+function handleModalAct(act, ds) {
+  if (act === 'closeModal') { closeModal(); return; }
+  if (act === 'goIssue') {
+    const step = ds.step; state.modal = null; renderModal();
+    if (step === 'edges') {
+      const pick = (state.kerf === 0 && EDGES.find(e => !state.merged.has(e.id))) || EDGES.find(e => state.merged.has(e.id)) || EDGES[0];
+      state.edgeId = pick ? pick.id : null;
+    }
+    if (step) setStage(step);
+    return;
+  }
+  if (act === 'exportConfirm') {
+    const p = String(state.exportPath || '').trim();
+    if (!p) { state.exportError = 'Hãy nhập đường dẫn tệp xuất.'; renderModal(); return; }
+    if (!/\.ncex$/i.test(p)) { state.exportError = 'Tệp xuất phải có đuôi .ncex.'; renderModal(); return; }
+    if (exportIssues().length) { renderModal(); return; }
+    state.exportError = ''; state.exportedPath = p; state.modal = {type: 'done'}; renderModal();
+    toast('Đã xuất NCEX (mô phỏng).');
+    return;
+  }
+  if (act === 'clearLearning') {
+    state.learning.runs = 0; state.learning.layouts = 0; state.learning.sec = 0; state.learning.log = [];
+    renderModal(); toast('Đã xóa dữ liệu học trên máy (mô phỏng).');
+    return;
+  }
+  if (act === 'applySuggestion') {
+    closeModal();
+    if (state.stage !== 'order') setStage('order');
+    setDirection('Nearest');
+    toast('Đã xem trước hướng Gần nhất.');
+  }
+}
+
+/* ============================================================
+   Sự kiện & khởi động
+   ============================================================ */
+function setModel(path, value) {
+  const parts = path.split('.'); let o = state;
+  for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+  if (o) o[parts[parts.length - 1]] = value;
+}
+function distToSegment(px, py, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2)) : 0;
+  return Math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t));
+}
+function handleAct(act, ds) {
+  switch (act) {
+    case 'goStage': setStage(ds.stage); break;
+    case 'selectRow': selectPath(ds.id); break;
+    case 'setFilter': state.filter = ds.filter; renderAll(); break;
+    case 'reverse': reverseSelected(); break;
+    case 'togglePick': togglePicking(); break;
+    case 'resetPath': resetSelected(); break;
+    case 'distributeJoints': distributeJoints(); break;
+    case 'clearJoints': clearJointsScope(); break;
+    case 'resizeJoint': resizeJoint(); break;
+    case 'removeJoint': removeJoint(); break;
+    case 'applyLeads': applyLeads(); break;
+    case 'clearLeads': clearLeadsScope(); break;
+    case 'saveProfile': saveProfile(ds.kind); break;
+    case 'loadProfile': loadProfile(ds.kind); break;
+    case 'toggleFocusEdge': if (state.edgeId) toggleEdge(state.edgeId); break;
+    case 'setAllEdges': setAllEdges(ds.on === '1'); break;
+    case 'applyKerf': applyKerf(); break;
+    case 'setDirection': setDirection(ds.dir); break;
+    case 'setInner': setInnerOrder(Number(ds.idx)); break;
+    case 'applyOrderPreview': applyOrderPreview(); break;
+    case 'cancelOrderPreview': cancelOrderPreview(); break;
+    case 'togglePreview':
+      if (!state.preview || !state.preview.changed) break;
+      if (state.previewPlay.playing) stopPreviewPlay(); else startPreviewPlay();
+      renderAll();
+      break;
+    case 'setOptMode':
+      if (state.optRunning) break;
+      state.optMode = ds.mode; state.optResult = null; state.optNote = ''; renderAll();
+      break;
+    case 'startOptimizer': startOptimizer(); break;
+    case 'cancelOptimizer': cancelOptimizer(); break;
+    case 'applyOptimizerResult': applyOptimizerResult(); break;
+    case 'cancelOptimizerResult': cancelOptimizerResult(); break;
+    case 'openLearning': state.modal = {type: 'learn'}; renderModal(); break;
+    case 'moveBy': moveSelectedBy(Number(ds.delta)); break;
+    case 'moveToSequence': moveToSequence(); break;
+    case 'reverseGroup': reverseGroupScope(); break;
+    case 'resetOrder': resetOrder(); break;
+    case 'undoBatch': undoBatch(); break;
+    case 'simToggle': toggleSim(); break;
+    case 'simRestart': restartSim(); break;
+    case 'simPrev': simStep(-1); break;
+    case 'simNext': simStep(1); break;
+    case 'openReview': openReview(); break;
+  }
+}
+function handleDataChange(kind, t, value) {
+  switch (kind) {
+    case 'toggleLead': state.leadsForm[t.dataset.kind + 'On'] = !!t.checked; state.leadsError = ''; renderAll(); break;
+    case 'leadType': state.leadsForm[t.dataset.kind + 'Type'] = Number(value) === 1 ? 1 : 0; state.leadsError = ''; renderAll(); break;
+    case 'jointsMode': state.jointsForm.mode = Number(value) === 1 ? 1 : 0; state.jointsError = ''; renderAll(); break;
+    case 'setScope': state.scope = Number(value) || 0; state.jointsError = ''; state.leadsError = ''; renderAll(); break;
+    case 'toggleEdge': toggleEdge(t.dataset.id); break;
+    case 'directionMore': if (value) setDirection(value); else renderAll(); break;
+    case 'orderScope': state.orderScope = value === 'all' ? 'all' : 'current'; renderAll(); break;
+    case 'showNumbers': state.showNumbers = !!t.checked; renderAll(); break;
+    case 'lockOrder': lockOrder(!!t.checked); break;
+    case 'lockStart': lockStart(!!t.checked); break;
+    case 'setSpeed': state.sim.speedIdx = Math.max(0, Math.min(SIM_SPEEDS.length - 1, Number(value) || 0)); break;
+  }
+}
+
+let pan = null, dragJoint = null;
+function handleCanvasClick(e) {
+  const [wx, wy] = clientToWorld(e.clientX, e.clientY);
+  const zoomScale = state.viewBox[2] / (state.baseVw || 2640);
+  if (state.stage === 'edges' && state.kerf === 0) {
+    const thr = Math.max(26, 44 * zoomScale);
+    let best = null, bd = Infinity;
+    for (const ed of EDGES) {
+      if (state.merged.has(ed.id)) continue;
+      const d = distToSegment(wx, wy, ed.a, ed.b);
+      if (d < bd) { bd = d; best = ed; }
+    }
+    if (best && bd <= thr) { toggleEdge(best.id); return; }
+  }
+  let best = null, bd = Infinity;
+  for (const p of paths) {
+    const hit = nearestOnPath(p.pts, wx, wy, isClosed(p));
+    if (hit.dist < bd) { bd = hit.dist; best = p; }
+  }
+  if (!best || bd > Math.max(16, 48 * zoomScale)) return;
+  const sel = selected();
+  if (state.stage === 'select' && state.picking && sel && best.id === sel.id && isClosed(sel)) { pickStartAt(wx, wy); return; }
+  if (state.stage === 'joints' && sel && best.id === sel.id && isCuttable(sel)) {
+    const jThr = Math.max(22, 62 * zoomScale);
+    let ji = -1, jd = Infinity;
+    sel.joints.forEach((j, i) => { const pos = pointAt(sel.pts, j.frac, true); const d = Math.hypot(pos[0] - wx, pos[1] - wy); if (d < jd) { jd = d; ji = i; } });
+    if (ji >= 0 && jd <= jThr) { state.jointIndex = ji; renderAll(); return; }
+    const hit = nearestOnPath(sel.pts, wx, wy, true);
+    const width = parseFloat(String(state.jointsForm.width).replace(',', '.'));
+    pushHistory();
+    sel.joints.push({frac: hit.frac, width: width > 0 ? width : .5});
+    state.jointIndex = sel.joints.length - 1;
+    afterEdit(); renderAll();
+    toast(`Đã thêm M-Joint cho ${sel.partName}.`);
+    return;
+  }
+  selectPath(best.id);
+}
+
+function bindCanvas() {
+  const svg = $('#sheet'); if (!svg) return;
+  svg.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const dot = e.target.closest ? e.target.closest('.joint-dot[data-draggable="1"]') : null;
+    if (dot && state.stage === 'joints') {
+      const idx = Number(dot.dataset.jidx), sel = selected();
+      if (!sel || !sel.joints[idx]) return;
+      e.preventDefault();
+      dragJoint = {idx, before: snapshot(), startX: e.clientX, startY: e.clientY, moved: false};
+      state.jointIndex = idx;
+      try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      renderAll();
+      return;
+    }
+    const m = viewMetrics();
+    pan = {startX: e.clientX, startY: e.clientY, vb: [...state.viewBox], scale: m.scale, moved: false};
+    try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  svg.addEventListener('pointermove', e => {
+    if (dragJoint) {
+      const d = dragJoint, sel = selected();
+      if (!sel || !sel.joints[d.idx]) return;
+      if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 3) return;
+      d.moved = true;
+      const [wx, wy] = clientToWorld(e.clientX, e.clientY);
+      sel.joints[d.idx].frac = nearestOnPath(sel.pts, wx, wy, true).frac;
+      renderCanvas();
+      return;
+    }
+    if (pan) {
+      const dx = e.clientX - pan.startX, dy = e.clientY - pan.startY;
+      if (!pan.moved && Math.hypot(dx, dy) < 4) return;
+      pan.moved = true;
+      state.viewBox = [pan.vb[0] - dx / pan.scale, pan.vb[1] - dy / pan.scale, pan.vb[2], pan.vb[3]];
+      renderCanvas();
+    }
+  });
+  const endPointer = e => {
+    if (dragJoint) {
+      const d = dragJoint; dragJoint = null;
+      try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (d.moved) {
+        state.history.push(d.before); if (state.history.length > 30) state.history.shift();
+        state.redo = [];
+        afterEdit();
+      }
+      state.jointIndex = d.idx;
+      renderAll();
+      return;
+    }
+    if (pan) {
+      const p = pan; pan = null;
+      try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (!p.moved) handleCanvasClick(e);
+    }
+  };
+  svg.addEventListener('pointerup', endPointer);
+  svg.addEventListener('pointercancel', e => {
+    if (dragJoint) { dragJoint = null; try { svg.releasePointerCapture(e.pointerId); } catch (_) {} renderAll(); }
+    pan = null;
+  });
+  svg.addEventListener('contextmenu', e => {
+    const dot = e.target.closest ? e.target.closest('.joint-dot[data-draggable="1"]') : null;
+    if (!dot || state.stage !== 'joints') return;
+    const idx = Number(dot.dataset.jidx), sel = selected();
+    if (!sel || !sel.joints[idx]) return;
+    e.preventDefault();
+    pushHistory();
+    sel.joints.splice(idx, 1);
+    state.jointIndex = -1;
+    afterEdit(); renderAll();
+    toast('Đã xóa M-Joint.');
+  });
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomCanvas(e.deltaY < 0 ? 1.14 : 1 / 1.14, e.clientX, e.clientY);
+  }, {passive: false});
+}
+
+function bindEvents() {
+  document.addEventListener('click', e => {
+    const el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el || el.disabled || el.closest('#modalRoot')) return;
+    handleAct(el.dataset.act, el.dataset, el);
+    /* Bấm chuột xong trả tiêu điểm về trang để Space / Delete hoạt động ngay */
+    if (e.detail > 0 && el.tagName === 'BUTTON') el.blur();
+  });
+  document.addEventListener('input', e => {
+    const t = e.target; if (!t || !t.dataset) return;
+    if (t.closest && t.closest('#modalRoot')) return;
+    if (t.dataset.model && t.type !== 'checkbox') { setModel(t.dataset.model, t.value); return; }
+    const key = t.dataset.input;
+    if (key === 'search') { state.search = t.value; renderPathList(); }
+    else if (key === 'kerfInput') state.kerfInput = t.value;
+    else if (key === 'moveToInput') state.moveToInput = t.value;
+    else if (key === 'simProgress') setSimProgressFromSlider(t.value);
+  });
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t || !t.dataset) return;
+    if (t.closest && t.closest('#modalRoot')) return;
+    if (t.dataset.change) { handleDataChange(t.dataset.change, t, t.value); return; }
+    if (t.dataset.model && t.type === 'checkbox') setModel(t.dataset.model, t.checked);
+  });
+  $('#panelBody').addEventListener('toggle', e => {
+    const d = e.target.closest ? e.target.closest('details[data-details]') : null;
+    if (!d) return;
+    const key = d.dataset.details;
+    if (key in state.details) state.details[key] = d.open;
+  }, true);
+
+  const modalRoot = $('#modalRoot');
+  modalRoot.addEventListener('click', e => {
+    if (e.target.matches && e.target.matches('[data-backdrop]')) { closeModal(); return; }
+    const el = e.target.closest ? e.target.closest('[data-mact]') : null;
+    if (!el || el.disabled) return;
+    handleModalAct(el.dataset.mact, el.dataset, el);
+  });
+  modalRoot.addEventListener('change', e => {
+    const t = e.target; if (t.dataset && t.dataset.mchange) handleModalChange(t.dataset.mchange, t.value);
+  });
+  modalRoot.addEventListener('input', e => {
+    const t = e.target; if (t.dataset && t.dataset.minput === 'exportPath') state.exportPath = t.value;
+  });
+
+  $('#statusButton').addEventListener('click', openReview);
+  $('#exportBtn').addEventListener('click', openReview);
+  $('#themeToggle').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark'; state.canvasOverride = null; renderAll();
+  });
+  $('#btnUndo').addEventListener('click', undo);
+  $('#btnRedo').addEventListener('click', redo);
+  $('#btnFitSheet').addEventListener('click', fitSheet);
+  $('#btnFitParts').addEventListener('click', fitParts);
+  $('#btnZoomIn').addEventListener('click', () => zoomCanvas(1.25));
+  $('#btnZoomOut').addEventListener('click', () => zoomCanvas(1 / 1.25));
+  $('#btnCanvasDark').addEventListener('click', () => {
+    state.canvasOverride = effectiveCanvasTheme() === 'dark' ? 'light' : 'dark';
+    applyChrome(); renderCanvas();
+  });
+  $('#btnPanelToggle').addEventListener('click', () => {
+    state.panelOpen = !state.panelOpen; applyChrome();
+    requestAnimationFrame(() => renderCanvas());
+  });
+  $('#patternSelect').addEventListener('change', e => { toast(`Đã chuyển sang ${e.target.value} (dữ liệu giả lập giữ nguyên).`); });
+
+  /* Kéo thanh chia để đổi bề rộng bảng điều khiển */
+  const splitter = $('#splitter'), workspace = $('#workspace');
+  splitter.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { splitter.setPointerCapture(e.pointerId); } catch (_) {}
+    const startX = e.clientX;
+    const startW = parseFloat(getComputedStyle(workspace).getPropertyValue('--panel-w')) || 372;
+    const move = ev => {
+      const w = Math.max(320, Math.min(560, startW - (ev.clientX - startX)));
+      workspace.style.setProperty('--panel-w', w + 'px');
+    };
+    const up = () => {
+      splitter.removeEventListener('pointermove', move);
+      splitter.removeEventListener('pointerup', up);
+      splitter.removeEventListener('pointercancel', up);
+      requestAnimationFrame(() => renderCanvas());
+    };
+    splitter.addEventListener('pointermove', move);
+    splitter.addEventListener('pointerup', up);
+    splitter.addEventListener('pointercancel', up);
+  });
+
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    const typing = !!(t && ((t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(t.type)) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+    if (e.key === 'Escape') {
+      if (state.modal) { closeModal(); return; }
+      if (state.picking) { state.picking = false; renderAll(); return; }
+      if (state.previewPlay.playing) { stopPreviewPlay(); renderAll(); return; }
+      if (state.optRunning) { cancelOptimizer(); return; }
+      return;
+    }
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && !typing && !state.modal && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (ctrl && !typing && !state.modal && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
+    if (typing) return;
+    if (state.modal) {
+      if (e.key === 'Enter' && state.modal.type === 'review') {
+        const b = document.querySelector('[data-mact="exportConfirm"]');
+        if (b && !b.disabled) { e.preventDefault(); handleModalAct('exportConfirm', {}, b); }
+      }
+      return;
+    }
+    const interactive = t && t.closest && t.closest('button, a, input, select, textarea, summary, [role="tab"]');
+    if (e.key === ' ' || e.code === 'Space') {
+      if (interactive) return;
+      if (state.stage === 'sim') { e.preventDefault(); toggleSim(); }
+      else if (state.stage === 'order' && state.preview && state.preview.changed) {
+        e.preventDefault();
+        if (state.previewPlay.playing) stopPreviewPlay(); else startPreviewPlay();
+        renderAll();
+      }
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !interactive && state.stage === 'joints' && state.jointIndex >= 0) {
+      e.preventDefault(); removeJoint();
+    }
+  });
+}
+
+function init() {
+  state.details = {manual: false, jointsProf: false, leadsProf: false};
+  bindEvents();
+  bindCanvas();
+  state.viewBox = [...VIEW_FIT];
+  fitSheet();
+  renderAll();
+  /* Mở nhanh một trạng thái để xem / chia sẻ: #stage=order&theme=dark&path=p19&modal=review */
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (h.has('theme') || h.has('stage') || h.has('path') || h.has('panel') || h.has('modal')) {
+    if (h.get('theme') === 'dark') state.theme = 'dark';
+    if (h.get('panel') === '0') state.panelOpen = false;
+    if (h.get('path') && getPath(h.get('path'))) state.pathId = h.get('path');
+    renderAll();
+    if (h.get('stage') && STAGE_BUILDERS[h.get('stage')]) setStage(h.get('stage'));
+    if (h.get('modal') === 'review') openReview();
+    else if (h.get('modal') === 'learn') { state.modal = {type: 'learn'}; renderModal(); }
+  }
+}
+init();
+</script>
+</body>
+</html>

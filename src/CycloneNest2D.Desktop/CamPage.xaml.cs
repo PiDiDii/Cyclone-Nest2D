@@ -1,47 +1,71 @@
 using System.ComponentModel;
-using System.Globalization;
-using System.IO;
-using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
-using CycloneNest2D.Core;
 using CycloneNest2D.UI;
-using Microsoft.Win32;
 
 namespace CycloneNest2D.Desktop;
 
-public sealed class CamRowNumber : IMultiValueConverter
+internal sealed class CamStepItem(CamTool tool, string name, string sub, string icon, string description) : ObservableObject
 {
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
-        values is [string id, IReadOnlyDictionary<string, int> numbers] && numbers.TryGetValue(id, out int n)
-            ? n.ToString("00", culture) : "";
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
+    public CamTool Tool => tool;
+    public int Number => (int)tool + 1;
+    public string Name => name;
+    public string Sub => sub;
+    internal string Icon => icon;
+    internal string Description => description;
+    public bool Active { get; private set; }
+    public bool Done { get; private set; }
+    public bool Alert { get; private set; }
+    public string Badge { get; private set; } = "";
+    public string Tip { get; private set; } = "";
+
+    internal void Update(CamTool current, string badge, string tip, bool done, bool alert = false)
+    {
+        (Active, Badge, Tip, Done, Alert) = (tool == current, badge, tip, done, alert);
+        OnPropertyChanged(string.Empty);
+    }
 }
 
 public partial class CamPage : UserControl
 {
+    private readonly CamStepItem[] _stages =
+    [
+        new(CamTool.Select, "Chọn chi tiết", "đường & điểm đầu", "IcSearch",
+            "Chọn đường cắt hoặc nét khắc trên bản vẽ hay trong danh sách để xem và chỉnh điểm đầu."),
+        new(CamTool.Joints, "M-Joint", "điểm giữ phôi", "IcJoint",
+            "Điểm giữ phôi giúp chi tiết không bị kéo hay rung khi cắt."),
+        new(CamTool.Leads, "Râu cắt", "vào / ra", "IcLeads",
+            "Râu vào và râu ra giúp mũi cắt vào và rời biên êm hơn, giảm vết cháy ở lỗ."),
+        new(CamTool.Edges, "Chung cạnh", "ghép cạnh trùng", "IcTarget",
+            "Hai chi tiết đặt sát nhau có thể dùng chung một đoạn cắt. Kiểm tra các cạnh trùng trước khi ghép."),
+        new(CamTool.Order, "Thứ tự cắt", "tối ưu chạy không", "IcBolt",
+            "Chọn hướng sắp xếp để xem trước trên bản vẽ. So sánh quãng chạy không trước khi áp dụng."),
+        new(CamTool.Simulation, "Mô phỏng", "xem trước đường chạy", "IcPlay",
+            "Chạy thử hành trình để kiểm tra hướng cắt, râu cắt và điểm giữ phôi trước khi xuất NCEX.")
+    ];
+
     private MainViewModel? _model;
-    private bool _syncing;
-    private bool _showOrder;
     private DispatcherOperation? _refresh;
-    private NcexTechnologyProfile? _ncexProfile;
-    private string? _profilePath, _profileScope, _technologyKey;
-    private bool _defaultProfile;
+    private bool _syncing, _simulationOpened;
+    private CamStatistics _stats;
+    private GridLength _panelWidth = new(372);
     public event EventHandler? ReturnToNesting;
 
     public CamPage()
     {
         InitializeComponent();
-        Technology.TechnologyKeyProvider = () => _technologyKey;
-        Technology.OrderModelProvider = () => _model;
         Workspace.DataContext = null;
-        Side.SizeChanged += (_, _) => Inspector.MaxHeight = Math.Max(90, Side.ActualHeight - 164);
+        StepStrip.ItemsSource = _stages;
+        Drawing.ZoomChanged += ratio => ZoomText.Text = ratio < .01 ? "<1%" : $"{ratio * 100:0}%";
+        Technology.TechnologyProvider = () => _technology;
+        Technology.OrderModelProvider = () => _model;
+        Technology.StageRequested += GoToStage;
+        Technology.OrderSelector.PreviewChanged += OrderPreviewChanged;
     }
 
     private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -59,19 +83,21 @@ public partial class CamPage : UserControl
         if (_model != null) _model.PropertyChanged -= ModelChanged;
         if (Drawing.Editor is { } editor)
         {
+            editor.PropertyChanged -= EditorChanged;
             editor.PickingStart = false;
-            _showOrder = editor.ShowOrder;
         }
         _model = null;
         Technology.Stop();
         Drawing.Editor = null;
         Workspace.DataContext = null;
         Patterns.ItemsSource = null;
+        PathList.ItemsSource = null;
+        _rows = [];
     }
 
     private void ModelChanged(object? sender, PropertyChangedEventArgs args)
     {
-        // A group switch rebuilds several collections and selection properties together.
+        // Khi chuyển nhóm, danh sách tấm và lựa chọn phát thông báo riêng.
         if (args.PropertyName is nameof(MainViewModel.SelectedNestingPattern) or nameof(MainViewModel.SelectedSheetGroup)
             or nameof(MainViewModel.IsStale) or nameof(MainViewModel.IsIdle) or nameof(MainViewModel.SelectedProjectGroup))
         {
@@ -82,104 +108,234 @@ public partial class CamPage : UserControl
 
     private void Refresh()
     {
-        if (_model is not { IsIdle: true } vm) return;
+        if (_model is not { IsIdle: true } model)
+        {
+            Technology.Stop();
+            Technology.DiscardOrderPreview();
+            return;
+        }
         _syncing = true;
         try
         {
-            var patterns = vm.SheetGroups.SelectMany(g => g.Patterns).OrderBy(p => p.Number).ToArray();
-            var pattern = vm.SelectedNestingPattern;
+            var patterns = model.SheetGroups.SelectMany(g => g.Patterns).OrderBy(p => p.Number).ToArray();
+            var pattern = model.SelectedNestingPattern;
             Patterns.ItemsSource = patterns;
             Patterns.SelectedItem = pattern;
             Patterns.IsEnabled = patterns.Length > 0;
-            var editor = vm.OpenCam();
+            var editor = model.OpenCam();
             if (editor != null && pattern != null) EnsureNcexProfile(pattern);
+            StockInfo.Visibility = pattern == null ? Visibility.Collapsed : Visibility.Visible;
             Metadata.Text = pattern == null ? "" :
-                $"{pattern.Representative.SizeText}   ·   {pattern.Sheet.Placements.Count} chi tiết   ·   {pattern.Quantity} tấm";
+                $"{(string.IsNullOrWhiteSpace(pattern.Material) ? "Chưa phân loại" : pattern.Material)} {pattern.Thickness:0.###} mm  ·  {pattern.Representative.SizeText}  ·  " +
+                $"{pattern.Sheet.Placements.Count} chi tiết  ·  {pattern.Quantity} tấm";
             Metadata.ToolTip = Metadata.Text;
-            if (Drawing.Editor != null) _showOrder = Drawing.Editor.ShowOrder;
-            if (editor != null) editor.ShowOrder = _showOrder;
-            Drawing.Editor = editor;
-            Workspace.DataContext = editor;
-            if (editor != null) UpdateTool(editor.Tool);
-            Check.IsEnabled = ExportNcex.IsEnabled = NcexTechnology.IsEnabled = editor != null;
+            if (!ReferenceEquals(Drawing.Editor, editor))
+            {
+                if (Drawing.Editor is { } previous)
+                {
+                    previous.PropertyChanged -= EditorChanged;
+                    previous.PickingStart = false;
+                }
+                _simulationOpened = false;
+                _rows = [];
+                PathList.ItemsSource = null;
+                if (editor != null) editor.PropertyChanged += EditorChanged;
+                Drawing.Editor = editor;
+                Workspace.DataContext = editor;
+            }
+            ExportNcex.IsEnabled = StatusPill.IsEnabled = editor != null;
             Workspace.Visibility = editor == null ? Visibility.Collapsed : Visibility.Visible;
             Empty.Visibility = editor == null ? Visibility.Visible : Visibility.Collapsed;
             EmptyTitle.Text = pattern == null ? "Chưa có mẫu tấm" : "Mẫu chưa sẵn sàng";
-            EmptyText.Text = WarningText.Text = vm.Cam.Message;
-            Warning.Visibility = string.IsNullOrEmpty(vm.Cam.Message) ? Visibility.Collapsed : Visibility.Visible;
-            // Wait for both data bindings and the virtualized list's first layout.
-            if (editor != null) Dispatcher.InvokeAsync(RevealSelection, DispatcherPriority.Loaded);
+            EmptyText.Text = WarningText.Text = model.Cam.Message;
+            Warning.Visibility = string.IsNullOrEmpty(model.Cam.Message) ? Visibility.Collapsed : Visibility.Visible;
+            DarkMode.IsChecked = Drawing.Dark;
+            if (editor != null)
+            {
+                RefreshPlan(editor);
+                UpdateTool(editor);
+            }
+            else
+            {
+                StatusText.Text = pattern == null ? "Chưa có mẫu" : "Chưa sẵn sàng";
+                StatusPill.ToolTip = null;
+            }
         }
         finally { _syncing = false; }
+    }
+
+    private void EditorChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_syncing || sender is not CamEditor editor || !ReferenceEquals(editor, Drawing.Editor)) return;
+        switch (e.PropertyName)
+        {
+            case nameof(CamEditor.Tool):
+                UpdateTool(editor);
+                break;
+            case nameof(CamEditor.Selected):
+            case nameof(CamEditor.PickingStart):
+                UpdateSelectInfo(editor);
+                if (editor.Tool == CamTool.Select) Dispatcher.InvokeAsync(RevealSelection, DispatcherPriority.Loaded);
+                break;
+            case nameof(CamEditor.Revision):
+                _simulationOpened = editor.Tool == CamTool.Simulation;
+                RefreshPlan(editor);
+                UpdateStageStrip(editor);
+                if (editor.Tool == CamTool.Select) ShowPaths(editor);
+                break;
+        }
+    }
+
+    private void RefreshPlan(CamEditor editor)
+    {
+        _stats = CamStatistics.From(editor);
+        _rows = [];
+        PathList.ItemsSource = null;
+        AllCount.Text = editor.Paths.Count.ToString();
+        OuterCount.Text = _stats.Outer.ToString();
+        HoleCount.Text = _stats.Holes.ToString();
+        MarkCount.Text = _stats.Marks.ToString();
+        UpdateStatus(editor);
     }
 
     internal void UpdatePalette()
     {
         var colors = Drawing.Legend;
+        CanvasFrame.Background = colors.Outside;
         CutKey.Stroke = colors.Cut;
         MarkKey.Stroke = colors.Mark;
-        LeadKey.Foreground = new System.Windows.Media.SolidColorBrush(Drawing.Dark || ThemePalette.IsDark ?
-            System.Windows.Media.Color.FromRgb(195, 149, 255) : System.Windows.Media.Color.FromRgb(118, 59, 208));
+        LeadKey.Foreground = colors.Lead;
+        SelectedKey.Foreground = colors.Selected;
         StartKey.Fill = colors.Start;
         Legend.Background = colors.Sheet;
         TextElement.SetForeground(Legend, colors.Text);
         Drawing.InvalidateVisual();
     }
 
-    private void Frame_Changed(object sender, EventArgs e) => Drawing.RefreshSimulation();
+    private void StepStrip_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        StepStrip.Tag = e.NewSize.Width < 1110 ? "Compact" : null;
 
-    private void Tool_Click(object sender, RoutedEventArgs e)
+    private void CanvasFrame_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (Drawing.Editor is not { } editor || sender is not ToggleButton { Tag: CamTool tool }) return;
-        editor.Tool = tool == editor.Tool ? CamTool.Select : tool;
-        UpdateTool(editor.Tool);
+        bool narrow = e.NewSize.Width < 600;
+        Grid.SetRow(CanvasHint, narrow ? 1 : 0);
+        Grid.SetColumnSpan(CanvasHint, narrow ? 2 : 1);
+        CanvasHint.Margin = narrow ? new Thickness(0, 4, 0, 0) : default;
+        bool stacked = e.NewSize.Width < 680;
+        Grid.SetRow(Timeline, stacked ? 1 : 0);
+        Grid.SetColumn(Timeline, stacked ? 0 : 2);
+        Grid.SetColumnSpan(Timeline, stacked ? 4 : 1);
+        Grid.SetColumnSpan(PlaybackInfo, stacked ? 2 : 1);
+        bool shortPanel = e.NewSize.Height < 610;
+        SelectionTip.Visibility = PanelSub.Visibility = shortPanel ? Visibility.Collapsed : Visibility.Visible;
+        SelectedNote.Visibility = e.NewSize.Height < 500 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void UpdateTool(CamTool tool)
+    private void Stage_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var button in ToolsBar.Children.OfType<ToggleButton>())
-            if (button.Tag is CamTool mode) button.IsChecked = mode == tool;
-        SelectedInfo.Visibility = tool is CamTool.Edges or CamTool.Simulation ? Visibility.Collapsed : Visibility.Visible;
-        PathInfo.Visibility = tool == CamTool.Select ? Visibility.Visible : Visibility.Collapsed;
-        Technology.Visibility = tool == CamTool.Select ? Visibility.Collapsed : Visibility.Visible;
+        if (sender is ToggleButton { Tag: CamTool tool } button)
+        {
+            GoToStage(tool);
+            button.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();
+        }
+    }
+
+    private void GoToStage(CamTool tool)
+    {
+        if (Drawing.Editor is not { } editor) return;
+        if (ShowPanel.IsChecked != true) SetPanelVisible(true);
+        if (editor.Tool != tool) editor.Tool = tool;
+        else if (tool == CamTool.Select) SelectPanel.ScrollToTop();
+        else Details.ScrollToTop();
+        if (tool is CamTool.Order or CamTool.Simulation && Keyboard.FocusedElement is ButtonBase { IsMouseOver: true })
+            Drawing.Focus();
+    }
+
+    private void UpdateTool(CamEditor editor)
+    {
+        var tool = editor.Tool;
+        if (tool == CamTool.Simulation) _simulationOpened = true;
+        SelectPanel.Visibility = tool == CamTool.Select ? Visibility.Visible : Visibility.Collapsed;
+        Details.Visibility = tool == CamTool.Select ? Visibility.Collapsed : Visibility.Visible;
         Details.ScrollToTop();
+        if (tool == CamTool.Select)
+        {
+            SelectPanel.ScrollToTop();
+            ShowPaths(editor);
+        }
+        if (tool == CamTool.Simulation) ShowSimulationFrame(editor);
+        else if (tool != CamTool.Order || !_showingPreview) PlaybackDock.Visibility = Visibility.Collapsed;
+        SelectedKey.Visibility = tool == CamTool.Simulation ? Visibility.Collapsed : Visibility.Visible;
+        UpdateStageStrip(editor);
+        int index = (int)tool;
+        var stage = _stages[index];
+        PanelTitle.Text = stage.Name;
+        PanelIcon.Data = (Geometry)FindResource(stage.Icon);
+        PanelSub.Text = stage.Description;
+        PrevStage.Visibility = index > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (index > 0) PrevStage.Content = $"← {_stages[index - 1].Name}";
+        bool last = index == _stages.Length - 1;
+        NextStage.Visibility = last ? Visibility.Collapsed : Visibility.Visible;
+        if (!last) NextStage.Content = $"{_stages[index + 1].Name} →";
+        ReviewFoot.Visibility = last ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void UpdateStageStrip(CamEditor editor)
+    {
+        int edges = editor.Edges.Count, merged = editor.EnabledEdges.Count;
+        int remaining = edges - merged;
+        var tool = editor.Tool;
+        bool ordered = editor.HasCustomOrder;
+        string count = editor.Paths.Count.ToString();
+        _stages[(int)CamTool.Select].Update(tool, count, $"{count} đường gia công", true);
+        _stages[(int)CamTool.Joints].Update(tool, _stats.Joints.ToString(), $"{_stats.Joints} điểm giữ phôi", _stats.Joints > 0);
+        _stages[(int)CamTool.Leads].Update(tool, _stats.Leads.ToString(), $"{_stats.Leads} râu cắt", _stats.Leads > 0);
+        _stages[(int)CamTool.Edges].Update(tool, $"{merged}/{edges}",
+            editor.Kerf > 0 ? $"Bù mạch {editor.Kerf:0.###} mm · Cần đặt về 0 mm để xuất NCEX" :
+            edges == 0 ? "Không có cạnh trùng" : remaining > 0 ? $"Còn {remaining} cạnh chưa ghép" : "Đã ghép tất cả cạnh trùng",
+            remaining == 0 && editor.Kerf == 0, remaining > 0 || editor.Kerf > 0);
+        _stages[(int)CamTool.Order].Update(tool, ordered ? "đã đổi" : "gốc", ordered ? "Đã đổi thứ tự" : "Thứ tự gốc", ordered);
+        _stages[(int)CamTool.Simulation].Update(tool, "▶", _simulationOpened ? "Đã mở mô phỏng" : "Chưa mở mô phỏng", _simulationOpened);
+        PanelCount.Text = tool is CamTool.Joints or CamTool.Leads or CamTool.Edges ? _stages[(int)tool].Badge : count;
+    }
+
+    private void SetPanelVisible(bool visible)
+    {
+        if (!visible) _panelWidth = SideColumn.Width;
+        Side.Visibility = SideSplitter.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        SideColumn.MinWidth = visible ? 320 : 0;
+        SideColumn.Width = visible ? _panelWidth : new GridLength(0);
+        SplitterColumn.Width = new GridLength(visible ? 9 : 0);
+        ShowPanel.IsChecked = visible;
+    }
+
+    private void ShowPanel_Click(object sender, RoutedEventArgs e) => SetPanelVisible(ShowPanel.IsChecked == true);
     private void Patterns_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncing || _model is not { IsIdle: true } model ||
-            Patterns.SelectedItem is not NestingPatternItem pattern) return;
-        model.SelectedNestingPattern = pattern;
+        if (!_syncing && _model is { IsIdle: true } model && Patterns.SelectedItem is NestingPatternItem pattern)
+            model.SelectedNestingPattern = pattern;
     }
 
-    private void Paths_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_syncing && PathList.SelectedItem is CamPath)
-            Dispatcher.InvokeAsync(RevealSelection, DispatcherPriority.Loaded);
-    }
-
-    private void PathList_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        Dispatcher.InvokeAsync(RevealSelection, DispatcherPriority.ContextIdle);
-
-    private void RevealSelection()
-    {
-        if (Drawing.Editor?.DisplayPath is { } selected && PathList.Items.Contains(selected))
-            PathList.ScrollIntoView(selected);
-    }
-
-    private void Paths_DoubleClick(object sender, MouseButtonEventArgs e) => Drawing.FocusSelection();
     private void Nesting_Click(object sender, RoutedEventArgs e) => ReturnToNesting?.Invoke(this, EventArgs.Empty);
     private void Reverse_Click(object sender, RoutedEventArgs e) => Drawing.Editor?.Reverse();
     private void Reset_Click(object sender, RoutedEventArgs e) => Drawing.Editor?.ResetSelected();
     private void Undo_Click(object sender, RoutedEventArgs e) => Drawing.Editor?.Undo();
     private void Redo_Click(object sender, RoutedEventArgs e) => Drawing.Editor?.Redo();
-    private void Up_Click(object sender, RoutedEventArgs e) => Drawing.Editor?.Move(-1);
-    private void Down_Click(object sender, RoutedEventArgs e) => Drawing.Editor?.Move(1);
     private void Parts_Click(object sender, RoutedEventArgs e) => Drawing.FitParts();
     private void Sheet_Click(object sender, RoutedEventArgs e) => Drawing.FitSheet();
     private void Focus_Click(object sender, RoutedEventArgs e) => Drawing.FocusSelection();
     private void ZoomIn_Click(object sender, RoutedEventArgs e) => Drawing.ZoomBy(1.25);
     private void ZoomOut_Click(object sender, RoutedEventArgs e) => Drawing.ZoomBy(0.8);
+
+    private void PrevStage_Click(object sender, RoutedEventArgs e)
+    {
+        if (Drawing.Editor is { } editor && (int)editor.Tool > 0) GoToStage(editor.Tool - 1);
+    }
+
+    private void NextStage_Click(object sender, RoutedEventArgs e)
+    {
+        if (Drawing.Editor is { } editor && (int)editor.Tool < _stages.Length - 1) GoToStage(editor.Tool + 1);
+    }
 
     private void Dark_Click(object sender, RoutedEventArgs e)
     {
@@ -189,7 +345,8 @@ public partial class CamPage : UserControl
 
     internal bool HandleShortcut(KeyEventArgs e)
     {
-        if (Drawing.Editor is not { } editor || Patterns.IsDropDownOpen) return false;
+        if (Drawing.Editor is not { } editor || Patterns.IsDropDownOpen || Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true })
+            return false;
         if (e.Key == Key.Escape && editor.PickingStart)
         {
             editor.PickingStart = false;
@@ -198,8 +355,14 @@ public partial class CamPage : UserControl
         if (Keyboard.FocusedElement is TextBoxBase) return false;
         if (e.Key == Key.Escape && editor.Tool != CamTool.Select)
         {
-            editor.Tool = CamTool.Select;
-            UpdateTool(editor.Tool);
+            if (editor.Tool == CamTool.Order && Technology.CancelRunningOrder()) return true;
+            GoToStage(CamTool.Select);
+            return true;
+        }
+        if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None && PlaybackDock.IsVisible &&
+            Keyboard.FocusedElement is not (ComboBox or ButtonBase))
+        {
+            if (!e.IsRepeat) TogglePlayback();
             return true;
         }
         if (e.Key == Key.Delete && editor.Tool == CamTool.Joints && editor.SelectedJoint >= 0)
@@ -207,163 +370,14 @@ public partial class CamPage : UserControl
             editor.RemoveJoint(editor.SelectedJoint);
             return true;
         }
+        if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z)
+        {
+            editor.Redo();
+            return true;
+        }
         if (Keyboard.Modifiers != ModifierKeys.Control || e.Key is not (Key.Z or Key.Y)) return false;
         if (e.Key == Key.Z) editor.Undo();
         else editor.Redo();
         return true;
-    }
-
-    private void Review_Click(object sender, RoutedEventArgs e) => ReviewPattern(export: false);
-    private void ExportNcex_Click(object sender, RoutedEventArgs e) => ReviewPattern(export: true);
-    private static string ProfileScope(NestingPatternItem pattern) =>
-        FormattableString.Invariant($"{pattern.Material?.Trim().ToUpperInvariant()}|{pattern.Thickness:R}");
-
-    private static string TechnologyKey(string path, NcexTechnologyProfile profile)
-    {
-        using var stream = File.OpenRead(path);
-        string hash = Convert.ToHexString(SHA256.HashData(stream));
-        return FormattableString.Invariant($"{hash}:{profile.CutLayer}:{profile.MarkLayer?.ToString(CultureInfo.InvariantCulture) ?? "-"}");
-    }
-
-    private bool EnsureNcexProfile(NestingPatternItem pattern)
-    {
-        if (!_defaultProfile && _ncexProfile != null && _profileScope == ProfileScope(pattern)) return true;
-        string path = NcexDefaultTechnology.ReferencePath(AppContext.BaseDirectory);
-        try
-        {
-            var profile = NcexDefaultTechnology.Load(path);
-            _technologyKey = TechnologyKey(path, profile);
-            _ncexProfile = profile;
-            _profilePath = path;
-            _profileScope = null;
-            _defaultProfile = true;
-            NcexTechnologyLabel.Text = $"Công nghệ · {Path.GetFileNameWithoutExtension(path)}";
-            NcexTechnology.ToolTip = $"{path} · Cut 0 · Mark 1. Xác nhận thông số phù hợp máy và vật liệu trước khi sử dụng.";
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
-            or System.Xml.XmlException or ArgumentException or NotSupportedException)
-        {
-            _ncexProfile = null;
-            _profilePath = _profileScope = _technologyKey = null;
-            _defaultProfile = true;
-            NcexTechnologyLabel.Text = "Công nghệ · chưa nạp";
-            NcexTechnology.ToolTip = $"Không nạp được {path}. {ex.Message} Chọn NCEX khác bằng nút này.";
-            return false;
-        }
-    }
-
-    private void NcexTechnology_Click(object sender, RoutedEventArgs e)
-    {
-        if (_model?.SelectedNestingPattern is { } pattern && Drawing.Editor is { } editor &&
-            Window.GetWindow(this) is { } owner) LoadNcexProfile(owner, pattern, editor);
-    }
-
-    private bool LoadNcexProfile(Window owner, NestingPatternItem pattern, CamEditor editor)
-    {
-        var file = new OpenFileDialog
-        {
-            Title = "Chọn NCEX tham chiếu có công nghệ đã xác nhận",
-            Filter = "Bodor Thinker (*.ncex)|*.ncex",
-            CheckFileExists = true
-        };
-        if (file.ShowDialog(owner) != true) return false;
-        try
-        {
-            var template = NcexTechnologyTemplate.Load(file.FileName);
-            string context = $"{pattern.Material ?? "Chưa phân loại"} · {pattern.Thickness:0.###} mm\n{Path.GetFileName(file.FileName)}";
-            var dialog = new NcexProfileDialog(owner, template, context, editor.Paths.Any(p => p.Kind == CamPathKind.Mark));
-            if (dialog.ShowDialog() != true || dialog.Profile == null) return false;
-            string key = TechnologyKey(file.FileName, dialog.Profile);
-            _ncexProfile = dialog.Profile;
-            _technologyKey = key;
-            _profilePath = file.FileName;
-            _profileScope = ProfileScope(pattern);
-            _defaultProfile = false;
-            NcexTechnologyLabel.Text = $"Công nghệ · {Path.GetFileNameWithoutExtension(file.FileName)}";
-            NcexTechnology.ToolTip = $"Công nghệ {_profilePath} · Cut {_ncexProfile.CutLayer} · Mark {_ncexProfile.MarkLayer?.ToString() ?? "—"}";
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
-            or System.Xml.XmlException or ArgumentException or NotSupportedException)
-        {
-            ConfirmationDialog.Error(owner, "Không thể nạp công nghệ NCEX", ex.Message);
-            return false;
-        }
-    }
-
-    private void ReviewPattern(bool export)
-    {
-        if (_model is not { IsIdle: true, SelectedNestingPattern: { } pattern } model ||
-            Drawing.Editor is not { } editor || Window.GetWindow(this) is not { } owner) return;
-        editor.PickingStart = false;
-        Technology.Stop();
-        try
-        {
-            var issues = NcexExportService.Check(model, editor);
-            if (issues.Count > 0)
-            {
-                var message = string.Join("\n", issues.Take(5));
-                if (issues.Count > 5) message += $"\nVà {issues.Count - 5} vấn đề khác.";
-                ConfirmationDialog.Warn(owner, "Cần kiểm tra lại mẫu gia công", message);
-                return;
-            }
-            var edits = editor.Edits.Values;
-            int leads = edits.Sum(x => (x.LeadIn == null ? 0 : 1) + (x.LeadOut == null ? 0 : 1));
-            string material = string.IsNullOrWhiteSpace(pattern.Material) ? "Chưa phân loại" : pattern.Material.Trim();
-            var summary = $"{pattern.Name}   ·   {pattern.Quantity} tấm\n" +
-                $"{material} · {pattern.Thickness:0.###} mm · {pattern.Representative.SizeText}\n" +
-                $"{editor.Summary}\n" +
-                $"{edits.Sum(x => x.Joints?.Count ?? 0)} M-Joint · {leads} râu cắt · {editor.EnabledEdges.Count} cạnh chung\n" +
-                $"Mô phỏng mỗi tấm · Cắt {editor.Simulation.CutLength:0.#} mm · Chạy không {editor.Simulation.TravelLength:0.#} mm";
-            if (pattern.HasModifiedSheets) summary += $"\n{pattern.ModifiedLabel} trong Nesting.";
-            if (export) SaveNcex(owner, model, editor, pattern, summary);
-            else ConfirmationDialog.Inform(owner, "Kiểm tra mẫu · Bodor Thinker 3.0", summary +
-                "\n\nChưa phát hiện lỗi hình học trong phạm vi kiểm tra. Hãy kiểm tra công nghệ Cut và Mark đã chọn. " +
-                "Ctrl+S lưu kế hoạch vào dự án.");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
-            or NotSupportedException or InvalidOperationException or ArgumentException or Win32Exception)
-        {
-            ConfirmationDialog.Error(owner, export ? "Không thể xuất NCEX" : "Không thể kiểm tra mẫu", ex.Message);
-        }
-    }
-
-    private void SaveNcex(Window owner, MainViewModel model, CamEditor editor,
-        NestingPatternItem pattern, string summary)
-    {
-        bool needsMark = editor.Paths.Any(p => p.Kind == CamPathKind.Mark);
-        if (!EnsureNcexProfile(pattern) || needsMark && _ncexProfile?.MarkLayer == null)
-        {
-            if (!LoadNcexProfile(owner, pattern, editor)) return;
-        }
-        var profile = _ncexProfile!;
-        const string extension = ".ncex";
-        var dialog = new SaveFileDialog
-        {
-            Title = "Xuất mẫu gia công cho Bodor Thinker 3.0",
-            Filter = "Bodor Thinker (*.ncex)|*.ncex",
-            DefaultExt = extension,
-            AddExtension = true,
-            FileName = ExportService.SafeFileName(pattern.Name) + extension,
-            InitialDirectory = Path.GetDirectoryName(model.ProjectPath) ?? "",
-            // Confirm the final path together with the offline-only warning.
-            OverwritePrompt = false
-        };
-        if (dialog.ShowDialog(owner) != true) return;
-        string path = dialog.FileName;
-        if (!path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) path += extension;
-        if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(_profilePath!), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Chọn tệp xuất khác NCEX tham chiếu.");
-        bool overwrite = File.Exists(path);
-        string message = summary + $"\n\nCông nghệ {_profilePath}\nCut {profile.CutLayer} · Mark {profile.MarkLayer?.ToString() ?? "—"}\n" +
-            "Hãy xác nhận công nghệ phù hợp với máy và vật liệu. Kiểm tra biên dịch, hình học và thứ tự trong Thinker trước khi sử dụng.\n\n" + path;
-        bool confirmed = overwrite
-            ? ConfirmationDialog.ConfirmDestructive(owner, "Ghi đè tệp NCEX hiện có?", message, "Ghi đè")
-            : ConfirmationDialog.ConfirmWarning(owner, "Xuất NCEX với công nghệ đã chọn", message, "Xuất NCEX");
-        if (!confirmed) return;
-        NcexExportService.Export(model, editor, path, overwrite, profile);
-        ConfirmationDialog.Inform(owner, "Đã xuất NCEX", $"{path}\n\nĐã kèm công nghệ đã chọn. " +
-            "Kiểm tra biên dịch và thứ tự trong Bodor Thinker 3.0 trước khi sử dụng.");
     }
 }

@@ -167,10 +167,10 @@ public sealed partial class CamEditor : ObservableObject
     public string Direction => _selected != null && Reversed(_selected) ? "Đã đảo chiều" : "Theo bản vẽ";
     public string Hint => PickingStart ? "Bấm lên đường đang chọn để đặt điểm đầu. Nhấn Esc để hủy."
         : Tool == CamTool.Joints ? "Chọn đường cắt rồi bấm lên biên để thêm M-Joint. Kéo điểm màu cam để dời, bấm phải để xóa."
-        : Tool == CamTool.Leads ? "Chọn lỗ hoặc biên ngoài. Đặt điểm đầu trên biên hoặc dùng Tìm điểm phù hợp."
+        : Tool == CamTool.Leads ? "Chọn lỗ hoặc biên ngoài rồi đặt râu vào, râu ra ở bảng bên phải."
         : Tool == CamTool.Edges ? "Bấm vào nét xanh ngọc để chọn. Nét đứt là cạnh có thể ghép, nét liền là cạnh đã ghép."
-        : Tool == CamTool.Order ? "Chọn đường rồi dùng mũi tên hoặc nhập số thứ tự mới trong cùng nhóm."
-        : Tool == CamTool.Simulation ? "Mô phỏng hình học từ gốc tấm. Nét hồng là chạy không cắt, màu cam là đoạn giữ phôi."
+        : Tool == CamTool.Order ? "Chọn hướng để xem trước. Mở Chỉnh tay và khóa để chuyển từng đường."
+        : Tool == CamTool.Simulation ? "Xanh lá: đã cắt · Hồng: chạy không · Cam: giữ phôi · Space: phát hoặc tạm dừng."
         : !CanPickStart ? "Nét hở bắt đầu ở một trong hai đầu mút. Đảo chiều để đổi điểm đầu."
         : "Bấm vào đường để chọn. Nhấp đúp để phóng tới đường đó.";
     public string StartLabel
@@ -299,6 +299,7 @@ public sealed partial class CamEditor : ObservableObject
         {
             OnPropertyChanged(nameof(Paths));
             OnPropertyChanged(nameof(PathNumbers));
+            OnPropertyChanged(nameof(HasCustomOrder));
         }
         NotifySelection();
         OnPropertyChanged(nameof(CanUndo));
@@ -326,8 +327,7 @@ public sealed partial class CamEditor : ObservableObject
 
     internal CamPlan? Snapshot()
     {
-        if (Kerf == 0 && EnabledEdges.Count == 0 &&
-            Paths.SequenceEqual(_original, ReferenceEqualityComparer.Instance) &&
+        if (Kerf == 0 && EnabledEdges.Count == 0 && !HasCustomOrder &&
             _edits.Values.All(e => !e.Reversed && !e.OrderLocked && !e.StartLocked && e.Start == 0 && e.Joints is not { Count: > 0 } &&
                 e.LeadIn == null && e.LeadOut == null)) return null;
         return new CamPlan(LayoutKey, Paths.Select(path => _edits[path.Id]).ToArray(),

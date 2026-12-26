@@ -27,7 +27,7 @@ public sealed partial class CamCanvas
             var lead = new Pen(LeadBrush(colors), 2.2);
             var blank = new Pen(colors.Sheet, 4);
             var gap = new Pen(JointBrush, 2.3) { DashStyle = DashStyles.Dot };
-            var moves = editor.Simulation.Moves;
+            var moves = _orderPreview?.Technology ?? editor.Simulation.Moves;
             for (int i = 0; i < moves.Count; i++)
             {
                 var move = moves[i];
@@ -41,9 +41,9 @@ public sealed partial class CamCanvas
                     continue;
                 }
                 dc.DrawLine(lead, a, b);
-                if (move.Kind == CamMotion.LeadIn && (i == 0 || moves[i - 1].Kind != move.Kind))
+                if (move.Kind == CamMotion.LeadIn && (i == 0 || moves[i - 1].Kind != move.Kind || moves[i - 1].PathId != move.PathId))
                     dc.DrawEllipse(colors.Sheet, lead, a, 3, 3);
-                if (move.Kind == CamMotion.LeadOut && (i == moves.Count - 1 || moves[i + 1].Kind != move.Kind))
+                if (move.Kind == CamMotion.LeadOut && (i == moves.Count - 1 || moves[i + 1].Kind != move.Kind || moves[i + 1].PathId != move.PathId))
                     dc.DrawRectangle(lead.Brush, null, new Rect(b.X - 2.5, b.Y - 2.5, 5, 5));
             }
             DrawJoints(dc, colors, editor);

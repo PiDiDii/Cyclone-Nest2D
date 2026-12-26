@@ -37,6 +37,7 @@ public sealed class CamEditorTests : IDisposable
         var original = sheet.Placements.ToArray();
         var editor = Assert.IsType<CamEditor>(vm.OpenCam());
         Assert.False(vm.IsProjectDirty);
+        Assert.False(editor.HasCustomOrder);
         var path = editor.Selected!;
         Assert.Equal(CamPathKind.Outer, path.Kind);
         editor.PickingStart = true;
@@ -45,7 +46,9 @@ public sealed class CamEditorTests : IDisposable
         var start = CamGeometry.PointAt(path, editor.StartOf(path));
         editor.Reverse();
         Assert.Equal(start, CamGeometry.PointAt(path, editor.StartOf(path)));
+        Assert.False(editor.HasCustomOrder);
         editor.Move(1);
+        Assert.True(editor.HasCustomOrder);
         Assert.Equal(6, editor.Sequence);
         Assert.True(vm.IsProjectDirty);
         Assert.False(sheet.IsModified);
@@ -57,10 +60,17 @@ public sealed class CamEditorTests : IDisposable
         Assert.True(reopened.OpenProject(Project));
         var saved = Assert.IsType<CamEditor>(reopened.OpenCam());
         Assert.Equal(editor.Paths.Select(p => p.Id), saved.Paths.Select(p => p.Id));
+        Assert.True(saved.HasCustomOrder);
         Assert.True(saved.Reversed(saved.Paths[^1]));
         Assert.Equal(.25, saved.StartOf(saved.Paths[^1]));
         Assert.False(saved.CanUndo);
         Assert.False(reopened.IsProjectDirty);
+        saved.ResetOrder();
+        Assert.False(saved.HasCustomOrder);
+        saved.Undo();
+        Assert.True(saved.HasCustomOrder);
+        saved.Redo();
+        Assert.False(saved.HasCustomOrder);
     }
 
     [Fact]
@@ -294,10 +304,17 @@ public sealed class CamEditorTests : IDisposable
         var first = vm.OpenCam()!;
         var before = first.Paths.Select(p => p.Id).ToArray();
         var batch = vm.PrepareCamOrderBatch();
+        Assert.Null(batch.ActiveResult);
         batch.Preview(new(CamOrderDirection.RightToLeft, CamInnerOrder.SmallFirst));
         Assert.Null(batch.Error);
         Assert.True(batch.ChangedCount > 0);
+        var preview = Assert.IsType<CamOptimizationResult>(batch.ActiveResult);
+        Assert.Equal(first.Revision, preview.Revision);
+        Assert.Equal(before, first.Paths.Select(p => p.Id));
+        Assert.All(preview.Paths, path => Assert.Same(path, first.Paths.Single(p => p.Id == path.Id)));
+        Assert.False(first.CanUndo);
         Assert.True(vm.ApplyCamOrderBatch(batch, out var error), error);
+        Assert.Equal(preview.Paths, first.Paths);
         Assert.True(vm.Cam.CanUndoOrderBatch);
         Assert.False(before.SequenceEqual(first.Paths.Select(p => p.Id)));
 
@@ -309,6 +326,27 @@ public sealed class CamEditorTests : IDisposable
         var original = vm.SheetGroups.SelectMany(g => g.Patterns).Single(p => p.Quantity == 2);
         vm.SelectedNestingPattern = original;
         Assert.Equal(before, vm.OpenCam()!.Paths.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void CancellingAnOrderPreviewDiscardsThePreviousResultWithoutChangingThePlan()
+    {
+        var vm = Open(3);
+        var editor = vm.OpenCam()!;
+        var before = editor.Paths.ToArray();
+        var batch = vm.PrepareCamOrderBatch();
+        var options = new CamOrderOptions(CamOrderDirection.RightToLeft, CamInnerOrder.SmallFirst);
+        batch.Preview(options);
+        Assert.NotNull(batch.ActiveResult);
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        Assert.Throws<OperationCanceledException>(() => batch.Preview(options, cancel.Token));
+        Assert.Null(batch.ActiveResult);
+        Assert.False(vm.ApplyCamOrderBatch(batch, out var error));
+        Assert.NotEmpty(error!);
+        Assert.Equal(before, editor.Paths);
+        Assert.False(editor.CanUndo);
+        Assert.False(vm.Cam.CanUndoOrderBatch);
     }
 
     [Fact]

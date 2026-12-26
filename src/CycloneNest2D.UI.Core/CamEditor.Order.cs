@@ -2,6 +2,8 @@ namespace CycloneNest2D.UI;
 
 public sealed partial class CamEditor
 {
+    public bool HasCustomOrder => !Paths.SequenceEqual(_original, ReferenceEqualityComparer.Instance);
+
     public void ResetOrder() => Commit([], _original);
 
     public bool SelectedOrderLocked => _selected != null && _edits[_selected.Id].OrderLocked;

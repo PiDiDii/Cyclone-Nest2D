@@ -216,15 +216,17 @@ public sealed partial class CamEditor
         return null;
     }
 
-    public IReadOnlyList<string> Review()
+    public IReadOnlyList<string> Review() => ReviewIssues().Select(issue => issue.Text).ToArray();
+
+    internal IReadOnlyList<CamReviewIssue> ReviewIssues()
     {
-        var issues = new List<string>();
-        if (Validate(Paths, _edits, EnabledEdges, Paths) is { } error) issues.Add(error);
+        var issues = new List<CamReviewIssue>();
+        if (Validate(Paths, _edits, EnabledEdges, Paths) is { } error) issues.Add(new(error, CamTool.Select));
         if (Edges.Count > EnabledEdges.Count)
-            issues.Add($"Còn {Edges.Count - EnabledEdges.Count} đoạn cạnh trùng sẽ bị cắt hai lần. Hãy kiểm tra Chung cạnh.");
-        if (Kerf > 0) issues.Add($"Bù mạch {Kerf:0.###} mm chỉ dùng để kiểm tra ghép cạnh. Mô phỏng theo đường gốc.");
+            issues.Add(new($"Còn {Edges.Count - EnabledEdges.Count} đoạn cạnh trùng sẽ bị cắt hai lần. Hãy kiểm tra Chung cạnh.", CamTool.Edges));
+        if (Kerf > 0) issues.Add(new($"Bù mạch {Kerf:0.###} mm chỉ dùng để kiểm tra ghép cạnh. Mô phỏng theo đường gốc.", CamTool.Edges));
         if (Paths.Any(p => p.Points.Any(pt => pt.X < -1e-7 || pt.Y < -1e-7 || pt.X > Width + 1e-7 || pt.Y > Height + 1e-7)))
-            issues.Add("Có đường nằm ngoài tấm. Hãy kiểm tra gốc tọa độ và khổ tấm trong Nesting.");
+            issues.Add(new("Có đường nằm ngoài tấm. Hãy kiểm tra gốc tọa độ và khổ tấm trong Nesting."));
         return issues;
     }
 }

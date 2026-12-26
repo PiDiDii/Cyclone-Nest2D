@@ -1,0 +1,49 @@
+<UserControl x:Class="CycloneNest2D.Desktop.CamRouteComparison"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Number" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border x:Name="DeltaBadge" HorizontalAlignment="Left" CornerRadius="8" Padding="7,1" Margin="0,1,0,5">
+            <TextBlock x:Name="Delta" FontWeight="SemiBold"/>
+        </Border>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.3*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="20"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Column="1" Text="Hiện tại" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            <TextBlock Grid.Column="3" Text="Đề xuất" TextAlignment="Right" Foreground="{DynamicResource PrimaryDarkBrush}"/>
+            <TextBlock Grid.Row="1" Text="Chạy không" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TravelBefore" Style="{StaticResource Number}"/>
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="→" TextAlignment="Center"/>
+            <TextBlock Grid.Row="1" Grid.Column="3" x:Name="TravelAfter" Style="{StaticResource Number}"/>
+            <TextBlock Grid.Row="2" Text="Quãng cắt" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="CutBefore" Style="{StaticResource Number}"/>
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="→" TextAlignment="Center"/>
+            <TextBlock Grid.Row="2" Grid.Column="3" x:Name="CutAfter" Style="{StaticResource Number}"/>
+            <TextBlock Grid.Row="3" Text="Lượt đục" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="PiercesBefore" Style="{StaticResource Number}"/>
+            <TextBlock Grid.Row="3" Grid.Column="2" Text="→" TextAlignment="Center"/>
+            <TextBlock Grid.Row="3" Grid.Column="3" x:Name="PiercesAfter" Style="{StaticResource Number}"/>
+        </Grid>
+    </StackPanel>
+</UserControl>

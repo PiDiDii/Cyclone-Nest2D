@@ -7,6 +7,9 @@ namespace CycloneNest2D.Desktop;
 
 public partial class CamTools
 {
+    private System.Windows.Controls.TextBlock CurrentProfileStatus =>
+        _editor?.Tool == CamTool.Leads ? LeadProfileStatus : ProfileStatus;
+
     // Presets populate form fields only. The editor still validates the active sheet on Apply.
     private sealed record Profile(int Count, double? Spacing, double Width, CamLead? Entry, CamLead? Exit, bool FindStart);
     private static readonly string ProfileFile = Path.Combine(
@@ -45,11 +48,11 @@ public partial class CamTools
             var profiles = ReadProfiles();
             profiles[ProfileKey(_editor)] = profile;
             ProjectStore.WriteAtomically(ProfileFile, tmp => File.WriteAllText(tmp, JsonSerializer.Serialize(profiles)));
-            ProfileStatus.Text = "Đã lưu cấu hình trên máy này.";
+            CurrentProfileStatus.Text = "Đã lưu cấu hình trên máy này.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
-            ProfileStatus.Text = $"Chưa lưu được cấu hình. {ex.Message}";
+            CurrentProfileStatus.Text = $"Chưa lưu được cấu hình. {ex.Message}";
         }
     }
 
@@ -60,7 +63,7 @@ public partial class CamTools
         {
             if (ReadProfiles().GetValueOrDefault(ProfileKey(_editor)) is not { } profile)
             {
-                ProfileStatus.Text = "Chưa lưu cấu hình cho lựa chọn này.";
+                CurrentProfileStatus.Text = "Chưa lưu cấu hình cho lựa chọn này.";
                 return;
             }
             if (_editor.Tool == CamTool.Joints)
@@ -74,11 +77,11 @@ public partial class CamTools
                 DisplayLeads(profile.Entry, profile.Exit);
                 AutoStart.IsChecked = profile.FindStart;
             }
-            ProfileStatus.Text = "Đã nạp thông số. Kiểm tra trước khi áp dụng.";
+            CurrentProfileStatus.Text = "Đã nạp thông số. Kiểm tra trước khi áp dụng.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
-            ProfileStatus.Text = $"Chưa nạp được cấu hình. {ex.Message}";
+            CurrentProfileStatus.Text = $"Chưa nạp được cấu hình. {ex.Message}";
         }
     }
 }

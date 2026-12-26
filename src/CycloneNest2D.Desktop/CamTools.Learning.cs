@@ -12,32 +12,46 @@ public partial class CamTools
 
     private async void Learning_Click(object sender, RoutedEventArgs e)
     {
-        if (_editor is not { } editor || _optimization != null || Window.GetWindow(this) is not { } owner) return;
-        string? technology = TechnologyKeyProvider?.Invoke();
-        if (technology == null)
+        if (_editor is not { Tool: CamTool.Order } editor || _optimization != null || Window.GetWindow(this) is not { } owner) return;
+        if (TechnologyProvider?.Invoke() is not { } profile)
         {
-            ConfirmationDialog.Warn(owner, "Thiếu công nghệ", "Hãy nạp công nghệ NCEX trước khi ghi hoặc tìm gợi ý.");
+            OrderLength.Text = "Mở Rà soát & Xuất NCEX để nạp công nghệ trước khi ghi hoặc tìm gợi ý.";
             return;
         }
+        string technology = profile.Key;
+        int revision = editor.Revision;
         try
         {
+            Stop();
             var rows = CamLearningStore.Read(LearningPath);
-            var dialog = new CamLearningDialog(owner, editor, technology, rows, LearningPath);
-            if (dialog.ShowDialog() != true || dialog.Scope is not { } scope) return;
+            var dialog = new CamLearningDialog(owner, editor, profile, rows, LearningPath);
+            if (dialog.ShowDialog() != true) return;
+            if (dialog.Action == CamLearningAction.Clear)
+            {
+                CamLearningStore.Clear(LearningPath, rows);
+                if (_suggestionTechnology != null) ResetOptimization();
+                OrderLength.Text = "Đã xóa dữ liệu học trên máy này.";
+                return;
+            }
+            if (dialog.Scope is not { } scope || !ReferenceEquals(editor, _editor) || editor.Revision != revision ||
+                editor.Tool != CamTool.Order || TechnologyProvider?.Invoke()?.Key != technology ||
+                OrderModelProvider?.Invoke() is not { IsIdle: true, IsStale: false } model || !ReferenceEquals(model.Cam.Editor, editor))
+            {
+                OrderLength.Text = "Mẫu, kế hoạch hoặc công nghệ đã đổi. Hãy mở lại dữ liệu gia công.";
+                return;
+            }
             var request = editor.PrepareOptimization();
             if (dialog.Action == CamLearningAction.Record)
             {
                 var metrics = CamOptimizer.Measure(request.Paths, request.Edits, request.Shared);
                 CamLearningStore.Append(LearningPath, new(editor.LayoutKey, scope, metrics, dialog.Seconds, DateTimeOffset.UtcNow));
+                if (_suggestionTechnology != null) ResetOptimization();
                 ConfirmationDialog.Inform(owner, "Đã ghi thời gian", "Đã lưu một lần chạy vào dữ liệu cục bộ.");
                 return;
             }
             if (dialog.Assessment is not { Model: not null } assessment) return;
             using var cancel = new CancellationTokenSource();
-            _optimization = cancel;
-            QuickOptimize.IsEnabled = AdvancedOptimize.IsEnabled = AnnealOptimize.IsEnabled = LearningButton.IsEnabled = false;
-            CancelOptimize.Visibility = Visibility.Visible;
-            OrderLength.Text = "Đang đánh giá các phương án…";
+            BeginOptimization(cancel, "Đang đánh giá các phương án…");
             try
             {
                 var options = await Task.Run(() => new[]
@@ -46,10 +60,10 @@ public partial class CamTools
                     (Name: "Nâng cao", Result: CamOptimizer.Run(request, CamOptimizationMode.Advanced, cancel.Token)),
                     (Name: "Tìm kiếm mở rộng", Result: CamOptimizer.Run(request, CamOptimizationMode.Annealing, cancel.Token))
                 }, cancel.Token);
-                if (cancel.IsCancellationRequested || !IsLoaded || !ReferenceEquals(_editor, editor)) return;
-                if (TechnologyKeyProvider?.Invoke() != technology)
+                if (!IsCurrent(editor, request.Revision, cancel)) return;
+                if (TechnologyProvider?.Invoke()?.Key != technology)
                 {
-                    ConfirmationDialog.Warn(owner, "Công nghệ đã đổi", "Hãy kiểm tra lại dữ liệu và tìm gợi ý mới.");
+                    OrderLength.Text = "Công nghệ đã đổi. Hãy kiểm tra lại dữ liệu và tìm gợi ý mới.";
                     return;
                 }
                 var best = options.Where(o => o.Result.Changed)
@@ -58,26 +72,18 @@ public partial class CamTools
                     .Where(o => o.Worth).OrderBy(o => o.After).FirstOrDefault();
                 if (best.Result == null)
                 {
-                    ConfirmationDialog.Inform(owner, "Gợi ý AI", "Chưa có phương án cải thiện đủ lớn trong phạm vi dữ liệu đã kiểm chứng.");
+                    OrderLength.Text = "Chưa có phương án cải thiện đủ lớn trong phạm vi dữ liệu đã kiểm chứng.";
                     return;
                 }
-                string summary = $"Chiến lược · {best.Name}\n" +
-                    $"Thời gian ước tính {best.Before:0.##} → {best.After:0.##} giây.\n" +
+                var preview = await Task.Run(() => CamOrderPreview.Create(best.Result, request.Shared, cancel.Token), cancel.Token);
+                if (!IsCurrent(editor, request.Revision, cancel) || TechnologyProvider?.Invoke()?.Key != technology) return;
+                string summary = $"Thời gian ước tính {best.Before:0.##} → {best.After:0.##} giây.\n" +
                     $"Sai số tuyệt đối trung bình khi kiểm chứng {assessment.ModelMae:0.##} giây.\n" +
-                    $"Chạy không {best.Result.Before.Travel:0.##} → {best.Result.After.Travel:0.##} mm.\n\n" +
                     "Ước tính dựa trên các lần chạy đã ghi. Kiểm tra trong mô phỏng trước khi gia công.";
-                if (ConfirmationDialog.Confirm(owner, "Xem xét gợi ý AI", summary, "Áp dụng") &&
-                    !editor.ApplyOptimization(best.Result))
-                    ConfirmationDialog.Warn(owner, "Chưa áp dụng", string.IsNullOrEmpty(editor.Error) ? "Hãy tìm gợi ý lại." : editor.Error);
+                DisplayOptimization(preview, $"Gợi ý AI · {best.Name} · Chưa áp dụng", summary, technology);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
-            finally
-            {
-                _optimization = null;
-                QuickOptimize.IsEnabled = AdvancedOptimize.IsEnabled = AnnealOptimize.IsEnabled = LearningButton.IsEnabled = true;
-                CancelOptimize.Visibility = Visibility.Collapsed;
-                if (ReferenceEquals(_editor, editor)) OrderLength.Text = $"Chạy không {editor.Simulation.TravelLength:0.##} mm.";
-            }
+            finally { EndOptimization(); }
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
             or InvalidOperationException or ArgumentException)
